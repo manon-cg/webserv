@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 int	main()
 {
@@ -13,6 +14,11 @@ int	main()
 	if (server_fd == -1)
 	{
 		std::cerr << "socket creation failed" << std::endl;
+		return 1;
+	}
+	if (fcntl(server_fd, F_SETFL, fcntl(server_fd, F_GETFL, 0) | O_NONBLOCK) == -1)
+	{
+		std::cerr << "fcntl failed\n";
 		return 1;
 	}
 	int opt = 1;
