@@ -15,11 +15,15 @@ int	main()
 		std::cerr << "socket creation failed" << std::endl;
 		return 1;
 	}
+	int opt = 1;
+	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(int)) < 0)
+		std::cerr << "setsocketop(SO_REUSEPORT) failed\n";
+	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(int)) < 0)
+		std::cerr << "setsocketop(SO_REUSEADDR) failed\n";
 	struct sockaddr_in	server_addr;
 	server_addr.sin_family = AF_INET;
 	server_addr.sin_addr.s_addr = INADDR_ANY;
 	server_addr.sin_port = htons(2020);
-
 	bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)); //add fail check to some of these
 	listen(server_fd, 5);
 	while (true)
