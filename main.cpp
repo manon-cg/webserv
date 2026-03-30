@@ -1,0 +1,80 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <cstring>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+
+int	main()
+{
+	int	server_fd = socket(AF_INET, SOCK_STREAM, 0);
+	if (server_fd == -1)
+	{
+		std::cerr << "socket creation failed" << std::endl;
+		return 1;
+	}
+	struct sockaddr_in	server_addr;
+	server_addr.sin_family = AF_INET;
+	server_addr.sin_addr.s_addr = INADDR_ANY;
+	server_addr.sin_port = htons(2020);
+
+	bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)); //add fail check to some of these
+	listen(server_fd, 5);
+	while (true)
+	{
+		struct sockaddr_in client_addr;
+		socklen_t client_addr_len = sizeof(client_addr);
+		int client_fd = accept(server_fd, (struct sockaddr *)&client_addr, &client_addr_len);
+		if (client_fd < 0)
+		{
+			std::cerr << "Accept failed\n";
+			continue;
+		}
+		char buffer[1024] = {0};
+		read(client_fd, buffer, sizeof(buffer) - 1);
+		std::string request(buffer);
+		std::string path = "/";
+		size_t	get_pos = request.find("GET /");
+		if (get_pos != std::string::npos)
+		{
+			size_t start = get_pos + 5;
+			size_t end = request.find(" ", start);
+			if (end != std::string::npos)
+			{
+				path = request.substr(start, end - start);
+				if (path.empty())
+					path = "/";
+			}
+		}
+		std::string response;
+		if (path == "/")
+		{
+			std::ifstream file("index.html");
+			if (file.is_open())
+			{
+				std::stringstream buffer;
+				buffer << file.rdbuf();
+				std::string file_content = buffer.str();
+				file.close();
+
+				std::ostringstream response_stream;
+				response_stream << "HTTP/1.1 200 OK\r\n";
+				response_stream << "Content-Type: text/html\r\n";
+				response_stream << "Content-Length: " << file_content.length() << "\r\n";
+				response_stream << "\r\n";
+				response_stream << file_content;
+				response = response_stream.str();
+			}
+			else
+				response = "HTTP/1.1 200 OK\r\nContent-Type: text/pain\r\n\r\nConnection Succesful\r\nNo index found\r\n";
+		}
+		else
+			response = "HTTP/1.1 404 Not Found\r\n\r\n";
+		write(client_fd, response.c_str(), response.length());
+		close(client_fd);
+	}
+	close(server_fd);
+	return 0;
+}
