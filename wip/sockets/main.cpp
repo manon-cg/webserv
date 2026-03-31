@@ -46,6 +46,9 @@ int	main()
 			std::cerr << "Accept failed\n";
 			continue;
 		}
+
+		/*add part to check if the request is full, and not partial. requests end with \r\n\r\n*/
+
 		char buffer[1024] = {0};
 		read(client_fd, buffer, sizeof(buffer) - 1);
 		std::string request(buffer);
