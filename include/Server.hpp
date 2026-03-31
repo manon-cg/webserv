@@ -24,7 +24,7 @@ class Server
 	private:
 		// int locationCount; // number of location{} => just for debugging
 		// ^^ eventually vector length should be fine for this
-		// std::vector<Location> 		locationVec_;
+		std::vector<Location> 		locationVec_;
 		// std::vector<std::string> 	methods_; // could be enum instead of str (e_method in httprequest.hpp)
 		int							listen_; // eg 8080
 		std::string 				hostname_; 	// eg localhost;
@@ -32,7 +32,7 @@ class Server
 		std::string					upload_path_; // eg /upload;
 		std::string					index_; // index.html by default
 		long long					client_max_body_size_;
-		bool						autoindex_; // on/off, off by default
+		bool						autoindex_ = false; // on/off, off by default
 		// error_page? harder to handle. sort of a map but there's multiple keys
 		// for each item. seems very resource intensive to store <801, 80x.html>, 
 		// <802, 80x.html>, <803, 80x.html> etc..........

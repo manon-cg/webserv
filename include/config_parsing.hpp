@@ -1,0 +1,56 @@
+#ifndef CONFIG_PARSING_HPP
+# define CONFIG_PARSING_HPP
+
+#include <string>
+#include <set>
+
+/** Server directives. Make sure these are in the same order as directivesServ! */
+enum e_server_directives
+{
+	ALLOW_METHODS,
+	AUTOINDEX,
+	CLIENT_MAX_BODY_SIZE,
+	ERROR_PAGE,
+	HOSTNAME,
+	INDEX,
+	LISTEN,
+	ROOT,
+	UPLOAD_PATH
+};
+
+/** Check out where to put these exception classes! */
+
+/** Class to throw an error upon someone trying to implement an invalid directive
+ * in the config file.
+ */
+class invalidDirective : public std::exception {
+private:
+    std::string message;
+public:
+    invalidDirective(std::string msg) : message(msg) {}
+    const char* what() const noexcept {
+        return message.c_str();
+    }
+};
+
+/** Class to throw an error upon someone trying to implement use invalid
+ * arguments for one of the directives (either too many, or just the wrong type).
+ */
+class invalidDirContent : public std::exception {
+private:
+    std::string message;
+public:
+	invalidDirContent(std::string msg) : message(msg) {}
+    const char* what() const noexcept {
+        return message.c_str();
+    }
+};
+
+/** Parsers to be used for both Location and Server */
+bool parseAutoIndex(std::string str);
+long long parseMaxSize(std::string str);
+long long parseListenPort(std::string str); // this one won't be in location i guess,
+// so if we decide NOT to combine listen & max_size, then listen can be a server:: function.
+std::string parseSingleStringDirective(std::string str, int directive);
+
+#endif /* CONFIG_PARSING_HPP */

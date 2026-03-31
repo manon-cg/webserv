@@ -11,10 +11,10 @@
 class Location
 {
 	public:
-		void	parseLocation(std::ifstream &configFile);
+		void	parseLocation(std::ifstream &configFile, std::string serverLine);
 	private:
 		// std::vector<std::string> methods_; // could be enum instead of str
-		// std::string name_; // folder or file for this location
+		std::string name_; // folder or file for this location
 
 		// std::string content_; // remove later
 
