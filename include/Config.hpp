@@ -11,8 +11,8 @@ class Config
 		void	parseConfig(std::ifstream &configFile);
 
 	private:
-		int serverCount_; // number of servers => just for debugging, eventually
-		// vector length should be fine for this
+		// int serverCount_; // number of servers => just for debugging, eventually
+		// // vector length should be fine for this
 
 		std::vector<Server> serverVec_;
 		// check: can there be locations directly, without a server context?
