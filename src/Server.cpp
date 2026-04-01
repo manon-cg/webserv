@@ -110,23 +110,29 @@ void	Server::parseServer(std::ifstream &configFile)
 		if (serverLine.find('}') != std::string::npos)
 		{
 			std::cout << "done with the server!\n";
+			// watch out ! this could include partial text from the next server !
+			// so find a way to pass that on or something
 			return ;
 		}
 		if (serverLine.find('{') != std::string::npos)
 		{
-			// if it says location: 
+			// ADD AN IF HERE! check if it starts with location
 			std::cout << "now going into location parsing!!\n";
 			// set up a location object with the correct name
-			Location locTest;
-			locTest.parseLocation(configFile, serverLine);
+			Location location;
+			// make sure this location is completely empty! now it copies from prev location
+			location.parseLocation(configFile, serverLine);
 
-			locationVec_.push_back(locTest);
+			locationVec_.push_back(location);
+			std::cout << "\n\nJust added a location with the following content:\n";
+			location.printLocation();
 
 			// if it doesn't say location:
-			std::cerr << "Config file error: context with name '" << "[cleaned string]"
-					<< "' is invalid.\n";
+			// std::cerr << "Config file error: context with name '" << "[cleaned string]"
+			// 		<< "' is invalid.\n";
 		}
-		parseLine(serverLine);
+		else
+			parseLine(serverLine);
 	}
 }
 

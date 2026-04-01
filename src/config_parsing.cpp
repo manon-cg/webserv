@@ -92,6 +92,30 @@ std::string parseSingleStringDirective(std::string str, EServerDirectives direct
 	return str;
 }
 
+/** Parse the content string attached to the hostname directive. If the hostname
+ * contains spaces, an error is thrown saying only one arg is allowed.
+ * The relevant directives are: hostname, index, root, upload_path.
+ */
+std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
+{
+	trimSpace(str);
+
+	(void)directive;
+	// std::cout << "examining str: '" << str << "'.\n";
+	// if (str.find("\t\n\r ") != std::string::npos)
+	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	{
+		std::string errMsg = "Config file error: only one argument allowed for ";
+		// errMsg += directive;
+		 // replace directive with the item in the vector
+// containing all directives. this DOES require another flag to know which vector to use,
+// since locations will have a slightly different one from servers.
+		errMsg += ".";
+		throw invalidDirContent(errMsg);
+	}
+	return str;
+}
+
 /** Parse the content string attached to the allow_methods directive. Adds each
  * valid method string to a vector, and returns that vector. If an invalid
  * method is included, the function throws an error.
@@ -102,7 +126,7 @@ std::vector<std::string> parseAllowMethods(std::string str)
 
 	std::vector<std::string> methods;
 
-	std::cout << "examining method str: '" << str << "'.\n";
+	// std::cout << "examining method str: '" << str << "'.\n";
 	std::istringstream strStream(str);
 
 	std::string currentMethod;
