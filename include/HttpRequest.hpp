@@ -4,6 +4,7 @@
 # define HTTP_REQUEST_HPP
 
 #include <string>
+#include <map>
 
 /** HTTP request methods */
 enum e_method
@@ -11,8 +12,9 @@ enum e_method
     GET,
     POST,
     DELETE,
+    HEAD,
      // can specify each specific method when we decide which we're handling
-    OTHERMETHOD
+    OTHER_METHOD
 };
 
 /** Class for storing HTTP requests received by the server. */
@@ -26,7 +28,7 @@ class HttpRequest
 
         chunking: probably combine all the chunks first before we get into the parsing?
         */
-		HttpRequest(const Span &toCopy);
+		HttpRequest(const HttpRequest &toCopy);
 		HttpRequest& operator=(const HttpRequest &toCopy);
 		~HttpRequest(void);
 

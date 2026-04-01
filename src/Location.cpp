@@ -23,7 +23,7 @@ void	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	std::string locLine;
 	std::getline(configFile, locLine, '}');
 
-	std::cout << "THE LOCATION CONTEXT WAS: " << locLine << "\n";
+	// std::cout << "THE LOCATION CONTEXT WAS: " << locLine << "\n";
 	return ;
 
 }

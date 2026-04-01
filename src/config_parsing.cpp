@@ -2,6 +2,7 @@
 #include "../include/utils_manon.hpp"
 #include <stdexcept>
 #include <iostream> // for testing
+#include <sstream> // for stringstream
 
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
  * return true, if it's 'off' return false, and anything else throw an error.
@@ -75,15 +76,48 @@ std::string parseSingleStringDirective(std::string str, int directive)
 {
 	trimSpace(str);
 
-	std::cout << "examining str: '" << str << "'.\n";
-	if (str.find("\t\n\r ") != std::string::npos)
+	// std::cout << "examining str: '" << str << "'.\n";
+	// if (str.find("\t\n\r ") != std::string::npos)
+	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
 		std::string errMsg = "Config file error: only one argument allowed for ";
 		errMsg += directive;
-		errMsg += ".";
-		throw invalidDirContent(errMsg); // replace directive with the item in the vector
+		 // replace directive with the item in the vector
 // containing all directives. this DOES require another flag to know which vector to use,
 // since locations will have a slightly different one from servers.
+		errMsg += ".";
+		throw invalidDirContent(errMsg);
 	}
 	return str;
+}
+
+/** Parse the content string attached to the allow_methods directive. Adds each
+ * valid method string to a vector, and returns that vector. If an invalid
+ * method is included, the function throws an error.
+ */
+std::vector<std::string> parseAllowMethods(std::string str)
+{
+	trimSpace(str);
+
+	std::vector<std::string> methods;
+
+	std::cout << "examining method str: '" << str << "'.\n";
+	std::istringstream strStream(str);
+
+	std::string currentMethod;
+	while (strStream >> currentMethod)
+	{
+		// if the method is valid, it is added to the vector
+		// if not, throw an error -> currently destroys all valid methods as well
+		// also currently allows duplicates; would be an easy check to add, 
+		// but idk if we need to since it probably also doesn't hurt us
+		if (!currentMethod.compare("GET") || !currentMethod.compare("POST") || \
+!currentMethod.compare("DELETE") || !currentMethod.compare("HEAD"))
+			methods.push_back(currentMethod);
+		else
+		{
+			throw invalidDirContent(currentMethod + " is not an allowed method.");
+		}
+	}
+	return methods;
 }

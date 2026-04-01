@@ -28,13 +28,16 @@ void	Server::parseLine(std::string serverLine)
 
 	std::istringstream serverLineStream(serverLine);
 	// std::string remains;
-	serverLineStream >> directiveName >> directiveContent; // only takes one word!
-	// directiveContent += remains;
+	// serverLineStream >> directiveName >> directiveContent; // only takes one word!
+	// // directiveContent += remains;
+
+	serverLineStream >> directiveName;
+	std::getline(serverLineStream, directiveContent);
 
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
 	// compare name to list of options and end with an index of the directive
-	auto	it = directivesServ.find(directiveName);
+	auto	it = directivesServ.find(directiveName); // make case insensitve? decide later.
 	int		dirIndex = std::distance(directivesServ.begin(), it);
 	// std::cout << "INDEX: " << dirIndex << "\n";
 
@@ -44,8 +47,8 @@ void	Server::parseLine(std::string serverLine)
 		switch (dirIndex)
 		{
 			case ALLOW_METHODS:
-				std::cout << "allow_methods handling here!\n";
-				// do this one last when we decide on strings or enums
+				// std::cout << "allow_methods handling here!\n";
+				methods_ = parseAllowMethods(directiveContent);
 				break ;
 			case AUTOINDEX:
 				// std::cout << "autoindex found !\n";
@@ -138,7 +141,14 @@ void	Server::printServer(void)
 	   << "UPLOAD_PATH: " << upload_path_ << "\n"
 	   << "INDEX: " << index_ << "\n"
 	   << "MAX BODY SIZE: " << client_max_body_size_<< "\n"
-	   << "AUTOINDEX: " << autoindex_ << "\n";
-	// not printed : methods, locations, error pages
+	   << "AUTOINDEX: " << autoindex_ << "\n"
+	   << "METHODS: ";
+
+	for (unsigned int i = 0; i < methods_.size(); i++)
+		std::cout << methods_[i] << " ";
+
+	std::cout << "\n";
+
+	// not printed : location contexts, error pages, cgi
 
 }

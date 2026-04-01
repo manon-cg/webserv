@@ -3,6 +3,7 @@
 
 #include <string>
 #include <set>
+#include <vector>
 
 /** Server directives. Make sure these are in the same order as directivesServ! */
 enum e_server_directives
@@ -52,5 +53,6 @@ long long parseMaxSize(std::string str);
 long long parseListenPort(std::string str); // this one won't be in location i guess,
 // so if we decide NOT to combine listen & max_size, then listen can be a server:: function.
 std::string parseSingleStringDirective(std::string str, int directive);
+std::vector<std::string> parseAllowMethods(std::string str);
 
 #endif /* CONFIG_PARSING_HPP */
