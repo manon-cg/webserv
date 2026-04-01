@@ -4,19 +4,20 @@
 # include <iostream>
 # include <vector>
 
-
-// std::vector<std::string> directivesLoc = {"root", "error_page",
-// "upload_path", "index", "client_max_body_size", "autoindex", "allow_methods", "return"};
-
 class Location
 {
 	public:
 		void	parseLocation(std::ifstream &configFile, std::string serverLine);
 	private:
-		// std::vector<std::string> methods_; // could be enum instead of str
 		std::string name_; // folder or file for this location
 
-		// std::string content_; // remove later
+		// std::vector<std::string> 	methods_;
+		// std::string					root_;  // take from server by default
+		// std::string					upload_path_;  // take from server by default
+		// std::string					index_; // take from server by default
+		// long long					client_max_body_size_;  // take from server by default
+		// bool						autoindex_; // on/off, take from server by default
+		// return_!!
 
 };
 

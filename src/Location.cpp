@@ -3,6 +3,14 @@
 #include <string>
 #include <fstream> // for getline()
 #include <sstream> // for stringstream
+#include <set>
+
+/** Directives allowed in location {}. Differs from server by disallowing 
+ * hostname and listen, and allowing return.
+ */
+std::set<std::string> directivesLoc = {"allow_methods", "autoindex",
+	"client_max_body_size", "error_page", "index", "return", "root",
+	"upload_path"};
 
 /** Parse location context and store info in location object. serverLine variable
  * is the leftovers from reading done by the server context.

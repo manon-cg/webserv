@@ -6,7 +6,7 @@
 #include <vector>
 
 /** Server directives. Make sure these are in the same order as directivesServ! */
-enum e_server_directives
+enum class EServerDirectives
 {
 	ALLOW_METHODS,
 	AUTOINDEX,
@@ -15,6 +15,19 @@ enum e_server_directives
 	HOSTNAME,
 	INDEX,
 	LISTEN,
+	ROOT,
+	UPLOAD_PATH
+};
+
+/** Location directives. Make sure these are in the same order as directivesLoc! */
+enum class ELocationDirectives
+{
+	ALLOW_METHODS,
+	AUTOINDEX,
+	CLIENT_MAX_BODY_SIZE,
+	ERROR_PAGE,
+	INDEX,
+	RETURN,
 	ROOT,
 	UPLOAD_PATH
 };
@@ -52,7 +65,7 @@ bool parseAutoIndex(std::string str);
 long long parseMaxSize(std::string str);
 long long parseListenPort(std::string str); // this one won't be in location i guess,
 // so if we decide NOT to combine listen & max_size, then listen can be a server:: function.
-std::string parseSingleStringDirective(std::string str, int directive);
+std::string parseSingleStringDirective(std::string str, EServerDirectives directive);
 std::vector<std::string> parseAllowMethods(std::string str);
 
 #endif /* CONFIG_PARSING_HPP */

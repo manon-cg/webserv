@@ -72,16 +72,17 @@ long long parseListenPort(std::string str)
  * contains spaces, an error is thrown saying only one arg is allowed.
  * The relevant directives are: hostname, index, root, upload_path.
  */
-std::string parseSingleStringDirective(std::string str, int directive)
+std::string parseSingleStringDirective(std::string str, EServerDirectives directive)
 {
 	trimSpace(str);
 
+	(void)directive;
 	// std::cout << "examining str: '" << str << "'.\n";
 	// if (str.find("\t\n\r ") != std::string::npos)
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
 		std::string errMsg = "Config file error: only one argument allowed for ";
-		errMsg += directive;
+		// errMsg += directive;
 		 // replace directive with the item in the vector
 // containing all directives. this DOES require another flag to know which vector to use,
 // since locations will have a slightly different one from servers.
