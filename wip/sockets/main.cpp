@@ -16,6 +16,7 @@ void	displayPage(pollfd fds)
 	read(fds.fd, buffer, sizeof(buffer) - 1);
 	std::string request(buffer);
 	std::string path = "/";
+	std::cout << request << std::endl;
 	size_t	get_pos = request.find("GET /");
 	if (get_pos != std::string::npos)
 	{
