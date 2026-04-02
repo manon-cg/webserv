@@ -8,35 +8,29 @@
 class Server
 {
 	public:
-		// OCF items
-
-		// getters & setters
-
-		// other
-		void	parseServer(std::ifstream &configFile);
+		std::string	parseServer(std::ifstream &configFile, std::string remainder);
+		void	handleRemains(std::string remainder);
+	
 		// parseLine does need to be diff for loc & server due to some directives
 		// not being allowed in one or the other, so different naming for different functions.
 		// altho if we do find a way to combine them that would be more efficient.
 		void	parseLine(std::string serverLine);
-
+		
+		// for debugging
 		void	printServer(void);
 
 	private:
-		// int locationCount; // number of location{} => just for debugging
-		// ^^ eventually vector length should be fine for this
-		std::vector<Location> 		locationVec_;
-		std::vector<std::string> 	methods_; // could also be e_method enum but tihs is easier during parsing
-		int							listen_; // eg 8080
+		std::vector<Location> 		locationVec_ {}; // default: empty
+		std::vector<std::string> 	methods_ {"GET"};
+		int							listen_ {8080};
 		std::string 				hostname_ {"localhost"};
-		std::string					root_; // eg /tmp/www
-		std::string					upload_path_; // eg /upload;
-		std::string					index_; // index.html by default
-		long long					client_max_body_size_;
+		std::string					root_ {"/"};
+		std::string					upload_path_ {"/upload"};
+		std::string					index_ {"index.html"};
+		long long					client_max_body_size_ {100};
 		bool						autoindex_ {false}; // on/off, off by default
-		// error_page? harder to handle. sort of a map but there's multiple keys
-		// for each item. seems very resource intensive to store <801, 80x.html>, 
-		// <802, 80x.html>, <803, 80x.html> etc..........
-
+		std::map<int, std::string>	error_pages_; // default?
+		// default error page is /error.html, but that's not in thestruct
 };
 
 

@@ -60,8 +60,8 @@ void	Server::parseLine(std::string serverLine)
 				client_max_body_size_ = parseMaxSize(directiveContent);
 				break ;
 			case EServerDirectives::ERROR_PAGE:
-				std::cout << "error_page handling here!\n";
-				// do this one last when we decide on a good structure for storing these
+				// std::cout << "error_page handling here!\n";
+				parseErrorPages(directiveContent, error_pages_);
 				break ;
 			case EServerDirectives::HOSTNAME:
 				hostname_ = parseSingleStringDirective(directiveContent, EServerDirectives::HOSTNAME);
@@ -94,23 +94,60 @@ void	Server::parseLine(std::string serverLine)
 	}
 }
 
-/** Parse a server context from the config file. */
-void	Server::parseServer(std::ifstream &configFile)
+/** Takes the remains from a config file read for the previous server and stores
+ * the contents in the current server. The remains should be formatted as one line
+ * containing "server {" and one line containing a directive.
+ */
+void	Server::handleRemains(std::string remainder)
 {
+	trimSpace(remainder);
+	// std::cout << "remains = '" << remainder << "'\n";
+	std::istringstream remainStream(remainder);
+	std::string serverStart;
+	std::string directiveLine;
+
+	getline(remainStream, serverStart);
+	trimSpace(serverStart);
+	// CHECK: serverStart should be "server {" (although the amount of whitespace inside
+	// can vary)
+
+	getline(remainStream, directiveLine);
+	trimSpace(directiveLine);
+
+	// std::cout << "server start: " << serverStart
+	// 			<< "directive line: " << directiveLine << "\n";
+
+	parseLine(directiveLine);
+}
+
+/** Parse a server context from the config file. Returns a string of the reads 
+ * it did after the server ended.
+ */
+std::string	Server::parseServer(std::ifstream &configFile, std::string remainder)
+{
+	// handle the remainder from the previous server
+	if (remainder.length() > 0)
+	{
+		handleRemains(remainder);
+	}
 	// keep reading until:
 	// a: opening bracket found -> meaning go into location parsing
 	// b: closing bracket found -> meaning server COMPLETE, go back into configparsing
 	std::string serverLine;
-
-	while(true)
+	while (true)
 	{
 		std::getline(configFile, serverLine, ';');
 		// std::cout << "line: '" << serverLine << "'\n";
 		trimSpace(serverLine);
 
-		if (serverLine.find('{') != std::string::npos)
+		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
-			// check if this is a location context		
+			std::cout << "done with the server!\n";
+			return serverLine;
+		}
+		else if (serverLine.find('{') != std::string::npos)
+		{
+			// check if this is a location context
 			trimSpace(serverLine);
 			std::string contextName;
 			contextName = serverLine.substr(0, serverLine.find_first_of(" \n\t\r\v\f"));
@@ -133,25 +170,16 @@ void	Server::parseServer(std::ifstream &configFile)
 			}
 			else
 			{
-				// throw an error instead -> presumably we want to quit the whole program?
-				std::cerr << "Config file error: context with name '"
-						  << contextName
-    				      << "' is invalid.\n";
+				throw invalidContext\
+("Config file error: context with name '" + contextName + "' is invalid.\n");
 			}
-		}
-		else if (serverLine.find('}') != std::string::npos)
-		{
-			std::cout << "done with the server!\n";
-			// watch out ! this could include partial text from the next server !
-			// so find a way to pass that on or something
-			return ;
 		}
 		else
 			parseLine(serverLine);
 	}
 }
 
-/** Temp function for printing server content more easily. */
+/** Debug function to print server content. */
 void	Server::printServer(void)
 {
 	std::cout << "LISTEN: " << listen_ << "\n"
@@ -168,6 +196,13 @@ void	Server::printServer(void)
 
 	std::cout << "\n\n";
 
+	std::cout << "ERROR PAGES:\n";
+	for (auto& p : error_pages_)
+	{
+		std::cout << "error code: " << p.first << " & ";
+		std::cout << "page: " << p.second << "\n";
+	}
+
 	std::cout << "LOCATIONS:\n";
 	for (unsigned int i = 0; i < locationVec_.size(); i++)
 	{
@@ -175,6 +210,6 @@ void	Server::printServer(void)
 		locationVec_[i].printLocation();
 	}
 
-	// not printed : error pages, cgi
+	// not printed - cgi
 
 }

@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <iostream> // for testing
 #include <sstream> // for stringstream
+#include <map>
 
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
  * return true, if it's 'off' return false, and anything else throw an error.
@@ -179,4 +180,35 @@ std::pair<int, std::string> parseReturn(std::string str)
 	returnInfo.first = codeInt;
 	returnInfo.second = rest;
 	return returnInfo;
+}
+
+/** Parse error pages. Should be in a format of one or multiple error codes
+ * (int), followed by a single string with the page location. Will be stored
+ * with each error code as a key in the map and the location as the value.
+ */
+void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
+{
+	// find the final word, store this as page. the rest of the string is stored
+	// as codes.
+	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
+	std::cout << "string: '" << str << "'\nfinal index: " << finalIndex << "\n";
+	std::string page = str.substr(finalIndex);
+	std::string codes = str.substr(0, finalIndex);
+	trimSpace(codes);
+	// std::cout << "page: '" << page << "'\n";
+	// std::cout << "codes: '" << codes << "'\n";
+	std::istringstream codeStream(codes);
+	int codeInt;
+	while (codeStream >> codeInt)
+	{
+		if (codeInt >= 100 && codeInt < 1000) // what are valid error codes? look up
+		{
+			currentMap.insert({codeInt, page});
+		}
+		else
+		{
+			std::cerr << "Not a valid int!\n"; // decide on throw or not.
+		}
+	}
+
 }

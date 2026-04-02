@@ -3,6 +3,7 @@
 
 # include <iostream>
 # include <vector>
+# include <map>
 
 class Location
 {
@@ -24,6 +25,7 @@ class Location
 		long long					client_max_body_size_;  // take from server by default
 		bool						autoindex_ {false};// test; should make sure default is
 		std::pair<int, std::string>	return_; // redirect to the page in the string, and give code in the int
+		std::map<int, std::string>	error_pages_;
 };
 
 #endif /* LOCATION_HPP */

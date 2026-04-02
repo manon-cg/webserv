@@ -10,6 +10,9 @@ class Config
 	public:
 		void	parseConfig(std::ifstream &configFile);
 
+		// for debugging
+		void	printConfig(void);
+
 	private:
 		// int serverCount_; // number of servers => just for debugging, eventually
 		// // vector length should be fine for this

@@ -27,11 +27,17 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	Config config;
-	config.parseConfig(configFile);
-
+	try
+	{	
+		Config config;
+		config.parseConfig(configFile);
+		config.printConfig();
+	}
+	catch(const std::exception& e)
+	{
+		std::cerr << e.what() << '\n';
+		return 1;
+	}
 	configFile.close();
-
-
 	return 0;
 }

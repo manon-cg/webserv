@@ -1,6 +1,7 @@
 #include "../include/Config.hpp"
 #include "../include/Server.hpp"
 #include "../include/utils_manon.hpp"
+#include "../include/config_parsing.hpp"
 
 #include <iostream> // for cout
 #include <fstream> // for ifstream
@@ -17,26 +18,51 @@ void	Config::parseConfig(std::ifstream &configFile)
 
 	// strip whitespace & check if what was found is indeed a server context.
 	// if not, end programme (this would also forbid 'user', which idk if we wanna do?)
-	// firstLine.erase(std::remove_if(firstLine.begin(), firstLine.end(), isspace), firstLine.end());
 	trimSpace(firstLine);
 	// std::cout << "line: '" << firstLine << "'\n";
 	if (firstLine.compare("server"))
 	{
-		std::cerr << "Config file error:" <<
-					 "your config file needs to contain at least one server context.\n";
+		throw invalidContext\
+("Config file error: your config file needs to contain at least one server context.");
 		return ;
 	}
 	// go into parsing servers
 	Server serverInfo;
-	serverInfo.parseServer(configFile);
+	std::string remainder = serverInfo.parseServer(configFile, "");
 
 	// print test
-	std::cout << "\n\nCURRENT SERVER:\n";
-	serverInfo.printServer();
+	// std::cout << "\n\nCURRENT SERVER:\n";
+	// serverInfo.printServer();
 	// add server to vector
 	serverVec_.push_back(serverInfo);
 
-	// add some sort of loop from here? or earlier?
+	// keeps adding servers until done
+	if (remainder.length() > 0)
+		remainder.erase(0, 1);
+	while (remainder.length() > 0)
+	{
+		Server nextServer;
+		remainder = nextServer.parseServer(configFile, remainder);
+		
+		// std::cout << "\n\nCURRENT SERVER:\n";
+		// nextServer.printServer();
+		// std::cout << "\n\nCURRENT REMAINDER: " << remainder << "\n";
 
+		serverVec_.push_back(nextServer);
+		// cut the '}' off the remainder.
+		if (remainder.length() > 0)
+			remainder.erase(0, 1);
+	}
 	return ;
+}
+
+void	Config::printConfig()
+{
+	std::cout << "~Printing the entire config~\n";
+	for (unsigned int i = 0; i < serverVec_.size(); i++)
+	{
+		std::cout << "\nServer " << i << ":\n";
+		serverVec_[i].printServer();
+	}
+
 }

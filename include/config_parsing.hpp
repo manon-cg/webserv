@@ -3,6 +3,7 @@
 
 #include <string>
 #include <set>
+#include <map>
 #include <vector>
 
 /** Server directives. Make sure these are in the same order as directivesServ! */
@@ -84,6 +85,9 @@ std::string parseSingleStringDirective(std::string str, EServerDirectives direct
 // so we don't need 2 functions.
 std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive);
 std::vector<std::string> parseAllowMethods(std::string str);
+
+// this one's technically only for location
 std::pair<int, std::string> parseReturn(std::string str);
+void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap);
 
 #endif /* CONFIG_PARSING_HPP */

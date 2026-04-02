@@ -139,5 +139,12 @@ void	Location::printLocation(void)
 	std::cout << "\n";
 	std::cout << "RETURN: " << return_.first << " with URL: " << return_.second << "\n";
 
-	// not printed : error pages, cgi
+	std::cout << "ERROR PAGES:\n";
+	for (auto& p : error_pages_)
+	{
+		std::cout << "error code: " << p.first << " & ";
+		std::cout << "page: " << p.second << "\n";
+	}
+
+	// not printed :cgi
 }
