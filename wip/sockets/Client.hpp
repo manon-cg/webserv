@@ -6,11 +6,11 @@
 class Client
 {
 	private:
-		const int	_fd;
-		std::string	_request;
-		std::string	_reply;
+		const int	_fd; /*the file descriptor associated with the client*/
+		std::string	_request; /*the (partial) request is store here*/
+		std::string	_reply; /*the reply is store here*/
 	public:
-		Client(std::string name, int grade);
+		Client(const int fd);
 		Client(const Client& other);
 		Client& operator=(const Client& others);
 		~Client();
