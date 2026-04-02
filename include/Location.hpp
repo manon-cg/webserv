@@ -8,7 +8,8 @@ class Location
 {
 	public:
 		void	parseLocation(std::ifstream &configFile, std::string serverLine);
-		void	parseLine(std::string locationLine); // diff name from the one in server?
+		void	parseLine(std::string locationLine); 
+		// should this be a diff name from the one in server?
 		// or is it okay since theyre both class functions?
 
 		void	printLocation(void);
@@ -21,9 +22,8 @@ class Location
 		std::string					upload_path_;  // take from server by default
 		std::string					index_; // take from server by default
 		long long					client_max_body_size_;  // take from server by default
-		bool						autoindex_; // on/off, take from server by default
-		// return_!!
-
+		bool						autoindex_ {false};// test; should make sure default is
+		std::pair<int, std::string>	return_; // redirect to the page in the string, and give code in the int
 };
 
 #endif /* LOCATION_HPP */

@@ -10,7 +10,6 @@ class Server
 	public:
 		// OCF items
 
-
 		// getters & setters
 
 		// other
@@ -28,7 +27,7 @@ class Server
 		std::vector<Location> 		locationVec_;
 		std::vector<std::string> 	methods_; // could also be e_method enum but tihs is easier during parsing
 		int							listen_; // eg 8080
-		std::string 				hostname_; 	// eg localhost;
+		std::string 				hostname_ {"localhost"};
 		std::string					root_; // eg /tmp/www
 		std::string					upload_path_; // eg /upload;
 		std::string					index_; // index.html by default

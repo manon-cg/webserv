@@ -47,7 +47,7 @@ public:
     }
 };
 
-/** Class to throw an error upon someone trying to implement use invalid
+/** Class to throw an error upon someone trying to use invalid
  * arguments for one of the directives (either too many, or just the wrong type).
  */
 class invalidDirContent : public std::exception {
@@ -55,6 +55,20 @@ private:
     std::string message;
 public:
 	invalidDirContent(std::string msg) : message(msg) {}
+    const char* what() const noexcept {
+        return message.c_str();
+    }
+};
+
+/** Class to throw an error upon someone trying to either create a context that
+ * is not allowed (so anything other than server or location), or create a 
+ * location context without name.
+ */
+class invalidContext : public std::exception {
+private:
+    std::string message;
+public:
+	invalidContext(std::string msg) : message(msg) {}
     const char* what() const noexcept {
         return message.c_str();
     }
@@ -70,5 +84,6 @@ std::string parseSingleStringDirective(std::string str, EServerDirectives direct
 // so we don't need 2 functions.
 std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive);
 std::vector<std::string> parseAllowMethods(std::string str);
+std::pair<int, std::string> parseReturn(std::string str);
 
 #endif /* CONFIG_PARSING_HPP */

@@ -41,6 +41,7 @@ void	Server::parseLine(std::string serverLine)
 	int		dirIndex = std::distance(directivesServ.begin(), it);
 	// std::cout << "INDEX: " << dirIndex << "\n";
 
+	trimSpace(directiveContent);
 	// parse the specific line found and store it in the directive variable.
 	try
 	{
@@ -107,29 +108,43 @@ void	Server::parseServer(std::ifstream &configFile)
 		// std::cout << "line: '" << serverLine << "'\n";
 		trimSpace(serverLine);
 
-		if (serverLine.find('}') != std::string::npos)
+		if (serverLine.find('{') != std::string::npos)
+		{
+			// check if this is a location context		
+			trimSpace(serverLine);
+			std::string contextName;
+			contextName = serverLine.substr(0, serverLine.find_first_of(" \n\t\r\v\f"));
+			if (!contextName.compare("location"))
+			{
+				// set up a location object with the correct name
+				// make sure this location is completely empty! now it copies from prev location
+				try
+				{
+					Location location;	
+					location.parseLocation(configFile, serverLine);
+					locationVec_.push_back(location);
+				}
+				// need to differentiate by type: context error = fatal, others don't
+				// have to be maybe?
+				catch(const std::exception& e)
+				{
+					std::cerr << e.what() << '\n';
+				}
+			}
+			else
+			{
+				// throw an error instead -> presumably we want to quit the whole program?
+				std::cerr << "Config file error: context with name '"
+						  << contextName
+    				      << "' is invalid.\n";
+			}
+		}
+		else if (serverLine.find('}') != std::string::npos)
 		{
 			std::cout << "done with the server!\n";
 			// watch out ! this could include partial text from the next server !
 			// so find a way to pass that on or something
 			return ;
-		}
-		if (serverLine.find('{') != std::string::npos)
-		{
-			// ADD AN IF HERE! check if it starts with location
-			std::cout << "now going into location parsing!!\n";
-			// set up a location object with the correct name
-			Location location;
-			// make sure this location is completely empty! now it copies from prev location
-			location.parseLocation(configFile, serverLine);
-
-			locationVec_.push_back(location);
-			std::cout << "\n\nJust added a location with the following content:\n";
-			location.printLocation();
-
-			// if it doesn't say location:
-			// std::cerr << "Config file error: context with name '" << "[cleaned string]"
-			// 		<< "' is invalid.\n";
 		}
 		else
 			parseLine(serverLine);
@@ -151,8 +166,15 @@ void	Server::printServer(void)
 	for (unsigned int i = 0; i < methods_.size(); i++)
 		std::cout << methods_[i] << " ";
 
-	std::cout << "\n";
+	std::cout << "\n\n";
 
-	// not printed : location contexts, error pages, cgi
+	std::cout << "LOCATIONS:\n";
+	for (unsigned int i = 0; i < locationVec_.size(); i++)
+	{
+		std::cout << "\nNext location\n";
+		locationVec_[i].printLocation();
+	}
+
+	// not printed : error pages, cgi
 
 }

@@ -9,7 +9,7 @@
  */
 bool parseAutoIndex(std::string str)
 {
-	trimSpace(str);
+	// trimSpace(str);
 	if (!str.compare("on"))
 		return true;
 	else if (!str.compare("off"))
@@ -24,7 +24,7 @@ bool parseAutoIndex(std::string str)
  */
 long long parseMaxSize(std::string str)
 {
-	trimSpace(str);
+	// trimSpace(str);
 
 	char *endPtr;
 	long long maxSize = std::strtoll(str.c_str(), &endPtr, 10);
@@ -49,7 +49,7 @@ long long parseMaxSize(std::string str)
  */
 long long parseListenPort(std::string str)
 {
-	trimSpace(str);
+	// trimSpace(str);
 
 	char *endPtr;
 	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
@@ -74,7 +74,7 @@ long long parseListenPort(std::string str)
  */
 std::string parseSingleStringDirective(std::string str, EServerDirectives directive)
 {
-	trimSpace(str);
+	// trimSpace(str);
 
 	(void)directive;
 	// std::cout << "examining str: '" << str << "'.\n";
@@ -98,7 +98,7 @@ std::string parseSingleStringDirective(std::string str, EServerDirectives direct
  */
 std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
 {
-	trimSpace(str);
+	// trimSpace(str);
 
 	(void)directive;
 	// std::cout << "examining str: '" << str << "'.\n";
@@ -122,7 +122,7 @@ std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirecti
  */
 std::vector<std::string> parseAllowMethods(std::string str)
 {
-	trimSpace(str);
+	// trimSpace(str);
 
 	std::vector<std::string> methods;
 
@@ -145,4 +145,38 @@ std::vector<std::string> parseAllowMethods(std::string str)
 		}
 	}
 	return methods;
+}
+
+/** Parse the return by storing the status code and new URL in a pair. */
+std::pair<int, std::string> parseReturn(std::string str)
+{
+	std::pair<int, std::string> returnInfo;
+
+	std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
+
+	std::istringstream	strStream(str);
+	std::string			code;
+	std::string			rest;
+
+	strStream >> code;
+	getline(strStream, rest);
+
+	char *endPtr;
+	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
+
+	trimSpace(rest);
+	if (*endPtr != 0 || codeInt < 0)
+	{
+		throw invalidDirContent("Config file error: " + code + \
+" is not an acceptable status code for return.\n");
+	}
+	if (rest.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	{
+		throw invalidDirContent\
+("Config file error: return should contain two arguments: status code and URL.");
+	}
+
+	returnInfo.first = codeInt;
+	returnInfo.second = rest;
+	return returnInfo;
 }

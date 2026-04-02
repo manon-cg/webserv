@@ -15,7 +15,6 @@ std::set<std::string> directivesLoc = {"allow_methods", "autoindex",
 	"client_max_body_size", "error_page", "index", "return", "root",
 	"upload_path"};
 
-
 /** Parse one line from the server context by splitting into directive name and
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
@@ -42,6 +41,7 @@ void	Location::parseLine(std::string locationLine)
 	auto	it = directivesLoc.find(directiveName); // make case insensitve? decide later.
 	int		dirIndex = std::distance(directivesLoc.begin(), it);
 	// std::cout << "INDEX: " << dirIndex << "\n";
+	trimSpace(directiveContent);
 
 	// parse the specific line found and store it in the directive variable.
 	try
@@ -69,8 +69,8 @@ void	Location::parseLine(std::string locationLine)
 				index_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::INDEX);
 				break ;
 			case ELocationDirectives::RETURN:
-				std::cout << "return found !\n";
-				// implement!!
+				// std::cout << "return found !\n";
+				return_ = parseReturn(directiveContent);
 				break ;
 			case ELocationDirectives::ROOT:
 				// std::cout << "root found !\n";
@@ -91,29 +91,22 @@ void	Location::parseLine(std::string locationLine)
 	}
 }
 
-
-
-
-
 /** Parse location context and store info in location object. serverLine variable
  * is the leftovers from reading done by the server context.
  */
 void	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 {
-	// std::cout << "remainders: " << serverLine << "\n";
 	std::istringstream remainder(serverLine);
-
 	std::string skip;
 	remainder >> skip >> name_ >> skip;
+	if (!name_.compare("{"))
+		throw invalidContext("Config file error: location contexts need a name.");
+
 	std::string directive;
 	std::getline(remainder, directive); // this just gets a newline, gotta be a cleaner way
 	std::getline(remainder, directive);
 	trimSpace(directive);
 	// error handling options: check if delim == '{'
-	// std::cout << "Stored from location remainder:\n"
-	// 		  << "name = " << name_ << "\n"
-	// 		  << "delim = " << skip << "\n"
-	// 		  << "directive = " << directive << "\n";
 	parseLine(directive);
 
 	std::string fullLocation;
@@ -129,7 +122,6 @@ void	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 		trimSpace(directive);
 		parseLine(directive);
 	}
-
 }
 
 /** Temp function for printing location content more easily. */
@@ -144,8 +136,8 @@ void	Location::printLocation(void)
 	   << "METHODS: ";
 	for (unsigned int i = 0; i < methods_.size(); i++)
 		std::cout << methods_[i] << " ";
-
 	std::cout << "\n";
+	std::cout << "RETURN: " << return_.first << " with URL: " << return_.second << "\n";
 
-	// not printed : error pages, cgi, return
+	// not printed : error pages, cgi
 }
