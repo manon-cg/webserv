@@ -191,7 +191,7 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	// find the final word, store this as page. the rest of the string is stored
 	// as codes.
 	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
-	std::cout << "string: '" << str << "'\nfinal index: " << finalIndex << "\n";
+	// std::cout << "string: '" << str << "'\nfinal index: " << finalIndex << "\n";
 	std::string page = str.substr(finalIndex);
 	std::string codes = str.substr(0, finalIndex);
 	trimSpace(codes);
@@ -199,15 +199,15 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	// std::cout << "codes: '" << codes << "'\n";
 	std::istringstream codeStream(codes);
 	int codeInt;
+	/* TODO: check if invalid ints mess up */
 	while (codeStream >> codeInt)
 	{
-		if (codeInt >= 100 && codeInt < 1000) // what are valid error codes? look up
-		{
+		if (codeInt >= 100 && codeInt < 600)
 			currentMap.insert({codeInt, page});
-		}
 		else
 		{
-			std::cerr << "Not a valid int!\n"; // decide on throw or not.
+			/* TODO: decide to throw an error or just print a message and skip to the next*/
+			std::cerr << "Not a valid int!\n";
 		}
 	}
 

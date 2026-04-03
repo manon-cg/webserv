@@ -51,34 +51,42 @@ void	Location::parseLine(std::string locationLine)
 			case ELocationDirectives::ALLOW_METHODS:
 				// std::cout << "allow_methods handling here!\n";
 				methods_ = parseAllowMethods(directiveContent);
+				isDirDefined_[ELocationDirectives::ALLOW_METHODS] = true;
 				break ;
 			case ELocationDirectives::AUTOINDEX:
 				// std::cout << "autoindex found !\n";
 				autoindex_ = parseAutoIndex(directiveContent);
+				isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
 				break ;
 			case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
 				// std::cout << "maxbody found !\n";
 				client_max_body_size_ = parseMaxSize(directiveContent);
+				isDirDefined_[ELocationDirectives::CLIENT_MAX_BODY_SIZE] = true;
 				break ;
 			case ELocationDirectives::ERROR_PAGE:
-				std::cout << "error_page handling here!\n";
-				// do this one last when we decide on a good structure for storing these
+				// std::cout << "error_page handling here!\n";
+				parseErrorPages(directiveContent, error_pages_);
+				isDirDefined_[ELocationDirectives::ERROR_PAGE] = true;
 				break ;
 			case ELocationDirectives::INDEX:
 				// std::cout << "index found !\n";
 				index_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::INDEX);
+				isDirDefined_[ELocationDirectives::INDEX] = true;
 				break ;
 			case ELocationDirectives::RETURN:
 				// std::cout << "return found !\n";
 				return_ = parseReturn(directiveContent);
+				isDirDefined_[ELocationDirectives::RETURN] = true;
 				break ;
 			case ELocationDirectives::ROOT:
 				// std::cout << "root found !\n";
 				root_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::ROOT);
+				isDirDefined_[ELocationDirectives::ROOT] = true;
 				break ;
 			case ELocationDirectives::UPLOAD_PATH:
 				// std::cout << "upload found !\n";
 				upload_path_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::UPLOAD_PATH);
+				isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
 				break ;
 			default:
 				std::cerr << "Config file error: no known directive "
@@ -124,7 +132,16 @@ void	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	}
 }
 
-/** Temp function for printing location content more easily. */
+/** Constructor, for initializing the isDirDefined map. */
+Location::Location(void)
+{
+	for (int i = 0; i < 8; i++) // change 8 if we add more location directives!
+	{
+		isDirDefined_.insert({(ELocationDirectives)i, false});
+	}
+}
+
+/** Debug function for printing location content more easily. */
 void	Location::printLocation(void)
 {
 	std::cout << "NAME: " << name_  << "\n"
@@ -144,6 +161,13 @@ void	Location::printLocation(void)
 	{
 		std::cout << "error code: " << p.first << " & ";
 		std::cout << "page: " << p.second << "\n";
+	}
+
+	std::cout << "Is defined check:\n";
+	for (auto&p : isDirDefined_)
+	{
+		std::cout << "directive: " << (int)p.first << ": ";
+		std::cout << p.second << "\n";
 	}
 
 	// not printed :cgi

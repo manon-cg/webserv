@@ -4,6 +4,8 @@
 # include <iostream>
 # include <vector>
 # include <map>
+# include "config_parsing.hpp" // for directive enum -> maybe move around
+
 
 class Location
 {
@@ -14,6 +16,8 @@ class Location
 		// or is it okay since theyre both class functions?
 
 		void	printLocation(void);
+
+		Location(void);
 
 	private:
 		std::string name_; // folder or file for this location
@@ -26,6 +30,8 @@ class Location
 		bool						autoindex_ {false};// test; should make sure default is
 		std::pair<int, std::string>	return_; // redirect to the page in the string, and give code in the int
 		std::map<int, std::string>	error_pages_;
+
+		std::map<ELocationDirectives, bool>	isDirDefined_;
 };
 
 #endif /* LOCATION_HPP */

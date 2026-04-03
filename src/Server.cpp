@@ -127,9 +127,8 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 {
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
-	{
 		handleRemains(remainder);
-	}
+
 	// keep reading until:
 	// a: opening bracket found -> meaning go into location parsing
 	// b: closing bracket found -> meaning server COMPLETE, go back into configparsing
@@ -147,22 +146,21 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 		}
 		else if (serverLine.find('{') != std::string::npos)
 		{
-			// check if this is a location context
 			trimSpace(serverLine);
 			std::string contextName;
 			contextName = serverLine.substr(0, serverLine.find_first_of(" \n\t\r\v\f"));
 			if (!contextName.compare("location"))
 			{
 				// set up a location object with the correct name
-				// make sure this location is completely empty! now it copies from prev location
+				/* TODO: make sure this location is completely empty! -> currently it copies from prev location */
 				try
 				{
 					Location location;	
 					location.parseLocation(configFile, serverLine);
 					locationVec_.push_back(location);
 				}
-				// need to differentiate by type: context error = fatal, others don't
-				// have to be maybe?
+				/* TO DO: need to differentiate by type: context error = fatal,
+				others don't have to be maybe? */
 				catch(const std::exception& e)
 				{
 					std::cerr << e.what() << '\n';
@@ -211,5 +209,4 @@ void	Server::printServer(void)
 	}
 
 	// not printed - cgi
-
 }
