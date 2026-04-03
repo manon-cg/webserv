@@ -19,6 +19,7 @@ class Config
 
 		std::vector<Server> serverVec_;
 		// check: can there be locations directly, without a server context?
+		bool	debugMode_ {false}; // could be an int or something if 
 
 };
 

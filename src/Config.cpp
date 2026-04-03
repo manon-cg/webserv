@@ -16,9 +16,20 @@ void	Config::parseConfig(std::ifstream &configFile)
 	std::getline(configFile, firstLine, '{');
 	// std::cout << "line: '" << firstLine << "'\n";
 
-	// strip whitespace & check if what was found is indeed a server context.
-	// if not, end programme (this would also forbid 'user', which idk if we wanna do?)
+	// check for DEBUG mode
 	trimSpace(firstLine);
+	if (firstLine.find("DEBUG") != std::string::npos)
+	{
+		std::cout << "DEBUG MODE ON.\n";
+		debugMode_ = true;
+		firstLine = firstLine.substr(5);
+		trimSpace(firstLine);
+	}
+	// std::cout << "line: '" << firstLine << "'\n";
+
+	// check if what was found is indeed a server context.
+	// if not, end programme (this would also forbid 'user', which idk if we wanna do?)
+	
 	// std::cout << "line: '" << firstLine << "'\n";
 	if (firstLine.compare("server"))
 	{
@@ -58,7 +69,7 @@ void	Config::parseConfig(std::ifstream &configFile)
 
 void	Config::printConfig()
 {
-	std::cout << "~Printing the entire config~\n";
+	std::cout << "\n\n~Printing the entire config~\n";
 	for (unsigned int i = 0; i < serverVec_.size(); i++)
 	{
 		std::cout << "\nServer " << i << ":\n";

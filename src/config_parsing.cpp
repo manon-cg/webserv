@@ -19,7 +19,6 @@ std::vector<std::string> directivesLocVec = {"allow_methods", "autoindex",
 	"client_max_body_size", "error_page", "index", "return", "root",
 	"upload_path"};
 
-
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
  * return true, if it's 'off' return false, and anything else throw an error.
  */
@@ -208,5 +207,4 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 			std::cerr << "Not a valid int!\n";
 		}
 	}
-
 }
