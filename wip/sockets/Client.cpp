@@ -1,5 +1,5 @@
 #include "Client.hpp"
-#include "colors.hpp"
+//#include "colors.hpp"
 
 Client::Client(const int fd): fd_(fd)
 {
@@ -29,9 +29,11 @@ std::string	Client::getResponse(void) const
 int	Client::addInputToRequest(const std::string input)
 {
 	request_.append(input);
+	return 0;
 }
 
 int	Client::addResponse(const std::string output)
 {
 	response_.append(output);
+	return 0;
 }

@@ -2,13 +2,14 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <cstring>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <vector>
+#include <map>
+#include "Client.hpp"
 
 void	displayPage(pollfd fds)
 {
@@ -56,7 +57,7 @@ void	displayPage(pollfd fds)
 	write(fds.fd, response.c_str(), response.length());
 }
 
-int	addClient(std::vector<pollfd> *fds)
+int	addClient(std::vector<pollfd> *fds, std::map<int, Client> *clientData)
 {
 	pollfd	new_client;
 	struct sockaddr_in client_addr;
@@ -79,13 +80,15 @@ int	addClient(std::vector<pollfd> *fds)
 	}
 	new_client.events = POLLIN;
 	(*fds).push_back(new_client);
+	(*clientData).emplace(new_client.fd, new_client.fd);
 	return 0;
 }
 
 int	serverLoop(void)
 {
-	std::vector<pollfd>	fds;
-	pollfd	server_sock;
+	std::vector<pollfd>		fds;
+	std::map<int, Client>	clientData;
+	pollfd					server_sock;
 
 	/* ===== SOCKET CREATION =====
 	* Create a TCP socket for IPv4 connections.
@@ -156,7 +159,7 @@ int	serverLoop(void)
 		else if (fds[0].revents & POLLIN)
 		{
 			std::cout << "Client connection recieved\n";
-			if (addClient(&fds) == 1)
+			if (addClient(&fds, &clientData) == 1)
 			{
 				std::cerr << "Error adding client\n";
 				break ;
