@@ -5,12 +5,26 @@
 #include <sstream> // for stringstream
 #include <map>
 
+/** Server directives. Make sure these are in the same order as the matching
+ * enum! Also find a good file to store this in. -> thisis the vector version for []
+ */
+std::vector<std::string> directivesServVec = {"allow_methods", "autoindex",
+	"client_max_body_size", "error_page", "hostname", "index", "listen", "root",
+	"upload_path"};
+
+/** Directives allowed in location {}. Differs from server by disallowing 
+ * hostname and listen, and allowing return.-> thisis the vector version for []
+ */
+std::vector<std::string> directivesLocVec = {"allow_methods", "autoindex",
+	"client_max_body_size", "error_page", "index", "return", "root",
+	"upload_path"};
+
+
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
  * return true, if it's 'off' return false, and anything else throw an error.
  */
 bool parseAutoIndex(std::string str)
 {
-	// trimSpace(str);
 	if (!str.compare("on"))
 		return true;
 	else if (!str.compare("off"))
@@ -25,8 +39,6 @@ bool parseAutoIndex(std::string str)
  */
 long long parseMaxSize(std::string str)
 {
-	// trimSpace(str);
-
 	char *endPtr;
 	long long maxSize = std::strtoll(str.c_str(), &endPtr, 10);
 
@@ -50,8 +62,6 @@ long long parseMaxSize(std::string str)
  */
 long long parseListenPort(std::string str)
 {
-	// trimSpace(str);
-
 	char *endPtr;
 	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
 
@@ -75,18 +85,13 @@ long long parseListenPort(std::string str)
  */
 std::string parseSingleStringDirective(std::string str, EServerDirectives directive)
 {
-	// trimSpace(str);
-
 	(void)directive;
 	// std::cout << "examining str: '" << str << "'.\n";
 	// if (str.find("\t\n\r ") != std::string::npos)
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
 		std::string errMsg = "Config file error: only one argument allowed for ";
-		// errMsg += directive;
-		 // replace directive with the item in the vector
-// containing all directives. this DOES require another flag to know which vector to use,
-// since locations will have a slightly different one from servers.
+		errMsg += directivesServVec[(int)directive];
 		errMsg += ".";
 		throw invalidDirContent(errMsg);
 	}
@@ -99,18 +104,13 @@ std::string parseSingleStringDirective(std::string str, EServerDirectives direct
  */
 std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
 {
-	// trimSpace(str);
-
 	(void)directive;
 	// std::cout << "examining str: '" << str << "'.\n";
 	// if (str.find("\t\n\r ") != std::string::npos)
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
 		std::string errMsg = "Config file error: only one argument allowed for ";
-		// errMsg += directive;
-		 // replace directive with the item in the vector
-// containing all directives. this DOES require another flag to know which vector to use,
-// since locations will have a slightly different one from servers.
+		errMsg += directivesLocVec[(int)directive];
 		errMsg += ".";
 		throw invalidDirContent(errMsg);
 	}
@@ -123,8 +123,6 @@ std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirecti
  */
 std::vector<std::string> parseAllowMethods(std::string str)
 {
-	// trimSpace(str);
-
 	std::vector<std::string> methods;
 
 	// std::cout << "examining method str: '" << str << "'.\n";
@@ -203,7 +201,7 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	while (codeStream >> codeInt)
 	{
 		if (codeInt >= 100 && codeInt < 600)
-			currentMap.insert({codeInt, page});
+			currentMap.emplace(codeInt, page);
 		else
 		{
 			/* TODO: decide to throw an error or just print a message and skip to the next*/

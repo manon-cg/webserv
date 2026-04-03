@@ -86,7 +86,7 @@ void	Location::parseLine(std::string locationLine)
 			case ELocationDirectives::UPLOAD_PATH:
 				// std::cout << "upload found !\n";
 				upload_path_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::UPLOAD_PATH);
-				isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
+				isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
 				break ;
 			default:
 				std::cerr << "Config file error: no known directive "
@@ -137,7 +137,7 @@ Location::Location(void)
 {
 	for (int i = 0; i < 8; i++) // change 8 if we add more location directives!
 	{
-		isDirDefined_.insert({(ELocationDirectives)i, false});
+		isDirDefined_.emplace((ELocationDirectives)i, false);
 	}
 }
 
