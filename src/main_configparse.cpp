@@ -31,7 +31,8 @@ int main(int argc, char *argv[])
 	{	
 		Config config;
 		config.parseConfig(configFile);
-		config.printConfig();
+		if (config.debugMode_)
+			config.printConfig();
 	}
 	catch(const std::exception& e)
 	{

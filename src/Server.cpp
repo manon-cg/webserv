@@ -108,7 +108,7 @@ void	Server::handleRemains(std::string remainder)
 
 	getline(remainStream, serverStart);
 	trimSpace(serverStart);
-	// CHECK: serverStart should be "server {" (although the amount of whitespace inside
+	// TODO: CHECK: serverStart should be "server {" (although the amount of whitespace inside
 	// can vary)
 
 	getline(remainStream, directiveLine);
@@ -141,7 +141,7 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 
 		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
-			std::cout << "done with the server!\n";
+			// std::cout << "done with the server!\n";
 			return serverLine;
 		}
 		else if (serverLine.find('{') != std::string::npos)

@@ -12,6 +12,7 @@ class Config
 
 		// for debugging
 		void	printConfig(void);
+		bool	debugMode_ {false}; // could be an int or something if we want multiple debug options
 
 	private:
 		// int serverCount_; // number of servers => just for debugging, eventually
@@ -19,7 +20,6 @@ class Config
 
 		std::vector<Server> serverVec_;
 		// check: can there be locations directly, without a server context?
-		bool	debugMode_ {false}; // could be an int or something if 
 
 };
 
