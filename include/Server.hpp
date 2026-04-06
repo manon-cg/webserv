@@ -8,7 +8,7 @@
 class Server
 {
 	public:
-		std::string	parseServer(std::ifstream &configFile, std::string remainder);
+		int	parseServer(std::ifstream &configFile, std::string &remainder);
 		int			handleRemains(std::string remainder);
 	
 		// parseLine does need to be diff for loc & server due to some directives

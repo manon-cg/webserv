@@ -126,7 +126,7 @@ int	Server::handleRemains(std::string remainder)
 /** Parse a server context from the config file. Returns a string of the reads 
  * it did after the server ended.
  */
-std::string	Server::parseServer(std::ifstream &configFile, std::string remainder)
+int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 {
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
@@ -148,7 +148,8 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
 			// std::cout << "done with the server!\n";
-			return serverLine;
+			remainder = serverLine;
+			return 0;
 		}
 		else if (serverLine.find('{') != std::string::npos)
 		{
@@ -184,8 +185,8 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 			if (parseLine(serverLine))
 				throw invalidContext("Find aonther way to throw this error\n");
 		}
-
 	}
+	return 0;
 }
 
 /** Debug function to print server content. */

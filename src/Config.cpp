@@ -39,7 +39,8 @@ void	Config::parseConfig(std::ifstream &configFile)
 	}
 	// go into parsing servers
 	Server serverInfo;
-	std::string remainder = serverInfo.parseServer(configFile, "");
+	std::string remainder {};
+	serverInfo.parseServer(configFile, remainder);
 
 	// print test
 	// std::cout << "\n\nCURRENT SERVER:\n";
@@ -53,7 +54,7 @@ void	Config::parseConfig(std::ifstream &configFile)
 	while (remainder.length() > 0)
 	{
 		Server nextServer;
-		remainder = nextServer.parseServer(configFile, remainder);
+		nextServer.parseServer(configFile, remainder);
 		
 		// std::cout << "\n\nCURRENT SERVER:\n";
 		// nextServer.printServer();
