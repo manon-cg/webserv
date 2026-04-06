@@ -18,7 +18,7 @@ std::set<std::string> directivesServ = {"allow_methods", "autoindex",
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
  */
-void	Server::parseLine(std::string serverLine)
+int	Server::parseLine(std::string serverLine)
 {
 	// std::cout << "now trying to parse: " << serverLine << "\n";
 
@@ -88,17 +88,18 @@ void	Server::parseLine(std::string serverLine)
 						<< directiveName << " in server context.\n"; // throw an error
 		}
 	}
-	catch(const std::exception& e) // can catch different types now
+	catch(const std::exception& e) // differentiate between types
 	{
 		std::cerr << e.what() << '\n';
 	}
+	return 0;
 }
 
 /** Takes the remains from a config file read for the previous server and stores
  * the contents in the current server. The remains should be formatted as one line
  * containing "server {" and one line containing a directive.
  */
-void	Server::handleRemains(std::string remainder)
+int	Server::handleRemains(std::string remainder)
 {
 	trimSpace(remainder);
 	// std::cout << "remains = '" << remainder << "'\n";
@@ -117,7 +118,9 @@ void	Server::handleRemains(std::string remainder)
 	// std::cout << "server start: " << serverStart
 	// 			<< "directive line: " << directiveLine << "\n";
 
-	parseLine(directiveLine);
+	if (parseLine(directiveLine))
+		return 1;
+	return 0;
 }
 
 /** Parse a server context from the config file. Returns a string of the reads 
@@ -127,7 +130,10 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 {
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
-		handleRemains(remainder);
+	{
+		if (handleRemains(remainder))
+			throw invalidContext("Find aonther way to throw this error\n");
+	}
 
 	// keep reading until:
 	// a: opening bracket found -> meaning go into location parsing
@@ -156,7 +162,8 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 				try
 				{
 					Location location;	
-					location.parseLocation(configFile, serverLine);
+					if (location.parseLocation(configFile, serverLine))
+						throw invalidContext("Something went wrong parsing location\n");
 					locationVec_.push_back(location);
 				}
 				/* TO DO: need to differentiate by type: context error = fatal,
@@ -173,7 +180,11 @@ std::string	Server::parseServer(std::ifstream &configFile, std::string remainder
 			}
 		}
 		else
-			parseLine(serverLine);
+		{
+			if (parseLine(serverLine))
+				throw invalidContext("Find aonther way to throw this error\n");
+		}
+
 	}
 }
 

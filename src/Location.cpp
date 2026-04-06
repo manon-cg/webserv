@@ -19,7 +19,7 @@ std::set<std::string> directivesLoc = {"allow_methods", "autoindex",
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
  */
-void	Location::parseLine(std::string locationLine)
+int	Location::parseLine(std::string locationLine)
 {
 	// std::cout << "now trying to parse: " << serverLine << "\n";
 
@@ -89,20 +89,29 @@ void	Location::parseLine(std::string locationLine)
 				isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
 				break ;
 			default:
-				std::cerr << "Config file error: no known directive "
-						<< directiveName << " in server context.\n"; // throw an error
+				std::string errMsg = "Config file error: no known directive " +
+					directiveName + " in location context.\n";
+				throw invalidDirective(errMsg);
 		}
 	}
-	catch(const std::exception& e) // can catch different types now
+	// if the directive itself doesn't exist, exit parsing. if it's just an invalid
+	// argument for a known directive, keep going.
+	catch (invalidDirective& e)
+	{
+		std::cerr << e.what() << '\n';
+		return 1;
+	}
+	catch (invalidDirContent& e)
 	{
 		std::cerr << e.what() << '\n';
 	}
+	return 0;
 }
 
 /** Parse location context and store info in location object. serverLine variable
  * is the leftovers from reading done by the server context.
  */
-void	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
+int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 {
 	std::istringstream remainder(serverLine);
 	std::string skip;
@@ -115,7 +124,9 @@ void	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	std::getline(remainder, directive);
 	trimSpace(directive);
 	// error handling options: check if delim == '{'
-	parseLine(directive);
+	
+	if (parseLine(directive))
+		return 1;
 
 	std::string fullLocation;
 	std::getline(configFile, fullLocation, '}');
@@ -128,8 +139,10 @@ void	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	{
 		getline(locationStream, directive, ';');
 		trimSpace(directive);
-		parseLine(directive);
+		if (parseLine(directive))
+			return 1;
 	}
+	return 0;
 }
 
 /** Constructor, for initializing the isDirDefined map. */

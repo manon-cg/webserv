@@ -150,7 +150,7 @@ std::pair<int, std::string> parseReturn(std::string str)
 {
 	std::pair<int, std::string> returnInfo;
 
-	std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
+	// std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
 
 	std::istringstream	strStream(str);
 	std::string			code;

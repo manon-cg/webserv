@@ -10,8 +10,8 @@
 class Location
 {
 	public:
-		void	parseLocation(std::ifstream &configFile, std::string serverLine);
-		void	parseLine(std::string locationLine); 
+		int		parseLocation(std::ifstream &configFile, std::string serverLine);
+		int		parseLine(std::string locationLine);
 		// should this be a diff name from the one in server?
 		// or is it okay since theyre both class functions?
 

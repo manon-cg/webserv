@@ -9,12 +9,12 @@ class Server
 {
 	public:
 		std::string	parseServer(std::ifstream &configFile, std::string remainder);
-		void	handleRemains(std::string remainder);
+		int			handleRemains(std::string remainder);
 	
 		// parseLine does need to be diff for loc & server due to some directives
 		// not being allowed in one or the other, so different naming for different functions.
 		// altho if we do find a way to combine them that would be more efficient.
-		void	parseLine(std::string serverLine);
+		int		parseLine(std::string serverLine);
 		
 		// for debugging
 		void	printServer(void);
