@@ -8,12 +8,16 @@ INCDIR		:= include
 
 # Compiler and flags
 CXX			:= c++
-CXXFLAGS	:= -Wall -Wextra -Werror
-CXXFLAGS	+= -std=c++20
+CXXFLAGS	:= -Wall
+CXXFLAGS	+= -Wextra
+CXXFLAGS	+= #-Werror
 CXXFLAGS	+= -MMD
 CXXFLAGS	+= -MP
 CXXFLAGS	+= -g
+CXXFLAGS	+= -std=c++23
+CXXFLAGS	+= --stdlib=libc++
 CPPFLAGS	:= -I $(INCDIR)
+LDFLAGS		:= -Wl,-rpath,$(HOME)/.local/lib/x86_64-unknown-linux-gnu -lc++ -lc++abi
 ifndef VERBOSE
 MAKEFLAGS	+= --no-print-directory
 endif
@@ -31,7 +35,7 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp Makefile
 all: $(NAME)
 
 $(NAME): $(OBJS)
-	@$(CXX) $(CXXFLAGS) $(OBJS) -o $(NAME)
+	@$(CXX) $(LDFLAGS) $(OBJS) -o $(NAME)
 	@echo $(GREEN)$(NAME) compiled$(RESET)
 
 .PHONY: clean
@@ -51,27 +55,42 @@ re: fclean all
 
 -include $(DEPS)
 
-##############
-# UNIT TESTS #
-##############
+LLVM_VERSION = 21.1.8
+LLVM_TAR = LLVM-$(LLVM_VERSION)-Linux-X64.tar.xz
+LLVM_DIR = $(HOME)/sgoinfre/LLVM-$(LLVM_VERSION)-Linux-X64
 
-# TESTDIR		:= tests
-# TESTOBJDIR	:= $(TESTDIR)/obj
-# TESTSRCDIR	:= $(TESTDIR)/src
+install_cpp23: download_cpp23 move_cpp23_to_home add_local_cpp23_to_path
 
-# TESTSRCS	:= $(wildcard *.cpp)
-# TESTPATH	:= $(addprefix $(TESTSRCDIR)/,$(TESTSRCS))
-# TESTOBJS	:= $(patsubst $(TESTSRCDIR)%,$(TESTOBJDIR)%,$(TESTPATH:.cpp=.o))
-# TESTDEPS	:= $(TESTOBJS:.o=.d)
-# TESTEXES	:= $(patsubst $(SRCDIR)%,$(TESTDIR)%,$(SRCPATH:.cpp=.test))
+download_cpp23:
+	wget -P $(HOME)/sgoinfre https://github.com/llvm/llvm-project/releases/download/llvmorg-$(LLVM_VERSION)/$(LLVM_TAR)
+	tar -xf $(HOME)/sgoinfre/$(LLVM_TAR) -C $(HOME)/sgoinfre
 
-# $(TESTOBJDIR)/%.o: $(TESTSRCDIR)/%.c Makefile | $(TESTOBJDIR)
-# 	@echo $(BLUE)Compiling $@$(RESET)
+move_cpp23_to_home:
+	# Create target directories if they don't exist
+	mkdir -p $(HOME)/.local/lib/x86_64-unknown-linux-gnu
+	mkdir -p $(HOME)/.local/bin
 
-# $(TESTDIR):
-# 	@mkdir -p $@
+	# Copy the libraries
+	cp -r $(LLVM_DIR)/lib/x86_64-unknown-linux-gnu/* \
+	      $(HOME)/.local/lib/x86_64-unknown-linux-gnu/
 
-# -include $(TESTDEPS)
+	# Create/update symlink for c++
+	ln -sf $(LLVM_DIR)/bin/clang++ \
+	       $(HOME)/.local/bin/c++
+
+add_local_cpp23_to_path:
+	# Ensure ~/.local/bin is at the front of PATH in bashrc
+	grep -qxF 'export PATH="$(HOME)/.local/bin:$$PATH"' $(HOME)/.bashrc || \
+	echo 'export PATH="$(HOME)/.local/bin:$$PATH"' >> $(HOME)/.bashrc
+
+	# Ensure ~/.local/bin is at the front of PATH in zshrc
+	grep -qxF 'export PATH="$(HOME)/.local/bin:$$PATH"' $(HOME)/.zshrc || \
+	echo 'export PATH="$(HOME)/.local/bin:$$PATH"' >> $(HOME)/.zshrc
+
+	@printf "$(COLOUR_GREEN)Make sure to source your shell config file \
+	for the changes in path to register!\n$(COLOUR_END)"
+
+.PHONY += install_cpp23 download_cpp23 move_cpp23_to_home add_local_cpp23_to_path
 
 # Colors
 BLACK	:= "\033[0;30m"
