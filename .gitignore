@@ -86,3 +86,6 @@ dkms.conf
 *.out
 *.app
 webserv
+
+# Other
+.vscode
