@@ -2,6 +2,9 @@
 #include <fstream>
 #include "../include/Config.hpp"
 
+/** Main to take arguments from commandline and parse the config file. Should
+ * be copied to the real final main.
+ */
 int main(int argc, char *argv[])
 {
 	if (argc == 2)
@@ -11,7 +14,7 @@ int main(int argc, char *argv[])
 	if (argc == 1)
 	{
 		std::cout << "Going to use default config.\n";
-		// implement!
+		Config config; // should set everything to default already
 		return 0;
 	}
 	if (argc > 2)
@@ -27,18 +30,13 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	try
-	{	
-		Config config;
-		config.parseConfig(configFile);
-		if (config.debugMode_)
-			config.printConfig();
-	}
-	catch(const std::exception& e)
-	{
-		std::cerr << e.what() << '\n';
+	Config config;
+	if (config.parseConfig(configFile) == 2)
 		return 1;
-	}
+	if (config.debugMode_)
+		config.printConfig();
+
+	
 	configFile.close();
 	return 0;
 }

@@ -33,6 +33,14 @@ enum class ELocationDirectives
 	UPLOAD_PATH
 };
 
+/** TODO: Should probably be in a more general hpp file */
+enum class EReturnValues
+{
+	SUCCESS,
+	FAILURE_NONFATAL,
+	FAILURE_FATAL
+};
+
 /** Check out where to put these exception classes! */
 
 /** Class to throw an error upon someone trying to implement an invalid directive

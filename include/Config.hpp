@@ -8,7 +8,7 @@
 class Config
 {
 	public:
-		void	parseConfig(std::ifstream &configFile);
+		int	parseConfig(std::ifstream &configFile);
 
 		// for debugging
 		void	printConfig(void);

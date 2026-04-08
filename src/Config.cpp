@@ -8,8 +8,8 @@
 #include <algorithm> // for remove_if
 #include <string_view>
 
-/** Return error codes?? */
-void	Config::parseConfig(std::ifstream &configFile)
+/** Returns SUCCESS or a fatal or non-fatal error code. */
+int	Config::parseConfig(std::ifstream &configFile)
 {
 	// read until encountering {
 	std::string firstLine;
@@ -29,33 +29,36 @@ void	Config::parseConfig(std::ifstream &configFile)
 
 	// check if what was found is indeed a server context.
 	// if not, end programme (this would also forbid 'user', which idk if we wanna do?)
-	
+
 	// std::cout << "line: '" << firstLine << "'\n";
 	if (firstLine.compare("server"))
 	{
-		throw invalidContext\
-("Config file error: your config file needs to contain at least one server context.");
-		return ;
+		std::cerr <<\
+"Config file error: your config file needs to contain at least one server context.\n";
+		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	// go into parsing servers
 	Server serverInfo;
 	std::string remainder {};
-	serverInfo.parseServer(configFile, remainder);
+	if (serverInfo.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
+		return (int)EReturnValues::FAILURE_FATAL;
 
-	// print test
 	// std::cout << "\n\nCURRENT SERVER:\n";
 	// serverInfo.printServer();
+
 	// add server to vector
 	serverVec_.push_back(serverInfo);
 
 	// keeps adding servers until done
+	// cut the '}' off the remainder.
 	if (remainder.length() > 0)
 		remainder.erase(0, 1);
 	while (remainder.length() > 0)
 	{
 		Server nextServer;
-		nextServer.parseServer(configFile, remainder);
-		
+		if (nextServer.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
+			return (int)EReturnValues::FAILURE_FATAL;
+	
 		// std::cout << "\n\nCURRENT SERVER:\n";
 		// nextServer.printServer();
 		// std::cout << "\n\nCURRENT REMAINDER: " << remainder << "\n";
@@ -65,7 +68,7 @@ void	Config::parseConfig(std::ifstream &configFile)
 		if (remainder.length() > 0)
 			remainder.erase(0, 1);
 	}
-	return ;
+	return (int)EReturnValues::SUCCESS;
 }
 
 void	Config::printConfig()

@@ -107,11 +107,17 @@ int	Server::handleRemains(std::string remainder)
 	std::string serverStart;
 	std::string directiveLine;
 
+	// get the context line and cut off the { and any whitespaces
 	getline(remainStream, serverStart);
+	if (serverStart.find('{') != std::string::npos)
+		serverStart.erase(serverStart.find('{'));
 	trimSpace(serverStart);
-	// TODO: CHECK: serverStart should be "server {" (although the amount of whitespace inside
-	// can vary)
-
+	if (serverStart.compare("server"))
+	{
+		std::cerr << "Config file error: config does not support context with name '"
+		          << serverStart << "' inside server.\n";
+		return (int)EReturnValues::FAILURE_FATAL;
+	}
 	getline(remainStream, directiveLine);
 	trimSpace(directiveLine);
 
@@ -119,8 +125,8 @@ int	Server::handleRemains(std::string remainder)
 	// 			<< "directive line: " << directiveLine << "\n";
 
 	if (parseLine(directiveLine))
-		return 1;
-	return 0;
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse a server context from the config file. Returns a string of the reads 
@@ -131,8 +137,9 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
 	{
-		if (handleRemains(remainder))
-			throw invalidContext("Find aonther way to throw this error\n");
+		// std::cout << "found remainder : " << remainder << "\n";
+		if (handleRemains(remainder) == (int)EReturnValues::FAILURE_FATAL)
+			return (int)EReturnValues::FAILURE_FATAL;
 	}
 
 	// keep reading until:
@@ -156,10 +163,10 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 			trimSpace(serverLine);
 			std::string contextName;
 			contextName = serverLine.substr(0, serverLine.find_first_of(" \n\t\r\v\f"));
+			// std::cout << "context name: " << contextName << "\n";
 			if (!contextName.compare("location"))
 			{
 				// set up a location object with the correct name
-				/* TODO: make sure this location is completely empty! -> currently it copies from prev location */
 				try
 				{
 					Location location;	
@@ -176,8 +183,9 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 			}
 			else
 			{
-				throw invalidContext\
-("Config file error: context with name '" + contextName + "' is invalid.\n");
+				std::cerr << "Config file error: config does not support context with name '"
+		                  << contextName << "'.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
 			}
 		}
 		else
@@ -186,7 +194,7 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 				throw invalidContext("Find aonther way to throw this error\n");
 		}
 	}
-	return 0;
+	return (int)EReturnValues::SUCCESS;;
 }
 
 /** Debug function to print server content. */
