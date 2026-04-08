@@ -71,6 +71,21 @@ int	Config::parseConfig(std::ifstream &configFile)
 	return (int)EReturnValues::SUCCESS;
 }
 
+/** For each location within the config, fill out the variables that were not
+ * set in the config file by copying those from the server containing that
+ * location.
+ */
+int Config::fillOutLocations(void)
+{
+	for (unsigned int i = 0; i < serverVec_.size(); i++)
+	{
+		std::cout << "\nfill out Server " << i << ":\n";
+		serverVec_[i].fillOutLocations();
+	}
+	
+	return 0;
+}
+
 void	Config::printConfig()
 {
 	std::cout << "\n\n~Printing the entire config~\n";

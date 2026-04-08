@@ -1,11 +1,14 @@
 #include "../include/Location.hpp"
 #include "../include/config_parsing.hpp"
 #include "../include/utils_manon.hpp"
+#include "../include/Server.hpp"
+
 #include <iostream>
 #include <string>
 #include <fstream> // for getline()
 #include <sstream> // for stringstream
-#include <set>
+// #include <set>
+#include <array>
 #include <algorithm> // for count;
 
 /** Directives allowed in location {}. Differs from server by disallowing 
@@ -86,26 +89,20 @@ int	Location::parseLine(std::string locationLine)
 			case ELocationDirectives::UPLOAD_PATH:
 				// std::cout << "upload found !\n";
 				upload_path_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::UPLOAD_PATH);
-				isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
+				isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
 				break ;
 			default:
-				std::string errMsg = "Config file error: no known directive " +
-					directiveName + " in location context.\n";
-				throw invalidDirective(errMsg);
+				std::cout << "Config file error: no known directive "
+				          << directiveName << " in location context.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
 		}
 	}
-	// if the directive itself doesn't exist, exit parsing. if it's just an invalid
-	// argument for a known directive, keep going.
-	catch (invalidDirective& e)
+	catch (invalidDirContent& e) // or catch general exceptions just in case?
 	{
 		std::cerr << e.what() << '\n';
-		return 1;
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	catch (invalidDirContent& e)
-	{
-		std::cerr << e.what() << '\n';
-	}
-	return 0;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse location context and store info in location object. serverLine variable
@@ -145,14 +142,82 @@ int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	return 0;
 }
 
+/** Check which directive is missing and copy its value from the server. */
+int		Location::copyServerData(Server server, ELocationDirectives dirIndex)
+{
+	switch (dirIndex)
+	{
+		case ELocationDirectives::ALLOW_METHODS:
+			methods_ = server.getMethods();
+			break ;
+		case ELocationDirectives::AUTOINDEX:
+			autoindex_ = server.getAutoindex();
+			break ;
+		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
+			client_max_body_size_ = server.getClientMaxBodySize();
+			break ;
+		case ELocationDirectives::ERROR_PAGE:
+			error_pages_ = server.getErrorPages();
+			break ;
+		case ELocationDirectives::INDEX:
+			index_ = server.getIndex();
+			break ;
+		case ELocationDirectives::ROOT:
+			root_ = server.getRoot();
+			break ;
+		case ELocationDirectives::UPLOAD_PATH:
+			upload_path_ = server.getUploadPath();
+			break ;
+		default: // this should not be able to happen
+			return 1;
+	}
+	return 0;
+}
+
+/** Check each location directive to see if the values have been provided or need to
+ * be taken from server. The 'return' directive is skipped since the server cannot
+ * have that. If the location contains a 'return' value, nothing else is relevant,
+ * so we only print a warning to make sure the user knows, but don't actually fill
+ * anything in.
+ * TODO: i dont' think this needs a return value? unless i;m missing possible errors
+ */
+int		Location::completeFromServer(Server server)
+{
+	if (isDirDefined_[ELocationDirectives::RETURN])
+	{
+		/** TODO: or only print this if they actually tried to submit other values?
+		 * would be more computing.
+		*/
+		std::cout << "Warning: since " << name_
+		          << " contains a return value, "
+				  << "no other values from this context will be used.\n";
+		return 0;
+	}
+	for (auto& p : isDirDefined_)
+	{
+		if (!p.second && p.first != ELocationDirectives::RETURN)
+		{
+			copyServerData(server, p.first);
+		}
+	}
+	return 0;
+}
+
 /** Constructor, for initializing the isDirDefined map. */
 Location::Location(void)
 {
-	for (int i = 0; i < 8; i++) // change 8 if we add more location directives!
+	for (int i = 0; i < (int)ELocationDirectives::ELOCATIONDIRECTIVES_SIZE; i++)
 	{
 		isDirDefined_.emplace((ELocationDirectives)i, false);
 	}
 }
+
+/** Directives allowed in location {}. Differs from server by disallowing 
+ * hostname and listen, and allowing return.-> thisis the vector version for []
+ */
+std::vector<std::string> directivesLocVec2 = {"allow_methods", "autoindex",
+	"client_max_body_size", "error_page", "index", "return", "root",
+	"upload_path"};
 
 /** Debug function for printing location content more easily. */
 void	Location::printLocation(void)
@@ -177,9 +242,9 @@ void	Location::printLocation(void)
 	}
 
 	std::cout << "Is defined check:\n";
-	for (auto&p : isDirDefined_)
+	for (auto& p : isDirDefined_)
 	{
-		std::cout << "directive: " << (int)p.first << ": ";
+		std::cout << "directive: " << directivesLocVec2[(int)p.first] << ": ";
 		std::cout << p.second << "\n";
 	}
 

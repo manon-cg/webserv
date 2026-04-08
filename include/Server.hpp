@@ -9,7 +9,8 @@ class Server
 {
 	public:
 		int	parseServer(std::ifstream &configFile, std::string &remainder);
-		int			handleRemains(std::string remainder);
+		int	handleRemains(std::string remainder);
+		int fillOutLocations(void);
 	
 		// parseLine does need to be diff for loc & server due to some directives
 		// not being allowed in one or the other, so different naming for different functions.
@@ -18,6 +19,15 @@ class Server
 		
 		// for debugging
 		void	printServer(void);
+
+		// getters
+		std::vector<std::string>	getMethods() const;
+		std::string					getRoot() const;
+		std::string					getUploadPath() const;
+		std::string			     	getIndex() const;
+		long long					getClientMaxBodySize() const;
+		bool						getAutoindex() const;
+		std::map<int, std::string>	getErrorPages() const;
 
 	private:
 		std::vector<Location> 		locationVec_ {}; // default: empty

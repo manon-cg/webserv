@@ -6,6 +6,7 @@
 # include <map>
 # include "config_parsing.hpp" // for directive enum -> maybe move around
 
+class Server;
 
 class Location
 {
@@ -14,6 +15,8 @@ class Location
 		int		parseLine(std::string locationLine);
 		// should this be a diff name from the one in server?
 		// or is it okay since theyre both class functions?
+		int		completeFromServer(Server server);
+		int		copyServerData(Server server, ELocationDirectives dirIndex);
 
 		void	printLocation(void);
 

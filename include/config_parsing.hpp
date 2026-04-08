@@ -17,7 +17,8 @@ enum class EServerDirectives
 	INDEX,
 	LISTEN,
 	ROOT,
-	UPLOAD_PATH
+	UPLOAD_PATH,
+	ESERVERDIRECTIVES_SIZE
 };
 
 /** Location directives. Make sure these are in the same order as directivesLoc! */
@@ -30,7 +31,8 @@ enum class ELocationDirectives
 	INDEX,
 	RETURN,
 	ROOT,
-	UPLOAD_PATH
+	UPLOAD_PATH,
+	ELOCATIONDIRECTIVES_SIZE
 };
 
 /** TODO: Should probably be in a more general hpp file */

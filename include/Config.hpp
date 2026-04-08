@@ -9,6 +9,7 @@ class Config
 {
 	public:
 		int	parseConfig(std::ifstream &configFile);
+		int fillOutLocations(void);
 
 		// for debugging
 		void	printConfig(void);

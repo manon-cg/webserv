@@ -1,6 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include "../include/Config.hpp"
+#include "../include/colors.hpp"
 
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
@@ -31,12 +32,26 @@ int main(int argc, char *argv[])
 	}
 
 	Config config;
-	if (config.parseConfig(configFile) == 2)
+	if (config.parseConfig(configFile) == 2) // change to enum class
 		return 1;
 	if (config.debugMode_)
 		config.printConfig();
 
+	// TODO: round of config parsing looking at validity of server content (eg are the 
+	// listen ports all different, would they work, etc)
+
+	// TODO: round of config parsing where the locations are all filled out
+	// with info from their upstream server if info was not provided
+	if (config.fillOutLocations() == 2)  // change to enum class
+		return 1;
 	
+	if (config.debugMode_)
+	{
+		std::cout << "\n" GREEN "AFTER ROUND 2 OF PARSING:" RESET;
+		config.printConfig();
+	}
+
+
 	configFile.close();
 	return 0;
 }

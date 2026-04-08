@@ -45,7 +45,7 @@ int	Server::parseLine(std::string serverLine)
 	// parse the specific line found and store it in the directive variable.
 	try
 	{
-		switch ((EServerDirectives)dirIndex) // this seems to work!
+		switch ((EServerDirectives)dirIndex)
 		{
 			case EServerDirectives::ALLOW_METHODS:
 				// std::cout << "allow_methods handling here!\n";
@@ -85,14 +85,16 @@ int	Server::parseLine(std::string serverLine)
 				break ;
 			default:
 				std::cerr << "Config file error: no known directive "
-						<< directiveName << " in server context.\n"; // throw an error
+						<< directiveName << " in server context.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
 		}
 	}
-	catch(const std::exception& e) // differentiate between types
+	catch(const std::exception& e) // this should only be able to be invalidDirContent
 	{
 		std::cerr << e.what() << '\n';
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	return 0;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Takes the remains from a config file read for the previous server and stores
@@ -109,6 +111,7 @@ int	Server::handleRemains(std::string remainder)
 
 	// get the context line and cut off the { and any whitespaces
 	getline(remainStream, serverStart);
+	std::cout << "orig server start before cleaning: " << serverStart << "\n";
 	if (serverStart.find('{') != std::string::npos)
 		serverStart.erase(serverStart.find('{'));
 	trimSpace(serverStart);
@@ -195,6 +198,56 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 		}
 	}
 	return (int)EReturnValues::SUCCESS;;
+}
+
+/** For each location within the server, fill out the variables that were not
+ * set in the config file by copying those from the server.
+ */
+int Server::fillOutLocations(void)
+{
+	for (unsigned int i = 0; i < locationVec_.size(); i++)
+	{
+		std::cout << "Filling out location " << i << "\n";
+		locationVec_[i].completeFromServer(*this);
+	
+	}
+	return 0;
+}
+
+/* Getters */
+std::vector<std::string>	Server::getMethods() const
+{
+	return methods_;
+}
+
+std::string	Server::getRoot() const
+{
+	return root_;
+}
+
+std::string	Server::getUploadPath() const
+{
+	return upload_path_;
+}
+
+std::string	Server::getIndex() const
+{
+	return index_;
+}
+
+long long	Server::getClientMaxBodySize() const
+{
+	return client_max_body_size_;
+}
+
+bool	Server::getAutoindex() const
+{
+	return autoindex_;
+}
+
+std::map<int, std::string>	Server::getErrorPages() const
+{
+	return error_pages_;
 }
 
 /** Debug function to print server content. */
