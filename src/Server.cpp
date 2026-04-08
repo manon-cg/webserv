@@ -215,6 +215,11 @@ int Server::fillOutLocations(void)
 }
 
 /* Getters */
+int	Server::getListen() const
+{
+	return listen_;
+}
+
 std::vector<std::string>	Server::getMethods() const
 {
 	return methods_;

@@ -10,6 +10,7 @@ class Config
 	public:
 		int	parseConfig(std::ifstream &configFile);
 		int fillOutLocations(void);
+		int validateListenPorts(void);
 
 		// for debugging
 		void	printConfig(void);

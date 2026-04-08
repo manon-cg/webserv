@@ -39,6 +39,8 @@ int main(int argc, char *argv[])
 
 	// TODO: round of config parsing looking at validity of server content (eg are the 
 	// listen ports all different, would they work, etc)
+	if (config.validateListenPorts() == 2) // or a larger function that this is one part of.
+		return 1;
 
 	// TODO: round of config parsing where the locations are all filled out
 	// with info from their upstream server if info was not provided

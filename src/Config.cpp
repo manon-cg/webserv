@@ -71,6 +71,34 @@ int	Config::parseConfig(std::ifstream &configFile)
 	return (int)EReturnValues::SUCCESS;
 }
 
+/** For each server, check the listen port. If it's a double of one that has
+ * previously been used, return a fatal error.
+*/
+int Config::validateListenPorts(void)
+{
+	std::vector<int> listenPorts; // TODO: this could be made a variable in config class
+	// if thats helpful.
+
+	for (auto &server : serverVec_)
+	{
+		// std::cout << "checking server " << server.getListen() << "\n";	
+		// std::cout << "CURRENT LISTENPORT LIST:\n";
+		// for (auto &v : listenPorts)
+		// 	std::cout << v;
+
+		if (find(listenPorts.begin(), listenPorts.end(), server.getListen()) \
+!= listenPorts.end())
+		{
+			std::cout << "Config file error: multiple servers are using listen post "
+			          << server.getListen()
+					  << ".\n";
+			return (int)EReturnValues::FAILURE_FATAL;
+		}
+		listenPorts.emplace_back(server.getListen());
+	}
+	return (int)EReturnValues::SUCCESS;
+}
+
 /** For each location within the config, fill out the variables that were not
  * set in the config file by copying those from the server containing that
  * location.

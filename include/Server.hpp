@@ -24,6 +24,7 @@ class Server
 		std::vector<std::string>	getMethods() const;
 		std::string					getRoot() const;
 		std::string					getUploadPath() const;
+		int					     	getListen() const;
 		std::string			     	getIndex() const;
 		long long					getClientMaxBodySize() const;
 		bool						getAutoindex() const;
