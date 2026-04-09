@@ -1,4 +1,5 @@
 #include "HTTPParser.hpp"
+#include <array>
 #include "ft.hpp"
 
 HTTPParser::HTTPParser(std::string_view request) : request_(request)
@@ -6,27 +7,29 @@ HTTPParser::HTTPParser(std::string_view request) : request_(request)
 
 }
 
-EHTTPStatusCode HTTPParser::getStatusCode()
+std::expected<bool, EHTTPStatusCode> HTTPParser::parseRequestLine()
 {
-	static const std::unordered_map<EMethod, EHTTPStatusCode> status_codes =
+	std::size_t request_line_end = request_.find("\r\n");
+	if (request_line_end == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
+	request_line_ = std::string_view(request_.data(), request_line_end);
+	if (isRequestLine(request_line_) == false) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
+	auto request_result = extractRequestMethod();
+	if (request_result.has_value() == false)
 	{
-		{EMethod::GET, EHTTPStatusCode::OK},
-		{EMethod::HEAD, EHTTPStatusCode::OK},
-		{EMethod::POST, EHTTPStatusCode::OK},
-		{EMethod::DELETE, EHTTPStatusCode::NO_CONTENT},
-	};
-	auto status_code_it = status_codes.find(e_method_);
-	if (status_code_it != status_codes.end())
-	{
-		return (status_code_it->second);
+		return std::unexpected(request_result.error());
 	}
-	else
+	extractRequestTarget();
+	request_result = extractHTTPVersion();
+	if (request_result.has_value() == false)
 	{
-		return EHTTPStatusCode::BAD_REQUEST;
+		return std::unexpected(request_result.error());
 	}
+	return true;
 }
 
-EHTTPStatusCode HTTPParser::requestMethod()
+std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestMethod()
 {
 	static const std::unordered_map<std::string_view, EMethod> method_map =
 	{
@@ -35,63 +38,46 @@ EHTTPStatusCode HTTPParser::requestMethod()
 		{"POST", EMethod::POST},
 		{"DELETE", EMethod::DELETE},
 	};
-	std::size_t space_pos = request_line_.find(' ');
-	if (space_pos == std::string_view::npos)
-	{
-		return EHTTPStatusCode::BAD_REQUEST;
-	}
-	std::string_view method_str = request_line_.substr(0, space_pos);
+	const std::size_t space_pos = request_line_.find(' ');
+	const std::string_view method_str = request_line_.substr(0, space_pos);
 	auto method_map_it = method_map.find(method_str);
 	if (method_map_it != method_map.end())
 	{
 		e_method_ = method_map_it->second;
+		return true;
 	}
-	return getStatusCode();
+	else
+	{
+		return std::unexpected(EHTTPStatusCode::METHOD_NOT_ALLOWED);
+	}
 }
 
-void HTTPParser::requestTarget()
+/**
+ * Always returns true since I don't know how I should check for the target.
+ * Probably should be handled by the execution.
+ */
+std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget()
 {
-	std::size_t first_space_pos = ft::findnth(request_line_, ' ', 0);
-	std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
-	if (second_space_pos == std::string_view::npos)
-	{
-		std::cerr << "request_line_ missing SP\n";
-		return;
-		// TODO: Error handling
-	}
+	const std::size_t first_space_pos = ft::findnth(request_line_, ' ', 0);
+	const std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
+
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
-	// std::cout << isOriginForm(request_target_) ? "true" : "false" << "\n";
+	return true;
 }
 
-void HTTPParser::requestVersion()
+std::expected<bool, EHTTPStatusCode> HTTPParser::extractHTTPVersion()
 {
-	std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
-	if (second_space_pos == std::string_view::npos)
-	{
-		std::cerr << "request_line_ missing SP\n";
-		return;
-		// TODO: Error handling
-	}
+	const std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
 	const std::size_t http_version_start = second_space_pos;
 	const std::size_t http_version_len = request_line_.length() - http_version_start;
 	http_version_ = request_line_.substr(http_version_start, http_version_len);
-}
-
-void HTTPParser::parseRequestLine()
-{
-	std::size_t request_line_end = request_.find("\r\n");
-	if (request_line_end == std::string_view::npos)
+	if (http_version_ != "HTTP/1.1")
 	{
-		std::cerr << "request_line_end Missing CRLF\n";
-		return;
-		// TODO: Error handling
+		return std::unexpected(EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED);
 	}
-	request_line_ = std::string_view(request_.data(), request_line_end);
-	requestMethod();
-	requestTarget();
-	requestVersion();
+	return true;
 }
 
 void HTTPParser::parseHeaders()

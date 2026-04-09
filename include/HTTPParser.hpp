@@ -1,10 +1,11 @@
 #ifndef HTTPParser_HPP
 # define HTTPParser_HPP
 
-#include <HTTPRules.hpp>
-#include <iostream>
-#include <vector>
-#include <unordered_map>
+# include <HTTPRules.hpp>
+# include <expected>
+# include <iostream>
+# include <vector>
+# include <unordered_map>
 
 constexpr std::size_t CRLF_LEN = 2;
 constexpr std::size_t HEADER_BODY_SEP_LEN = 4;
@@ -100,7 +101,7 @@ class HTTPParser : public HTTPRules
 	public:
 		HTTPParser(std::string_view request);
 
-		void parseRequestLine();
+		std::expected<bool, EHTTPStatusCode> parseRequestLine();
 		void parseHeaders();
 		void parseBody();
 
@@ -118,10 +119,9 @@ class HTTPParser : public HTTPRules
 		EMethod e_method_;
 		std::string_view request_target_;
 		std::string_view http_version_;
-		EHTTPStatusCode getStatusCode();
-		EHTTPStatusCode requestMethod();
-		void requestTarget();
-		void requestVersion();
+		std::expected<bool, EHTTPStatusCode> extractRequestMethod();
+		std::expected<bool, EHTTPStatusCode> extractRequestTarget();
+		std::expected<bool, EHTTPStatusCode> extractHTTPVersion();
 
 		std::string_view request_headers_;
 		std::unordered_map<std::string_view, std::string_view> header_key_values_;
