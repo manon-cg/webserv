@@ -11,13 +11,6 @@
 #include <array>
 #include <algorithm> // for count;
 
-/** Directives allowed in location {}. Differs from server by disallowing 
- * hostname and listen, and allowing return.
- */
-std::set<std::string> directivesLoc = {"allow_methods", "autoindex",
-	"client_max_body_size", "error_page", "index", "return", "root",
-	"upload_path"};
-
 /** Parse one line from the server context by splitting into directive name and
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
@@ -41,7 +34,7 @@ int	Location::parseLine(std::string locationLine)
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
 	// compare name to list of options and end with an index of the directive
-	auto	it = directivesLoc.find(directiveName); // make case insensitve? decide later.
+	auto	it = find(directivesLoc.begin(), directivesLoc.end(), directiveName); // make case insensitve? decide later.
 	int		dirIndex = std::distance(directivesLoc.begin(), it);
 	// std::cout << "INDEX: " << dirIndex << "\n";
 	trimSpace(directiveContent);
@@ -147,6 +140,24 @@ int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	return (int)EReturnValues::SUCCESS;
 }
 
+/** Parse the content string attached to the hostname directive. If the hostname
+ * contains spaces, an error is thrown saying only one arg is allowed.
+ * The relevant directives are: hostname, index, root, upload_path.
+ */
+std::string Location::parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
+{
+	// std::cout << "examining str: '" << str << "'.\n";
+	// if (str.find("\t\n\r ") != std::string::npos)
+	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	{
+		std::string errMsg = "Config file error: only one argument allowed for ";
+		errMsg += directivesLoc[(int)directive];
+		errMsg += ".";
+		throw invalidDirContent(errMsg);
+	}
+	return str;
+}
+
 /** Check which directive is missing and copy its value from the server. */
 int		Location::copyServerData(Server server, ELocationDirectives dirIndex)
 {
@@ -217,13 +228,6 @@ Location::Location(void)
 	}
 }
 
-/** Directives allowed in location {}. Differs from server by disallowing 
- * hostname and listen, and allowing return.-> thisis the vector version for []
- */
-std::vector<std::string> directivesLocVec2 = {"allow_methods", "autoindex",
-	"client_max_body_size", "error_page", "index", "return", "root",
-	"upload_path"};
-
 /** Debug function for printing location content more easily. */
 void	Location::printLocation(void)
 {
@@ -249,7 +253,7 @@ void	Location::printLocation(void)
 	std::cout << "Is defined check:\n";
 	for (auto& p : isDirDefined_)
 	{
-		std::cout << "directive: " << directivesLocVec2[(int)p.first] << ": ";
+		std::cout << "directive: " << directivesLoc[(int)p.first] << ": ";
 		std::cout << p.second << "\n";
 	}
 

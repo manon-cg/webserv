@@ -5,13 +5,6 @@
 #include <sstream> // for stringstream
 #include <map>
 
-/** Directives allowed in location {}. Differs from server by disallowing 
- * hostname and listen, and allowing return.-> thisis the vector version for []
- */
-std::vector<std::string> directivesLocVec = {"allow_methods", "autoindex",
-	"client_max_body_size", "error_page", "index", "return", "root",
-	"upload_path"};
-
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
  * return true, if it's 'off' return false, and anything else throw an error.
  */
@@ -69,25 +62,6 @@ long long parseListenPort(std::string str)
 ("Config file error: listen needs to be a positive number below xyz.\n");
 	}
 	return listenPort;	
-}
-
-
-/** Parse the content string attached to the hostname directive. If the hostname
- * contains spaces, an error is thrown saying only one arg is allowed.
- * The relevant directives are: hostname, index, root, upload_path.
- */
-std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
-{
-	// std::cout << "examining str: '" << str << "'.\n";
-	// if (str.find("\t\n\r ") != std::string::npos)
-	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
-	{
-		std::string errMsg = "Config file error: only one argument allowed for ";
-		errMsg += directivesLocVec[(int)directive];
-		errMsg += ".";
-		throw invalidDirContent(errMsg);
-	}
-	return str;
 }
 
 /** Parse the content string attached to the allow_methods directive. Adds each

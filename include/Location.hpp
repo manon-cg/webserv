@@ -15,6 +15,10 @@ class Location
 		int		parseLine(std::string locationLine);
 		// should this be a diff name from the one in server?
 		// or is it okay since theyre both class functions?
+
+		std::string parseSingleStringDirectiveLocation(std::string str,
+							                     ELocationDirectives directive);
+
 		int		completeFromServer(Server server);
 		int		copyServerData(Server server, ELocationDirectives dirIndex);
 
@@ -35,6 +39,14 @@ class Location
 		std::map<int, std::string>	error_pages_;
 
 		std::map<ELocationDirectives, bool>	isDirDefined_;
+
+		/** Directives allowed in location {}. Differs from server by disallowing 
+		 * hostname and listen, and allowing return. Vector to allow both find()
+		 * and [index].
+		 */
+		const std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
+			"client_max_body_size", "error_page", "index", "return", "root",
+			"upload_path"};
 };
 
 #endif /* LOCATION_HPP */
