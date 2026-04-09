@@ -189,8 +189,6 @@ int	serverLoop(void)
 				}
 			}
 		}
-		std::cout << "number of fds: " << fds.size() << std::endl;
-		std::cout << "end of loop\n";
 	}
 	close(fds[0].fd);
 	return 0;
