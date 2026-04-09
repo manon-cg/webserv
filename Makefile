@@ -15,9 +15,7 @@ CXXFLAGS	+= -MMD
 CXXFLAGS	+= -MP
 CXXFLAGS	+= -g
 CXXFLAGS	+= -std=c++23
-CXXFLAGS	+= --stdlib=libc++
 CPPFLAGS	:= -I $(INCDIR)
-LDFLAGS		:= -Wl,-rpath,$(HOME)/.local/lib/x86_64-unknown-linux-gnu -lc++ -lc++abi
 ifndef VERBOSE
 MAKEFLAGS	+= --no-print-directory
 endif
@@ -35,7 +33,7 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp Makefile
 all: $(NAME)
 
 $(NAME): $(OBJS)
-	@$(CXX) $(LDFLAGS) $(OBJS) -o $(NAME)
+	@$(CXX) $(OBJS) -o $(NAME)
 	@echo $(GREEN)$(NAME) compiled$(RESET)
 
 .PHONY: clean
