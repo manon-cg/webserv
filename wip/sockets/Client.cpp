@@ -40,8 +40,6 @@ int	Client::addResponse(const std::string output)
 
 bool	Client::isRequestComplete()
 {
-	/*	check to see if request_ ends with /r/n/r/n.
-	*	return true if complete*/
 	if (request_.find("\r\n\r\n") != request_.npos)
 		return true;
 	return false;

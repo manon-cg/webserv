@@ -12,6 +12,21 @@
 #include <map>
 #include "Client.hpp"
 
+void	dataLog(pollfd fds, Client clientData)
+{
+	std::cout << fds.fd << " belonging to pollfd fds\n";
+	std::cout << clientData.getFD() << " is tied to that fd\n";
+}
+
+void	dataSave(pollfd fds, Client clientData)
+{
+	/* 	This will be an attempt at splitting displayPage
+	*	into two seperate functions.
+	*	One for recieving data using recv, the other for
+	*	setting up the return.
+	*/
+}
+
 void	displayPage(Client &client)
 {
 	char buffer[1024] = {0};
@@ -179,6 +194,8 @@ int	serverLoop(void)
 					{
 						//append request data to request_
 						Client& client = target->second;
+						dataLog(fds[i], client);
+						dataSave(fds[i], client);
 						displayPage(client);
 						close(fds[i].fd);
 						clientData.erase(fds[i].fd);
