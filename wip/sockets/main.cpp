@@ -7,14 +7,15 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <sys/epoll.h>
 #include <vector>
 #include <map>
 #include "Client.hpp"
 
-void	displayPage(pollfd fds)
+void	displayPage(Client &client)
 {
 	char buffer[1024] = {0};
-	read(fds.fd, buffer, sizeof(buffer) - 1);
+	read(client.getFD(), buffer, sizeof(buffer) - 1);//swap this for client.getRequest();
 	std::string request(buffer);
 	std::string path = "/";
 	std::cout << request << std::endl;
@@ -54,7 +55,7 @@ void	displayPage(pollfd fds)
 	}
 	else
 		response = "HTTP/1.1 404 Not Found\r\n\r\n";
-	write(fds.fd, response.c_str(), response.length());
+	write(client.getFD(), response.c_str(), response.length());
 }
 
 int	addClient(std::vector<pollfd> *fds, std::map<int, Client> *clientData)
@@ -173,10 +174,18 @@ int	serverLoop(void)
 			{
 				if (fds[i].revents & POLLIN)
 				{
-					displayPage(fds[i]);
-					close(fds[i].fd);
-					fds.erase(fds.begin() + i);
-					i--;
+					auto target = clientData.find(fds[i].fd);
+					if (target != clientData.end())
+					{
+						//append request data to request_
+						Client& client = target->second;
+						displayPage(client);
+						close(fds[i].fd);
+						clientData.erase(fds[i].fd);
+						fds.erase(fds.begin() + i);
+						i--;
+					}
+					
 				}
 			}
 		}

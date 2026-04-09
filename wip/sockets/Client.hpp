@@ -17,6 +17,7 @@ class Client
 		std::string	getResponse(void) const;
 		int			addInputToRequest(const std::string input);
 		int			addResponse(const std::string output);
+		bool		isRequestComplete();
 };
 
 #endif
