@@ -16,6 +16,9 @@ class Server
 		// not being allowed in one or the other, so different naming for different functions.
 		// altho if we do find a way to combine them that would be more efficient.
 		int		parseLine(std::string serverLine);
+
+		std::string parseSingleStringDirective(std::string str,
+			                                   EServerDirectives directive);
 		
 		// for debugging
 		void	printServer(void);
@@ -42,6 +45,22 @@ class Server
 		bool						autoindex_ {false}; // on/off, off by default
 		std::map<int, std::string>	error_pages_; // default?
 		// default error page is /error.html, but that's not in thestruct
+
+		/** Server directives. Make sure these are in the same order as the matching
+ 		* enum! Also find a good file to store this in.
+ 		*/
+		// std::set<std::string> directivesServ = {"allow_methods", "autoindex",
+		// "client_max_body_size", "error_page", "hostname", "index", "listen", "root",
+		// "upload_path"};
+
+		/** Server directives. Make sure these are in the same order as the matching
+		 * enum! Needs to be vector so you can both iterate through it, and grab
+		 * items by [index].
+		 */
+		std::vector<std::string> directivesServ = {"allow_methods", "autoindex",
+			"client_max_body_size", "error_page", "hostname", "index", "listen", "root",
+			"upload_path"};
+
 };
 
 

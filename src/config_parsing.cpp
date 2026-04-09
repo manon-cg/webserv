@@ -5,13 +5,6 @@
 #include <sstream> // for stringstream
 #include <map>
 
-/** Server directives. Make sure these are in the same order as the matching
- * enum! Also find a good file to store this in. -> thisis the vector version for []
- */
-std::vector<std::string> directivesServVec = {"allow_methods", "autoindex",
-	"client_max_body_size", "error_page", "hostname", "index", "listen", "root",
-	"upload_path"};
-
 /** Directives allowed in location {}. Differs from server by disallowing 
  * hostname and listen, and allowing return.-> thisis the vector version for []
  */
@@ -78,24 +71,6 @@ long long parseListenPort(std::string str)
 	return listenPort;	
 }
 
-/** Parse the content string attached to the hostname directive. If the hostname
- * contains spaces, an error is thrown saying only one arg is allowed.
- * The relevant directives are: hostname, index, root, upload_path.
- */
-std::string parseSingleStringDirective(std::string str, EServerDirectives directive)
-{
-	(void)directive;
-	// std::cout << "examining str: '" << str << "'.\n";
-	// if (str.find("\t\n\r ") != std::string::npos)
-	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
-	{
-		std::string errMsg = "Config file error: only one argument allowed for ";
-		errMsg += directivesServVec[(int)directive];
-		errMsg += ".";
-		throw invalidDirContent(errMsg);
-	}
-	return str;
-}
 
 /** Parse the content string attached to the hostname directive. If the hostname
  * contains spaces, an error is thrown saying only one arg is allowed.

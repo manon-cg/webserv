@@ -90,7 +90,7 @@ bool parseAutoIndex(std::string str);
 long long parseMaxSize(std::string str);
 long long parseListenPort(std::string str); // this one won't be in location i guess,
 // so if we decide NOT to combine listen & max_size, then listen can be a server:: function.
-std::string parseSingleStringDirective(std::string str, EServerDirectives directive);
+// std::string parseSingleStringDirective(std::string str, EServerDirectives directive);
 // VERY ugly combination. maybe try passing the enum classes as a template or something
 // so we don't need 2 functions.
 std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive);
