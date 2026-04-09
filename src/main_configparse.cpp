@@ -1,7 +1,7 @@
 #include <iostream>
 #include <fstream>
-#include "../include/Config.hpp"
-#include "../include/colors.hpp"
+#include "Config.hpp"
+#include "colors.hpp"
 
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.

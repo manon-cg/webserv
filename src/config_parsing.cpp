@@ -1,5 +1,5 @@
-#include "../include/config_parsing.hpp"
-#include "../include/utils_manon.hpp"
+#include "config_parsing.hpp"
+#include "utils_manon.hpp"
 #include <stdexcept>
 #include <iostream> // for testing
 #include <sstream> // for stringstream

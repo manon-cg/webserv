@@ -1,7 +1,7 @@
-#include "../include/Location.hpp"
-#include "../include/config_parsing.hpp"
-#include "../include/utils_manon.hpp"
-#include "../include/Server.hpp"
+#include "Location.hpp"
+#include "config_parsing.hpp"
+#include "utils_manon.hpp"
+#include "Server.hpp"
 
 #include <iostream>
 #include <string>

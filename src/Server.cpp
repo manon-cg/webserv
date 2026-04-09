@@ -1,6 +1,6 @@
-#include "../include/Server.hpp"
-#include "../include/utils_manon.hpp"
-#include "../include/config_parsing.hpp"
+#include "Server.hpp"
+#include "utils_manon.hpp"
+#include "config_parsing.hpp"
 #include <iostream> // for cout
 #include <fstream> // for ifstream
 #include <bits/stdc++.h> // for stringstream
