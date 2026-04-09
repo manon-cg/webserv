@@ -62,6 +62,7 @@ void HTTPParser::requestTarget()
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
+	// std::cout << isOriginForm(request_target_) ? "true" : "false" << "\n";
 }
 
 void HTTPParser::requestVersion()

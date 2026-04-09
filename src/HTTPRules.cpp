@@ -1,35 +1,84 @@
 #include "HTTPRules.hpp"
 #include <iostream>
 
-constexpr bool HTTPRules::isVChar(unsigned char chr) noexcept
+constexpr bool HTTPRules::isFieldContent(std::string_view str) noexcept
 {
-	return chr >= 0x21 && chr <= 0x7E;
+	(void)str;
+	return true;
 }
 
-constexpr bool HTTPRules::isTChar(unsigned char chr) noexcept
+constexpr bool HTTPRules::isRequestLine(std::string_view str) noexcept
 {
-	return chr == '!' || chr == '#' || chr == '$' || chr == '%'
-		|| chr == '&' || chr == '\'' || chr == '*' || chr == '+'
-		|| chr == '-' || chr == '.' || chr == '^' || chr == '_'
-		|| chr == '`' || chr == '|' || chr == '~' || chr == '#'
-		|| isAlpha(chr) || isdigit(chr);
+	return true;
 }
 
-constexpr bool HTTPRules::isPchar(std::string_view str, std::size_t pos) noexcept
+constexpr bool HTTPRules::isMethod(std::string_view str) noexcept
 {
-	if (pos >= str.length()) return false;
-
-	if (pos + 2 < str.length() && isPctEncoded(str)) return true;
-
-	return isPcharChar(static_cast<unsigned char>(str[pos]));
+	return isToken(str);
 }
 
-/**
- * Does not check pct-encoded as that requires multiple characters.
- */
-constexpr bool HTTPRules::isPcharChar(unsigned char chr) noexcept
+constexpr bool HTTPRules::isRequestTarget(std::string_view str) noexcept
 {
-	return isUnreserved(chr) || isSubDelims(chr) || chr == ':' || chr == '@';
+
+}
+
+constexpr bool HTTPRules::isHTTPVersion(std::string_view str) noexcept
+{
+
+}
+
+constexpr bool HTTPRules::isOriginForm(std::string_view str) noexcept
+{
+	std::size_t question_mark = str.find('?');
+	if (question_mark == std::string_view::npos)
+	{
+		return isAbsolutePath(str);
+	}
+	else
+	{
+		std::size_t str_absolute_path_len = question_mark - 1;
+		std::string_view str_absolute_path = str.substr(0, str_absolute_path_len);
+		if (isAbsolutePath(str_absolute_path) == false)
+		{
+			return false;
+		}
+		std::string_view str_query_component = str.substr(question_mark);
+		return isQuery(str_query_component);
+	}
+}
+
+constexpr bool HTTPRules::isAbsolutePath(std::string_view str) noexcept
+{
+	if (str.empty()) return false;
+
+	for (std::size_t segment_start = 0; segment_start < str.length(); segment_start += 1)
+	{
+		if (str[segment_start] != '/')
+		{
+			return false;
+		}
+		segment_start += 1;
+		std::size_t next_slash = str.find('/');
+		if (next_slash == std::string_view::npos)
+		{
+			std::string_view str_segment = str.substr(segment_start);
+			if (isSegment(str_segment) == false)
+			{
+				return false;
+			}
+		}
+		else
+		{
+			std::size_t segment_len = next_slash - segment_start;
+			std::string_view str_segment = str.substr(segment_start, segment_len);
+			if (isSegment(str_segment) == false)
+			{
+				return false;
+			}
+			segment_start = next_slash;
+		}
+	}
+	return true;
 }
 
 constexpr bool HTTPRules::isQuery(std::string_view str) noexcept
@@ -55,6 +104,58 @@ constexpr bool HTTPRules::isQuery(std::string_view str) noexcept
 constexpr bool HTTPRules::isFragment(std::string_view str) noexcept
 {
 	return isQuery(str);
+}
+
+constexpr bool HTTPRules::isSegment(std::string_view str) noexcept
+{
+	if (str.empty()) return true;
+
+	return isPchar(str);
+}
+
+constexpr bool HTTPRules::isPchar(std::string_view str, std::size_t pos) noexcept
+{
+	if (pos >= str.length()) return false;
+
+	if (pos + 2 < str.length() && isPctEncoded(str)) return true;
+
+	return isPcharChar(static_cast<unsigned char>(str[pos]));
+}
+
+/**
+ * Does not check pct-encoded as that requires multiple characters.
+ */
+constexpr bool HTTPRules::isPcharChar(unsigned char chr) noexcept
+{
+	return isUnreserved(chr) || isSubDelims(chr) || chr == ':' || chr == '@';
+}
+
+constexpr bool HTTPRules::isToken(std::string_view str) noexcept
+{
+	if (str.empty()) return false;
+
+	for (unsigned char chr : str)
+	{
+		if (isTChar(chr) == false)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+constexpr bool HTTPRules::isVChar(unsigned char chr) noexcept
+{
+	return chr >= 0x21 && chr <= 0x7E;
+}
+
+constexpr bool HTTPRules::isTChar(unsigned char chr) noexcept
+{
+	return chr == '!' || chr == '#' || chr == '$' || chr == '%'
+		|| chr == '&' || chr == '\'' || chr == '*' || chr == '+'
+		|| chr == '-' || chr == '.' || chr == '^' || chr == '_'
+		|| chr == '`' || chr == '|' || chr == '~' || chr == '#'
+		|| isAlpha(chr) || isdigit(chr);
 }
 
 constexpr bool HTTPRules::isPctEncoded(std::string_view str) noexcept
@@ -92,6 +193,18 @@ constexpr bool HTTPRules::isOWS(unsigned char chr) noexcept
 	return chr == ' ' || chr == '\t';
 }
 
+constexpr bool HTTPRules::isRWS(std::string_view str) noexcept
+{
+	if (str.empty()) return false;
+
+	return isOWS(static_cast<unsigned char>(str.front()));
+}
+
+constexpr bool HTTPRules::isBWS(unsigned char chr) noexcept
+{
+	return isOWS(chr);
+}
+
 constexpr bool HTTPRules::isAlpha(unsigned char chr) noexcept
 {
 	return (chr >= 'A' && chr <= 'Z') || (chr >= 'a' && chr <= 'z');
@@ -105,15 +218,4 @@ constexpr bool HTTPRules::isDigit(unsigned char chr) noexcept
 constexpr bool HTTPRules::isXDigit(unsigned char chr) noexcept
 {
 	return isDigit(chr) || (chr >= 'A' && chr <= 'F') || (chr >= 'a' && chr <= 'f');
-}
-
-constexpr bool HTTPRules::isValidFieldContent(std::string_view str) noexcept
-{
-	(void)str;
-	return true;
-}
-
-static constexpr bool isValidRequestLine(std::string_view str) noexcept
-{
-	return true;
 }
