@@ -114,16 +114,20 @@ int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	std::string skip;
 	remainder >> skip >> name_ >> skip;
 	if (!name_.compare("{"))
-		throw invalidContext("Config file error: location contexts need a name.");
+	{
+		std::cerr << "Config file error: location contexts need a name.";
+		return (int)EReturnValues::FAILURE_FATAL;
+	}
 
 	std::string directive;
 	std::getline(remainder, directive); // this just gets a newline, gotta be a cleaner way
 	std::getline(remainder, directive);
 	trimSpace(directive);
-	// error handling options: check if delim == '{'
+	// TODO: specific error handling options: check if delim == '{'
 	
-	if (parseLine(directive))
-		return 1;
+	/** TODO: check what happens if parseline here returns nonfatal */
+	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
+		return (int)EReturnValues::FAILURE_FATAL;
 
 	std::string fullLocation;
 	std::getline(configFile, fullLocation, '}');
@@ -136,10 +140,11 @@ int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	{
 		getline(locationStream, directive, ';');
 		trimSpace(directive);
-		if (parseLine(directive))
-			return 1;
+		/** TODO: check what happens if parseline here returns nonfatal */
+		if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
+			return (int)EReturnValues::FAILURE_FATAL;
 	}
-	return 0;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Check which directive is missing and copy its value from the server. */

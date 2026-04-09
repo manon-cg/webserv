@@ -111,14 +111,14 @@ int	Server::handleRemains(std::string remainder)
 
 	// get the context line and cut off the { and any whitespaces
 	getline(remainStream, serverStart);
-	std::cout << "orig server start before cleaning: " << serverStart << "\n";
+	// std::cout << "orig server start before cleaning: " << serverStart << "\n";
 	if (serverStart.find('{') != std::string::npos)
 		serverStart.erase(serverStart.find('{'));
 	trimSpace(serverStart);
 	if (serverStart.compare("server"))
 	{
 		std::cerr << "Config file error: config does not support context with name '"
-		          << serverStart << "' inside server.\n";
+		          << serverStart << "' inside location or outside server.\n";
 		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	getline(remainStream, directiveLine);
@@ -158,8 +158,16 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
 			// std::cout << "done with the server!\n";
+			
+			// multiple closing brackets should be an issue
+			if (count(serverLine.begin(), serverLine.end(), '}') > 1)
+			{
+				std::cerr << "Config file error: multiple context closing brackets "
+				          << "found without opening brackets or (valid) directives.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
+			}
 			remainder = serverLine;
-			return 0;
+			return (int)EReturnValues::SUCCESS;
 		}
 		else if (serverLine.find('{') != std::string::npos)
 		{
@@ -170,31 +178,23 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 			if (!contextName.compare("location"))
 			{
 				// set up a location object with the correct name
-				try
-				{
-					Location location;	
-					if (location.parseLocation(configFile, serverLine))
-						throw invalidContext("Something went wrong parsing location\n");
-					locationVec_.push_back(location);
-				}
-				/* TO DO: need to differentiate by type: context error = fatal,
-				others don't have to be maybe? */
-				catch(const std::exception& e)
-				{
-					std::cerr << e.what() << '\n';
-				}
+				Location location;
+				/** TODO: check what happens if parseloc here returns nonfatal */
+				if (location.parseLocation(configFile, serverLine) == (int)EReturnValues::FAILURE_FATAL)
+					return (int)EReturnValues::FAILURE_FATAL;
+				locationVec_.push_back(location);
 			}
 			else
 			{
 				std::cerr << "Config file error: config does not support context with name '"
-		                  << contextName << "'.\n";
+		                  << contextName << "' in server.\n";
 				return (int)EReturnValues::FAILURE_FATAL;
 			}
 		}
 		else
 		{
-			if (parseLine(serverLine))
-				throw invalidContext("Find aonther way to throw this error\n");
+			if (parseLine(serverLine) == (int)EReturnValues::FAILURE_FATAL)
+				return (int)EReturnValues::FAILURE_FATAL; // already prints error message inside
 		}
 	}
 	return (int)EReturnValues::SUCCESS;;
@@ -207,7 +207,7 @@ int Server::fillOutLocations(void)
 {
 	for (unsigned int i = 0; i < locationVec_.size(); i++)
 	{
-		std::cout << "Filling out location " << i << "\n";
+		// std::cout << "Filling out location " << i << "\n";
 		locationVec_[i].completeFromServer(*this);
 	
 	}

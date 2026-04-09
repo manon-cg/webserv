@@ -89,7 +89,7 @@ int Config::validateListenPorts(void)
 		if (find(listenPorts.begin(), listenPorts.end(), server.getListen()) \
 != listenPorts.end())
 		{
-			std::cout << "Config file error: multiple servers are using listen post "
+			std::cout << "Config file error: multiple servers are using listen port "
 			          << server.getListen()
 					  << ".\n";
 			return (int)EReturnValues::FAILURE_FATAL;

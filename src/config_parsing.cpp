@@ -103,7 +103,6 @@ std::string parseSingleStringDirective(std::string str, EServerDirectives direct
  */
 std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
 {
-	(void)directive;
 	// std::cout << "examining str: '" << str << "'.\n";
 	// if (str.find("\t\n\r ") != std::string::npos)
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
