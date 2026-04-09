@@ -104,6 +104,7 @@ class HTTPParser : public HTTPRules
 		void parseHeaders();
 		void parseBody();
 
+		std::string_view getResponse() const;
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
@@ -117,15 +118,17 @@ class HTTPParser : public HTTPRules
 		EMethod e_method_;
 		std::string_view request_target_;
 		std::string_view http_version_;
+		EHTTPStatusCode getStatusCode();
+		EHTTPStatusCode requestMethod();
+		void requestTarget();
+		void requestVersion();
 
 		std::string_view request_headers_;
 		std::unordered_map<std::string_view, std::string_view> header_key_values_;
 
 		std::string_view request_body_;
 
-		void requestMethod();
-		void requestTarget();
-		void requestVersion();
+
 };
 
 #endif /* HTTPParser_HPP */

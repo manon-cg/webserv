@@ -6,7 +6,27 @@ HTTPParser::HTTPParser(std::string_view request) : request_(request)
 
 }
 
-void HTTPParser::requestMethod()
+EHTTPStatusCode HTTPParser::getStatusCode()
+{
+	static const std::unordered_map<EMethod, EHTTPStatusCode> status_codes =
+	{
+		{EMethod::GET, EHTTPStatusCode::OK},
+		{EMethod::HEAD, EHTTPStatusCode::OK},
+		{EMethod::POST, EHTTPStatusCode::OK},
+		{EMethod::DELETE, EHTTPStatusCode::NO_CONTENT},
+	};
+	auto status_code_it = status_codes.find(e_method_);
+	if (status_code_it != status_codes.end())
+	{
+		return (status_code_it->second);
+	}
+	else
+	{
+		return EHTTPStatusCode::BAD_REQUEST;
+	}
+}
+
+EHTTPStatusCode HTTPParser::requestMethod()
 {
 	static const std::unordered_map<std::string_view, EMethod> method_map =
 	{
@@ -18,9 +38,7 @@ void HTTPParser::requestMethod()
 	std::size_t space_pos = request_line_.find(' ');
 	if (space_pos == std::string_view::npos)
 	{
-		std::cerr << "request_line_ missing SP\n";
-		return;
-		// TODO: Error handling
+		return EHTTPStatusCode::BAD_REQUEST;
 	}
 	std::string_view method_str = request_line_.substr(0, space_pos);
 	auto method_map_it = method_map.find(method_str);
@@ -28,12 +46,7 @@ void HTTPParser::requestMethod()
 	{
 		e_method_ = method_map_it->second;
 	}
-	else
-	{
-		std::cerr << "Invalid method\n";
-		return;
-		// TODO: Error handling
-	}
+	return getStatusCode();
 }
 
 void HTTPParser::requestTarget()
@@ -100,6 +113,11 @@ void HTTPParser::parseBody()
 	// const std::size_t body_line_start = header_line_end + HEADER_BODY_SEP_LEN;
 	// const std::size_t body_line_len = request_.size() - body_line_start;
 	// request_body_ = std::string_view(request_.data() + body_line_start, body_line_len);
+}
+
+std::string_view HTTPParser::getResponse() const
+{
+	return response_;
 }
 
 std::string_view HTTPParser::getRequestLine() const
