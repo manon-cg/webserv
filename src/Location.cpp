@@ -1,0 +1,257 @@
+#include "Location.hpp"
+#include "config_parsing.hpp"
+#include "utils_manon.hpp"
+#include "Server.hpp"
+
+#include <iostream>
+#include <string>
+#include <fstream> // for getline()
+#include <sstream> // for stringstream
+// #include <set>
+#include <array>
+#include <algorithm> // for count;
+
+/** Directives allowed in location {}. Differs from server by disallowing 
+ * hostname and listen, and allowing return.
+ */
+std::set<std::string> directivesLoc = {"allow_methods", "autoindex",
+	"client_max_body_size", "error_page", "index", "return", "root",
+	"upload_path"};
+
+/** Parse one line from the server context by splitting into directive name and
+ * content, finding if the directive is in the set of server directives, and
+ * using a switch case to store the item correctly.
+ */
+int	Location::parseLine(std::string locationLine)
+{
+	// std::cout << "now trying to parse: " << serverLine << "\n";
+
+	// split into name & option
+	std::string directiveName;
+	std::string directiveContent;
+
+	std::istringstream locationLineStream(locationLine);
+	// std::string remains;
+	// serverLineStream >> directiveName >> directiveContent; // only takes one word!
+	// // directiveContent += remains;
+
+	locationLineStream >> directiveName;
+	std::getline(locationLineStream, directiveContent);
+
+	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
+
+	// compare name to list of options and end with an index of the directive
+	auto	it = directivesLoc.find(directiveName); // make case insensitve? decide later.
+	int		dirIndex = std::distance(directivesLoc.begin(), it);
+	// std::cout << "INDEX: " << dirIndex << "\n";
+	trimSpace(directiveContent);
+
+	// parse the specific line found and store it in the directive variable.
+	try
+	{
+		switch ((ELocationDirectives)dirIndex) // this seems to work!
+		{
+			case ELocationDirectives::ALLOW_METHODS:
+				// std::cout << "allow_methods handling here!\n";
+				methods_ = parseAllowMethods(directiveContent);
+				isDirDefined_[ELocationDirectives::ALLOW_METHODS] = true;
+				break ;
+			case ELocationDirectives::AUTOINDEX:
+				// std::cout << "autoindex found !\n";
+				autoindex_ = parseAutoIndex(directiveContent);
+				isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
+				break ;
+			case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
+				// std::cout << "maxbody found !\n";
+				client_max_body_size_ = parseMaxSize(directiveContent);
+				isDirDefined_[ELocationDirectives::CLIENT_MAX_BODY_SIZE] = true;
+				break ;
+			case ELocationDirectives::ERROR_PAGE:
+				// std::cout << "error_page handling here!\n";
+				parseErrorPages(directiveContent, error_pages_);
+				isDirDefined_[ELocationDirectives::ERROR_PAGE] = true;
+				break ;
+			case ELocationDirectives::INDEX:
+				// std::cout << "index found !\n";
+				index_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::INDEX);
+				isDirDefined_[ELocationDirectives::INDEX] = true;
+				break ;
+			case ELocationDirectives::RETURN:
+				// std::cout << "return found !\n";
+				return_ = parseReturn(directiveContent);
+				isDirDefined_[ELocationDirectives::RETURN] = true;
+				break ;
+			case ELocationDirectives::ROOT:
+				// std::cout << "root found !\n";
+				root_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::ROOT);
+				isDirDefined_[ELocationDirectives::ROOT] = true;
+				break ;
+			case ELocationDirectives::UPLOAD_PATH:
+				// std::cout << "upload found !\n";
+				upload_path_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::UPLOAD_PATH);
+				isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
+				break ;
+			default:
+				std::cout << "Config file error: no known directive "
+				          << directiveName << " in location context.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
+		}
+	}
+	catch (invalidDirContent& e) // or catch general exceptions just in case?
+	{
+		std::cerr << e.what() << '\n';
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	return (int)EReturnValues::SUCCESS;
+}
+
+/** Parse location context and store info in location object. serverLine variable
+ * is the leftovers from reading done by the server context.
+ */
+int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
+{
+	std::istringstream remainder(serverLine);
+	std::string skip;
+	remainder >> skip >> name_ >> skip;
+	if (!name_.compare("{"))
+	{
+		std::cerr << "Config file error: location contexts need a name.";
+		return (int)EReturnValues::FAILURE_FATAL;
+	}
+
+	std::string directive;
+	std::getline(remainder, directive); // this just gets a newline, gotta be a cleaner way
+	std::getline(remainder, directive);
+	trimSpace(directive);
+	// TODO: specific error handling options: check if delim == '{'
+	
+	/** TODO: check what happens if parseline here returns nonfatal */
+	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
+		return (int)EReturnValues::FAILURE_FATAL;
+
+	std::string fullLocation;
+	std::getline(configFile, fullLocation, '}');
+
+	// std::cout << "FULL LOCATION: \n" << fullLocation << "\n";
+
+	int count = std::count(fullLocation.begin(), fullLocation.end(), ';');
+	std::istringstream locationStream(fullLocation);
+	for (int i = 0; i < count; i++)
+	{
+		getline(locationStream, directive, ';');
+		trimSpace(directive);
+		/** TODO: check what happens if parseline here returns nonfatal */
+		if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
+			return (int)EReturnValues::FAILURE_FATAL;
+	}
+	return (int)EReturnValues::SUCCESS;
+}
+
+/** Check which directive is missing and copy its value from the server. */
+int		Location::copyServerData(Server server, ELocationDirectives dirIndex)
+{
+	switch (dirIndex)
+	{
+		case ELocationDirectives::ALLOW_METHODS:
+			methods_ = server.getMethods();
+			break ;
+		case ELocationDirectives::AUTOINDEX:
+			autoindex_ = server.getAutoindex();
+			break ;
+		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
+			client_max_body_size_ = server.getClientMaxBodySize();
+			break ;
+		case ELocationDirectives::ERROR_PAGE:
+			error_pages_ = server.getErrorPages();
+			break ;
+		case ELocationDirectives::INDEX:
+			index_ = server.getIndex();
+			break ;
+		case ELocationDirectives::ROOT:
+			root_ = server.getRoot();
+			break ;
+		case ELocationDirectives::UPLOAD_PATH:
+			upload_path_ = server.getUploadPath();
+			break ;
+		default: // this should not be able to happen
+			return 1;
+	}
+	return 0;
+}
+
+/** Check each location directive to see if the values have been provided or need to
+ * be taken from server. The 'return' directive is skipped since the server cannot
+ * have that. If the location contains a 'return' value, nothing else is relevant,
+ * so we only print a warning to make sure the user knows, but don't actually fill
+ * anything in.
+ * TODO: i dont' think this needs a return value? unless i;m missing possible errors
+ */
+int		Location::completeFromServer(Server server)
+{
+	if (isDirDefined_[ELocationDirectives::RETURN])
+	{
+		/** TODO: or only print this if they actually tried to submit other values?
+		 * would be more computing.
+		*/
+		std::cout << "Warning: since " << name_
+		          << " contains a return value, "
+				  << "no other values from this context will be used.\n";
+		return 0;
+	}
+	for (auto& p : isDirDefined_)
+	{
+		if (!p.second && p.first != ELocationDirectives::RETURN)
+		{
+			copyServerData(server, p.first);
+		}
+	}
+	return 0;
+}
+
+/** Constructor, for initializing the isDirDefined map. */
+Location::Location(void)
+{
+	for (int i = 0; i < (int)ELocationDirectives::ELOCATIONDIRECTIVES_SIZE; i++)
+	{
+		isDirDefined_.emplace((ELocationDirectives)i, false);
+	}
+}
+
+/** Directives allowed in location {}. Differs from server by disallowing 
+ * hostname and listen, and allowing return.-> thisis the vector version for []
+ */
+std::vector<std::string> directivesLocVec2 = {"allow_methods", "autoindex",
+	"client_max_body_size", "error_page", "index", "return", "root",
+	"upload_path"};
+
+/** Debug function for printing location content more easily. */
+void	Location::printLocation(void)
+{
+	std::cout << "NAME: " << name_  << "\n"
+	   << "ROOT: " << root_ << "\n"
+	   << "UPLOAD_PATH: " << upload_path_ << "\n"
+	   << "INDEX: " << index_ << "\n"
+	   << "MAX BODY SIZE: " << client_max_body_size_<< "\n"
+	   << "AUTOINDEX: " << autoindex_ << "\n"
+	   << "METHODS: ";
+	for (unsigned int i = 0; i < methods_.size(); i++)
+		std::cout << methods_[i] << " ";
+	std::cout << "\n";
+	std::cout << "RETURN: " << return_.first << " with URL: " << return_.second << "\n";
+
+	std::cout << "ERROR PAGES:\n";
+	for (auto& p : error_pages_)
+	{
+		std::cout << "error code: " << p.first << " & ";
+		std::cout << "page: " << p.second << "\n";
+	}
+
+	std::cout << "Is defined check:\n";
+	for (auto& p : isDirDefined_)
+	{
+		std::cout << "directive: " << directivesLocVec2[(int)p.first] << ": ";
+		std::cout << p.second << "\n";
+	}
+
+	// not printed :cgi
+}

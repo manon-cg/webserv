@@ -1,0 +1,59 @@
+#include <iostream>
+#include <fstream>
+#include "Config.hpp"
+#include "colors.hpp"
+
+/** Main to take arguments from commandline and parse the config file. Should
+ * be copied to the real final main.
+ */
+int main(int argc, char *argv[])
+{
+	if (argc == 2)
+	{
+		std::cout << "Now going to parse: " << argv[1] << "\n";
+	}
+	if (argc == 1)
+	{
+		std::cout << "Going to use default config.\n";
+		Config config; // should set everything to default already
+		return 0;
+	}
+	if (argc > 2)
+	{
+		std::cerr << "Config error: please only include 1 config file.\n";
+		return 1;
+	}
+
+	std::ifstream configFile(argv[1]);
+	if (!configFile.is_open())
+	{
+		std::cerr << "Config error: failed to open file '" << argv[1] << "'.\n";
+		return 1;
+	}
+
+	Config config;
+	if (config.parseConfig(configFile) == 2) // change to enum class
+		return 1;
+	if (config.debugMode_)
+		config.printConfig();
+
+	// TODO: round of config parsing looking at validity of server content (eg are the 
+	// listen ports all different, would they work, etc)
+	if (config.validateListenPorts() == 2) // or a larger function that this is one part of.
+		return 1;
+
+	// TODO: round of config parsing where the locations are all filled out
+	// with info from their upstream server if info was not provided
+	if (config.fillOutLocations() == 2)  // change to enum class
+		return 1;
+	
+	if (config.debugMode_)
+	{
+		std::cout << "\n" GREEN "AFTER ROUND 2 OF PARSING:" RESET;
+		config.printConfig();
+	}
+
+
+	configFile.close();
+	return 0;
+}

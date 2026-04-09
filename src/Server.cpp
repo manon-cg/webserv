@@ -1,0 +1,304 @@
+#include "Server.hpp"
+#include "utils_manon.hpp"
+#include "config_parsing.hpp"
+#include <iostream> // for cout
+#include <fstream> // for ifstream
+#include <bits/stdc++.h> // for stringstream
+#include <set>
+#include <stdexcept>
+
+/** Parse one line from the server context by splitting into directive name and
+ * content, finding if the directive is in the set of server directives, and
+ * using a switch case to store the item correctly.
+ */
+int	Server::parseLine(std::string serverLine)
+{
+	// std::cout << "now trying to parse: " << serverLine << "\n";
+
+	// split into name & option
+	std::string directiveName;
+	std::string directiveContent;
+
+	std::istringstream serverLineStream(serverLine);
+	// std::string remains;
+	// serverLineStream >> directiveName >> directiveContent; // only takes one word!
+	// // directiveContent += remains;
+
+	serverLineStream >> directiveName;
+	std::getline(serverLineStream, directiveContent);
+
+	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
+
+	// compare name to list of options and end with an index of the directive
+	auto	it = find(directivesServ.begin(),
+directivesServ.end(), directiveName); // TODO: make case insensitve? decide later.
+	int		dirIndex = std::distance(directivesServ.begin(), it);
+	// std::cout << "INDEX: " << dirIndex << "\n";
+
+	trimSpace(directiveContent);
+	// parse the specific line found and store it in the directive variable.
+	try
+	{
+		switch ((EServerDirectives)dirIndex)
+		{
+			case EServerDirectives::ALLOW_METHODS:
+				// std::cout << "allow_methods handling here!\n";
+				methods_ = parseAllowMethods(directiveContent);
+				break ;
+			case EServerDirectives::AUTOINDEX:
+				// std::cout << "autoindex found !\n";
+				autoindex_ = parseAutoIndex(directiveContent);
+				break ;
+			case EServerDirectives::CLIENT_MAX_BODY_SIZE:
+				// std::cout << "maxbody found !\n";
+				client_max_body_size_ = parseMaxSize(directiveContent);
+				break ;
+			case EServerDirectives::ERROR_PAGE:
+				// std::cout << "error_page handling here!\n";
+				parseErrorPages(directiveContent, error_pages_);
+				break ;
+			case EServerDirectives::HOSTNAME:
+				hostname_ = parseSingleStringDirective(directiveContent, EServerDirectives::HOSTNAME);
+				// std::cout << "stored hostname: '" << hostname_ << "'.\n";
+				break ;
+			case EServerDirectives::INDEX:
+				// std::cout << "index found !\n";
+				index_ = parseSingleStringDirective(directiveContent, EServerDirectives::INDEX);
+				break ;
+			case EServerDirectives::LISTEN:
+				// std::cout << "listen found !\n";
+				listen_ = parseListenPort(directiveContent);
+				break ;
+			case EServerDirectives::ROOT:
+				// std::cout << "root found !\n";
+				root_ = parseSingleStringDirective(directiveContent, EServerDirectives::ROOT);
+				break ;
+			case EServerDirectives::UPLOAD_PATH:
+				// std::cout << "upload found !\n";
+				upload_path_ = parseSingleStringDirective(directiveContent, EServerDirectives::UPLOAD_PATH);
+				break ;
+			default:
+				std::cerr << "Config file error: no known directive "
+						<< directiveName << " in server context.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
+		}
+	}
+	catch(const std::exception& e) // this should only be able to be invalidDirContent
+	{
+		std::cerr << e.what() << '\n';
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	return (int)EReturnValues::SUCCESS;
+}
+
+/** Takes the remains from a config file read for the previous server and stores
+ * the contents in the current server. The remains should be formatted as one line
+ * containing "server {" and one line containing a directive.
+ */
+int	Server::handleRemains(std::string remainder)
+{
+	trimSpace(remainder);
+	// std::cout << "remains = '" << remainder << "'\n";
+	std::istringstream remainStream(remainder);
+	std::string serverStart;
+	std::string directiveLine;
+
+	// get the context line and cut off the { and any whitespaces
+	getline(remainStream, serverStart);
+	// std::cout << "orig server start before cleaning: " << serverStart << "\n";
+	if (serverStart.find('{') != std::string::npos)
+		serverStart.erase(serverStart.find('{'));
+	trimSpace(serverStart);
+	if (serverStart.compare("server"))
+	{
+		std::cerr << "Config file error: config does not support context with name '"
+		          << serverStart << "' inside location or outside server.\n";
+		return (int)EReturnValues::FAILURE_FATAL;
+	}
+	getline(remainStream, directiveLine);
+	trimSpace(directiveLine);
+
+	// std::cout << "server start: " << serverStart
+	// 			<< "directive line: " << directiveLine << "\n";
+
+	if (parseLine(directiveLine))
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	return (int)EReturnValues::SUCCESS;
+}
+
+/** Parse a server context from the config file. Returns a string of the reads 
+ * it did after the server ended.
+ */
+int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
+{
+	// handle the remainder from the previous server
+	if (remainder.length() > 0)
+	{
+		// std::cout << "found remainder : " << remainder << "\n";
+		if (handleRemains(remainder) == (int)EReturnValues::FAILURE_FATAL)
+			return (int)EReturnValues::FAILURE_FATAL;
+	}
+
+	// keep reading until:
+	// a: opening bracket found -> meaning go into location parsing
+	// b: closing bracket found -> meaning server COMPLETE, go back into configparsing
+	std::string serverLine;
+	while (true)
+	{
+		std::getline(configFile, serverLine, ';');
+		// std::cout << "line: '" << serverLine << "'\n";
+		trimSpace(serverLine);
+
+		if (serverLine.find('}') != std::string::npos || !serverLine.length())
+		{
+			// std::cout << "done with the server!\n";
+			
+			// multiple closing brackets should be an issue
+			if (count(serverLine.begin(), serverLine.end(), '}') > 1)
+			{
+				std::cerr << "Config file error: multiple context closing brackets "
+				          << "found without opening brackets or (valid) directives.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
+			}
+			remainder = serverLine;
+			return (int)EReturnValues::SUCCESS;
+		}
+		else if (serverLine.find('{') != std::string::npos)
+		{
+			trimSpace(serverLine);
+			std::string contextName;
+			contextName = serverLine.substr(0, serverLine.find_first_of(" \n\t\r\v\f"));
+			// std::cout << "context name: " << contextName << "\n";
+			if (!contextName.compare("location"))
+			{
+				// set up a location object with the correct name
+				Location location;
+				/** TODO: check what happens if parseloc here returns nonfatal */
+				if (location.parseLocation(configFile, serverLine) == (int)EReturnValues::FAILURE_FATAL)
+					return (int)EReturnValues::FAILURE_FATAL;
+				locationVec_.push_back(location);
+			}
+			else
+			{
+				std::cerr << "Config file error: config does not support context with name '"
+		                  << contextName << "' in server.\n";
+				return (int)EReturnValues::FAILURE_FATAL;
+			}
+		}
+		else
+		{
+			if (parseLine(serverLine) == (int)EReturnValues::FAILURE_FATAL)
+				return (int)EReturnValues::FAILURE_FATAL; // already prints error message inside
+		}
+	}
+	return (int)EReturnValues::SUCCESS;;
+}
+
+/** Parse the content string attached to the hostname directive. If the hostname
+ * contains spaces, an error is thrown saying only one arg is allowed.
+ * The relevant directives are: hostname, index, root, upload_path.
+ */
+std::string Server::parseSingleStringDirective(std::string str, EServerDirectives directive)
+{
+	// std::cout << "examining str: '" << str << "'.\n";
+	// if (str.find("\t\n\r ") != std::string::npos)
+	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	{
+		std::string errMsg = "Config file error: only one argument allowed for ";
+		errMsg += directivesServ[(int)directive];
+		errMsg += ".";
+		throw invalidDirContent(errMsg);
+	}
+	return str;
+}
+
+/** For each location within the server, fill out the variables that were not
+ * set in the config file by copying those from the server.
+ */
+int Server::fillOutLocations(void)
+{
+	for (unsigned int i = 0; i < locationVec_.size(); i++)
+	{
+		// std::cout << "Filling out location " << i << "\n";
+		locationVec_[i].completeFromServer(*this);
+	
+	}
+	return 0;
+}
+
+
+
+/* Getters */
+int	Server::getListen() const
+{
+	return listen_;
+}
+
+std::vector<std::string>	Server::getMethods() const
+{
+	return methods_;
+}
+
+std::string	Server::getRoot() const
+{
+	return root_;
+}
+
+std::string	Server::getUploadPath() const
+{
+	return upload_path_;
+}
+
+std::string	Server::getIndex() const
+{
+	return index_;
+}
+
+long long	Server::getClientMaxBodySize() const
+{
+	return client_max_body_size_;
+}
+
+bool	Server::getAutoindex() const
+{
+	return autoindex_;
+}
+
+std::map<int, std::string>	Server::getErrorPages() const
+{
+	return error_pages_;
+}
+
+/** Debug function to print server content. */
+void	Server::printServer(void)
+{
+	std::cout << "LISTEN: " << listen_ << "\n"
+	   << "HOSTNAME: " << hostname_ << "\n"
+	   << "ROOT: " << root_ << "\n"
+	   << "UPLOAD_PATH: " << upload_path_ << "\n"
+	   << "INDEX: " << index_ << "\n"
+	   << "MAX BODY SIZE: " << client_max_body_size_<< "\n"
+	   << "AUTOINDEX: " << autoindex_ << "\n"
+	   << "METHODS: ";
+
+	for (unsigned int i = 0; i < methods_.size(); i++)
+		std::cout << methods_[i] << " ";
+
+	std::cout << "\n\n";
+
+	std::cout << "ERROR PAGES:\n";
+	for (auto& p : error_pages_)
+	{
+		std::cout << "error code: " << p.first << " & ";
+		std::cout << "page: " << p.second << "\n";
+	}
+
+	std::cout << "LOCATIONS:\n";
+	for (unsigned int i = 0; i < locationVec_.size(); i++)
+	{
+		std::cout << "\nNext location\n";
+		locationVec_[i].printLocation();
+	}
+
+	// not printed - cgi
+}
