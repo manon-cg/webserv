@@ -15,8 +15,8 @@ bool parseAutoIndex(std::string str)
 	else if (!str.compare("off"))
 		return false;
 
-	throw invalidDirContent("Config file error: " + str + \
-" is not an acceptable argument for autoindex.\n");
+	throw invalidDirContent("Config file error: '" + str + \
+"' is not an acceptable argument for autoindex.\n");
 }
 
 /** Parses the client_max_body_size and returns it as a long long. Returns an
@@ -29,15 +29,16 @@ long long parseMaxSize(std::string str)
 
 	if (*endPtr != 0)
 	{
-		throw invalidDirContent("Config file error: " + str + \
-" is not an acceptable argument for client_max_body_size.\n");
+		throw invalidDirContent("Config file error: '" + str + \
+"' is not an acceptable argument for client_max_body_size.\n");
 	}
 	// std::cout << "max size found: " << maxSize;
 
-	if (maxSize < 0) // add a max as well?
+	// TODO: add a max size if we want
+	if (maxSize < 0)
 	{
 		throw invalidDirContent\
-("Config file error: client_max_body_size needs to be a positive number below xyz.\n");
+("Config file error: client_max_body_size needs to be a positive number below [xyz].\n");
 	}
 	return maxSize;	
 }

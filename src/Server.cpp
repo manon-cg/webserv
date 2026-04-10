@@ -25,7 +25,7 @@ int	Server::parseLine(std::string serverLine)
 
 	// compare name to list of options and end with an index of the directive
 	auto	it = find(directivesServ.begin(), directivesServ.end(),
-	                  directiveName); // TODO: make case insensitve? decide later.
+	                  directiveName);
 	int		dirIndex = std::distance(directivesServ.begin(), it);
 	// std::cout << "INDEX: " << dirIndex << "\n";
 
@@ -146,7 +146,7 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
 			// std::cout << "done with the server!\n";
-			
+
 			// multiple closing brackets should be an issue
 			if (count(serverLine.begin(), serverLine.end(), '}') > 1)
 			{
@@ -167,7 +167,6 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 			{
 				// set up a location object with the correct name
 				Location location;
-				/** TODO: check what happens if parseloc here returns nonfatal */
 				if (location.parseLocation(configFile, serverLine) == (int)EReturnValues::FAILURE_FATAL)
 					return (int)EReturnValues::FAILURE_FATAL;
 				locationVec_.push_back(location);
@@ -216,8 +215,8 @@ long long Server::parseListenPort(std::string str)
 
 	if (*endPtr != 0)
 	{
-		throw invalidDirContent("Config file error: " + str + \
-" is not an acceptable argument for listen.\n");
+		throw invalidDirContent("Config file error: '" + str + \
+"' is not an acceptable argument for listen.\n");
 	}
 
 	if (listenPort < 0) // add a max as well?
