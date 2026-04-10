@@ -3,6 +3,9 @@
 
 # include <string_view>
 
+constexpr std::size_t CRLF_LEN = 2;
+constexpr std::size_t HEADER_BODY_SEP_LEN = 4;
+
 /**
  * @brief Validates HTTP syntax according to RFC 9110, RFC 9112 and URI syntax.
  *
@@ -29,6 +32,21 @@ class HTTPRules
 		static bool isSegment(std::string_view str) noexcept;
 		static bool isPchar(std::string_view str) noexcept;
 
+		// Chunked Components
+		static bool isChunkedBody(std::string_view) noexcept;
+		static bool isChunk(std::string_view str) noexcept;
+		static bool isChunkSize(std::string_view str) noexcept;
+		static bool isLastChunk(std::string_view str) noexcept;
+		static bool isChunkData(std::string_view str) noexcept;
+		static bool isChunkExt(std::string_view str) noexcept; // Ext - Extension
+		static bool isChunkExtName(std::string_view chr) noexcept;
+		static bool isChunkExtVal(std::string_view str) noexcept;
+
+		// Quotation
+		static bool isQuotedString(std::string_view str) noexcept;
+		static bool isQDText(unsigned char chr) noexcept;
+		static bool isQuotedPair(std::string_view str) noexcept;
+
 		static bool isToken(std::string_view str) noexcept;
 		static bool isTChar(unsigned char chr) noexcept;
 		static bool isVChar(unsigned char chr) noexcept;
@@ -37,6 +55,7 @@ class HTTPRules
 		static bool isReserved(unsigned char chr) noexcept;
 		static bool isGenDelims(unsigned char chr) noexcept;
 		static bool isSubDelims(unsigned char chr) noexcept;
+		static bool isOctet(unsigned char chr) noexcept;
 		static bool isAlpha(unsigned char chr) noexcept;
 		static bool isDigit(unsigned char chr) noexcept;
 		static bool isXDigit(unsigned char chr) noexcept;
@@ -49,6 +68,9 @@ class HTTPRules
 
 	private:
 		static bool isPcharChar(unsigned char chr) noexcept;
+		static std::string_view trimBWS(std::string_view str) noexcept;
+		static std::size_t skipBWS(std::string_view str, std::size_t idx) noexcept;
 };
 
 #endif /* HTTPRULES_HPP */
+

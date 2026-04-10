@@ -174,11 +174,212 @@ bool HTTPRules::isPcharChar(unsigned char chr) noexcept
 	return isUnreserved(chr) || isSubDelims(chr) || chr == ':' || chr == '@';
 }
 
+bool HTTPRules::isChunkedBody(std::string_view str) noexcept
+{
+	(void)str;
+	return true;
+}
+
+bool HTTPRules::isChunk(std::string_view str) noexcept
+{
+	(void)str;
+	return true;
+}
+
+bool HTTPRules::isChunkSize(std::string_view str) noexcept
+{
+	if (str.empty()) return false;
+
+	for (const unsigned char chr : str)
+	{
+		if (isXDigit(chr) == false)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool HTTPRules::isLastChunk(std::string_view str) noexcept
+{
+	if (str.front() != '0') return false;
+
+	std::size_t idx = 1;
+	while (static_cast<unsigned char>(str[idx]) == '0')
+	{
+		idx += 1;
+	}
+
+	const std::size_t chunk_ext_start = idx;
+	std::size_t chunk_ext_len = str.find_last_of("\r\n");
+	if (chunk_ext_len == std::string_view::npos)
+	{
+		return false;
+	}
+	chunk_ext_len -= chunk_ext_start + 1;
+	const std::string_view chunk_ext = str.substr(chunk_ext_start, chunk_ext_len);
+	if (isChunkExt(chunk_ext) == false) return false;
+
+	return true;
+}
+
+bool HTTPRules::isChunkData(std::string_view str) noexcept
+{
+	if (str.empty()) return false;
+
+	for (const unsigned char chr : str)
+	{
+		if (isOctet(chr) == false)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool HTTPRules::isChunkExt(std::string_view str) noexcept
+{
+	if (str.empty()) return true;
+
+	std::size_t idx = 0;
+	const std::size_t len = str.length();
+	while (idx < len)
+	{
+		idx = skipBWS(str, idx);
+		if (idx == len) return true;
+
+		if (static_cast<unsigned char>(str[idx]) != ';') return false;
+		idx += 1;
+
+		idx = skipBWS(str, idx);
+		if (idx == len) return false;
+
+		const std::size_t name_ext_start = idx;
+		while (idx < len && isTChar(static_cast<unsigned char>(str[idx])))
+		{
+			idx += 1;
+		}
+		if (idx == name_ext_start) return false;
+		if (idx == len) return true;
+
+		idx = skipBWS(str, idx);
+
+		unsigned char chr = static_cast<unsigned char>(str[idx]);
+		if (chr == '=')
+		{
+			idx += 1;
+
+			idx = skipBWS(str, idx);
+			if (idx == len) return false;
+
+			const std::size_t val_ext_start = idx;
+			std::size_t val_ext_len;
+			if (static_cast<unsigned char>(str[idx]) == '"')
+			{
+				std::size_t closed_quote_pos = val_ext_start + 1;
+				while (closed_quote_pos < len)
+				{
+					const unsigned char quoted_chr = static_cast<unsigned char>(str[closed_quote_pos]);
+					const unsigned char prev_chr = static_cast<unsigned char>(str[closed_quote_pos - 1]);
+					if (quoted_chr == '"' && prev_chr != '\\')
+					{
+						val_ext_len = closed_quote_pos - val_ext_start + 1;
+						break;
+					}
+					closed_quote_pos += 1;
+				}
+				if (closed_quote_pos == len) return false;
+			}
+			else
+			{
+				const std::size_t semicolon_pos = str.find(';', val_ext_start);
+				if (semicolon_pos == std::string_view::npos)
+				{
+					val_ext_len = len - val_ext_start;
+				}
+				else
+				{
+					val_ext_len = semicolon_pos - val_ext_start;
+				}
+			}
+			const std::string_view val_ext = str.substr(val_ext_start, val_ext_len);
+			const std::string_view val_ext_trimmed = trimBWS(val_ext);
+			if (isChunkExtVal(val_ext_trimmed) == false) return false;
+			idx += val_ext_len;
+		}
+	}
+	return true;
+}
+
+bool HTTPRules::isChunkExtName(std::string_view str) noexcept
+{
+	return isToken(str);
+}
+
+bool HTTPRules::isChunkExtVal(std::string_view str) noexcept
+{
+	return isToken(str) || isQuotedString(str);
+}
+
+bool HTTPRules::isQuotedString(std::string_view str) noexcept
+{
+	if (str.length() < 2) return false;
+
+	const unsigned char chr_front = static_cast<unsigned char>(str.front());
+	const unsigned char chr_back = static_cast<unsigned char>(str.back());
+	if (chr_front != '"' || chr_back != '"') return false;
+
+	std::string_view quoted_str = str.substr(1, str.length() - 2);
+	std::size_t idx = 0;
+	std::size_t len = quoted_str.length();
+	while (idx < len)
+	{
+		const unsigned char chr = static_cast<unsigned char>(quoted_str[idx]);
+
+		if (chr == '\\')
+		{
+			if (idx + 1 >= len) return false;
+
+			const unsigned char escaped_chr = static_cast<unsigned char>(quoted_str[idx + 1]);
+			if ((escaped_chr == '\t' || escaped_chr == ' ' || isVChar(escaped_chr) || isOBS(escaped_chr)) == false)
+			{
+				return false;
+			}
+			idx += 2;
+		}
+		else
+		{
+			if (isQDText(chr) == false)
+			{
+				return false;
+			}
+			idx += 1;
+		}
+	}
+	return true;
+}
+
+bool HTTPRules::isQDText(unsigned char chr) noexcept
+{
+	return chr == '\t' || chr == ' ' || chr == 0x21
+		|| (chr >= 0x23 && chr <= 0x5B) || (chr >= 0x5D && chr <= 0x7E)
+		|| isOBS(chr);
+}
+
+bool HTTPRules::isQuotedPair(std::string_view str) noexcept
+{
+	if (str.length() < 2) return false;
+
+	const unsigned char chr0 = static_cast<unsigned char>(str[0]);
+	const unsigned char chr1 = static_cast<unsigned char>(str[1]);
+	return chr0 == '\\' && (chr1 == '\t' || chr1 == ' ' || isVChar(chr1) || isOBS(chr1));
+}
+
 bool HTTPRules::isToken(std::string_view str) noexcept
 {
 	if (str.empty()) return false;
 
-	for (unsigned char chr : str)
+	for (const unsigned char chr : str)
 	{
 		if (isTChar(chr) == false)
 		{
@@ -205,7 +406,11 @@ bool HTTPRules::isTChar(unsigned char chr) noexcept
 bool HTTPRules::isPctEncoded(std::string_view str) noexcept
 {
 	if (str.length() < 3) return false;
-	return str.front() == '%' && isXDigit(str[1]) && isXDigit(str[2]);
+
+	const unsigned char chr0 = static_cast<unsigned char>(str[0]);
+	const unsigned char chr1 = static_cast<unsigned char>(str[1]);
+	const unsigned char chr2 = static_cast<unsigned char>(str[2]);
+	return chr0 == '%' && isXDigit(chr1) && isXDigit(chr2);
 }
 
 bool HTTPRules::isUnreserved(unsigned char chr) noexcept
@@ -232,27 +437,20 @@ bool HTTPRules::isSubDelims(unsigned char chr) noexcept
 		|| chr == ',' || chr == ';' || chr == '=';
 }
 
-bool HTTPRules::isOWS(std::string_view str) noexcept
-{
-	return str.empty() || str.front() == ' ' || str.front() == '\t';
-}
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wtype-limits"
 
-bool HTTPRules::isRWS(std::string_view str) noexcept
+bool HTTPRules::isOctet(unsigned char chr) noexcept
 {
-	if (str.empty()) return false;
-
-	return isOWS(str);
-}
-
-bool HTTPRules::isBWS(std::string_view str) noexcept
-{
-	return isOWS(str);
+	return chr >= 0x00 && chr <= 0xFF;
 }
 
 bool HTTPRules::isOBS(unsigned char chr) noexcept
 {
 	return chr >= 0x80 && chr <= 0xFF;
 }
+
+#pragma GCC diagnostic pop
 
 bool HTTPRules::isAlpha(unsigned char chr) noexcept
 {
@@ -267,4 +465,46 @@ bool HTTPRules::isDigit(unsigned char chr) noexcept
 bool HTTPRules::isXDigit(unsigned char chr) noexcept
 {
 	return isDigit(chr) || (chr >= 'A' && chr <= 'F') || (chr >= 'a' && chr <= 'f');
+}
+
+bool HTTPRules::isOWS(std::string_view str) noexcept
+{
+	if (str.empty()) return true;
+
+	const unsigned char chr = static_cast<unsigned char>(str.front());
+	return chr == ' ' || chr == '\t';
+}
+
+bool HTTPRules::isRWS(std::string_view str) noexcept
+{
+	if (str.empty()) return false;
+
+	return isOWS(str);
+}
+
+bool HTTPRules::isBWS(std::string_view str) noexcept
+{
+	return isOWS(str);
+}
+
+std::string_view HTTPRules::trimBWS(std::string_view str) noexcept
+{
+	std::size_t first = str.find_first_not_of(" \t");
+	if (first == std::string_view::npos)
+	{
+		return std::string_view{};
+	}
+	std::size_t last = str.find_last_not_of(" \t");
+	return str.substr(first, last - first + 1);
+}
+
+std::size_t HTTPRules::skipBWS(std::string_view str, std::size_t idx) noexcept
+{
+	while (idx < str.length())
+	{
+		const unsigned char chr = static_cast<unsigned char>(str[idx]);
+		if (chr != ' ' && chr != '\t') break;
+		idx += 1;
+	}
+	return idx;
 }

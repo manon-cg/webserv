@@ -26,6 +26,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseRequestLine()
 	{
 		return std::unexpected(request_result.error());
 	}
+	std::cout << std::boolalpha << isLastChunk("0000 ; name = \"value\\\"with\\\"quotes\" ; name1 ; name2 ; name3 = a; name4 = a\r\n") << std::noboolalpha << "\n";
 	return true;
 }
 

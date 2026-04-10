@@ -1,14 +1,11 @@
 #ifndef HTTPParser_HPP
 # define HTTPParser_HPP
 
-# include <HTTPRules.hpp>
+# include "HTTPRules.hpp"
 # include <expected>
 # include <iostream>
 # include <vector>
 # include <unordered_map>
-
-constexpr std::size_t CRLF_LEN = 2;
-constexpr std::size_t HEADER_BODY_SEP_LEN = 4;
 
 enum class EMethod
 {
