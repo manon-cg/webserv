@@ -115,7 +115,7 @@ int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 	std::getline(remainder, directive);
 	trimSpace(directive);
 	// TODO: specific error handling options: check if delim == '{'
-	
+
 	/** TODO: check what happens if parseline here returns nonfatal */
 	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
 		return (int)EReturnValues::FAILURE_FATAL;

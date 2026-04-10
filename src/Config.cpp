@@ -107,7 +107,7 @@ int Config::fillOutLocations(void)
 {
 	for (unsigned int i = 0; i < serverVec_.size(); i++)
 	{
-		std::cout << "\nfill out Server " << i << ":\n";
+		// std::cout << "\nfill out Server " << i << ":\n";
 		serverVec_[i].fillOutLocations();
 	}
 	

@@ -74,11 +74,12 @@ std::vector<std::string> parseAllowMethods(std::string str)
 /** Parse error pages. Should be in a format of one or multiple error codes
  * (int), followed by a single string with the page location. Will be stored
  * with each error code as a key in the map and the location as the value.
+ * If people try to include non-ints, anything after that won't be added. If they
+ * try to include out of range ints, we will keep looking for valid ints after
+ * that.
  */
 void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 {
-	// find the final word, store this as page. the rest of the string is stored
-	// as codes.
 	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
 	// std::cout << "string: '" << str << "'\nfinal index: " << finalIndex << "\n";
 	std::string page = str.substr(finalIndex);
@@ -88,15 +89,20 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	// std::cout << "codes: '" << codes << "'\n";
 	std::istringstream codeStream(codes);
 	int codeInt;
-	/* TODO: check if invalid ints mess up */
 	while (codeStream >> codeInt)
 	{
+		std::cout << "int: " << codeInt << "\n";
 		if (codeInt >= 100 && codeInt < 600)
 			currentMap.emplace(codeInt, page);
 		else
 		{
-			/* TODO: decide to throw an error or just print a message and skip to the next*/
-			std::cerr << "Not a valid int!\n";
+			std::cerr << "Config file error: "
+			          << "Make sure to only include valid ints in the 100, 200, 300,"
+				      << " 400 and 500 ranges for the error pages.\n";
 		}
 	}
+	if (!codeInt)
+		std::cerr << "Config file error: "
+		          << "Make sure to only include valid ints in the 100, 200, 300,"
+				  << " 400 and 500 ranges for the error pages.\n";
 }
