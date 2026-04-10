@@ -10,43 +10,61 @@ class Server;
 
 class Location
 {
-	public:
-		int		parseLocation(std::ifstream &configFile, std::string serverLine);
-		int		parseLine(std::string locationLine);
-		// should this be a diff name from the one in server?
-		// or is it okay since theyre both class functions?
-
-		std::string parseSingleStringDirectiveLocation(std::string str,
-							                     ELocationDirectives directive);
-
-		int		completeFromServer(Server server);
-		int		copyServerData(Server server, ELocationDirectives dirIndex);
-
-		void	printLocation(void);
-
-		Location(void);
-
 	private:
-		std::string name_; // folder or file for this location
-
+		std::string 				name_; // url leading to this location
 		std::vector<std::string> 	methods_;
-		std::string					root_;  // take from server by default
-		std::string					upload_path_;  // take from server by default
-		std::string					index_; // take from server by default
-		long long					client_max_body_size_;  // take from server by default
-		bool						autoindex_ {false};// test; should make sure default is
-		std::pair<int, std::string>	return_; // redirect to the page in the string, and give code in the int
+		std::string					root_;
+		std::string					upload_path_;
+		std::string					index_;
+		long long					client_max_body_size_;
+		bool						autoindex_;
+		std::pair<int, std::string>	return_;
 		std::map<int, std::string>	error_pages_;
 
-		std::map<ELocationDirectives, bool>	isDirDefined_;
-
-		/** Directives allowed in location {}. Differs from server by disallowing 
-		 * hostname and listen, and allowing return. Vector to allow both find()
-		 * and [index].
+		/** Directives allowed in location context.
+		 * Differs from server by disallowing hostname and listen,
+		 * and allowing return. Is a vector to allow both find() and [index].
 		 */
 		const std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
 			"client_max_body_size", "error_page", "index", "return", "root",
 			"upload_path"};
+		
+		/** Location directives. Make sure these are in the same order as directivesLoc! */
+		enum class ELocationDirectives
+		{
+			ALLOW_METHODS,
+			AUTOINDEX,
+			CLIENT_MAX_BODY_SIZE,
+			ERROR_PAGE,
+			INDEX,
+			RETURN,
+			ROOT,
+			UPLOAD_PATH,
+			ELOCATIONDIRECTIVES_SIZE
+		};	
+
+		/** For each directive, stores true or false depending on whether it
+		 * was defined in the config file. */
+		std::map<ELocationDirectives, bool>	isDirDefined_;
+
+	public:
+		// parsing round 1
+		int			parseLocation(std::ifstream &configFile, std::string serverLine);
+		int			parseLine(std::string locationLine);
+		std::string parseSingleStringDirectiveLocation(std::string str,
+							                     ELocationDirectives directive);
+		std::pair<int, std::string> parseReturn(std::string str);
+
+		// parsing round 2
+		int		completeFromServer(Server server);
+		int		copyServerData(Server server, ELocationDirectives dirIndex);
+
+		// debugging
+		void	printLocation(void);
+
+		// constructor
+		Location(void);
+
 };
 
 #endif /* LOCATION_HPP */

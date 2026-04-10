@@ -7,8 +7,6 @@
 #include <string>
 #include <fstream> // for getline()
 #include <sstream> // for stringstream
-// #include <set>
-#include <array>
 #include <algorithm> // for count;
 
 /** Parse one line from the server context by splitting into directive name and
@@ -85,8 +83,8 @@ int	Location::parseLine(std::string locationLine)
 				isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
 				break ;
 			default:
-				std::cout << "Config file error: no known directive "
-				          << directiveName << " in location context.\n";
+				std::cout << "Config file error: no known directive '"
+				          << directiveName << "' in location context.\n";
 				return (int)EReturnValues::FAILURE_FATAL;
 		}
 	}
@@ -156,6 +154,40 @@ std::string Location::parseSingleStringDirectiveLocation(std::string str, ELocat
 		throw invalidDirContent(errMsg);
 	}
 	return str;
+}
+
+/** Parse the return by storing the status code and new URL in a pair. */
+std::pair<int, std::string> Location::parseReturn(std::string str)
+{
+	std::pair<int, std::string> returnInfo;
+
+	// std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
+
+	std::istringstream	strStream(str);
+	std::string			code;
+	std::string			rest;
+
+	strStream >> code;
+	getline(strStream, rest);
+
+	char *endPtr;
+	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
+
+	trimSpace(rest);
+	if (*endPtr != 0 || codeInt < 0)
+	{
+		throw invalidDirContent("Config file error: " + code + \
+" is not an acceptable status code for return.\n");
+	}
+	if (rest.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	{
+		throw invalidDirContent\
+("Config file error: return should contain two arguments: status code and URL.");
+	}
+
+	returnInfo.first = codeInt;
+	returnInfo.second = rest;
+	return returnInfo;
 }
 
 /** Check which directive is missing and copy its value from the server. */

@@ -4,7 +4,6 @@
 #include <iostream> // for cout
 #include <fstream> // for ifstream
 #include <bits/stdc++.h> // for stringstream
-#include <set>
 #include <stdexcept>
 
 /** Parse one line from the server context by splitting into directive name and
@@ -15,23 +14,18 @@ int	Server::parseLine(std::string serverLine)
 {
 	// std::cout << "now trying to parse: " << serverLine << "\n";
 
-	// split into name & option
+	// split into name & option (content)
 	std::string directiveName;
 	std::string directiveContent;
-
 	std::istringstream serverLineStream(serverLine);
-	// std::string remains;
-	// serverLineStream >> directiveName >> directiveContent; // only takes one word!
-	// // directiveContent += remains;
-
 	serverLineStream >> directiveName;
 	std::getline(serverLineStream, directiveContent);
 
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
 	// compare name to list of options and end with an index of the directive
-	auto	it = find(directivesServ.begin(),
-directivesServ.end(), directiveName); // TODO: make case insensitve? decide later.
+	auto	it = find(directivesServ.begin(), directivesServ.end(),
+	                  directiveName); // TODO: make case insensitve? decide later.
 	int		dirIndex = std::distance(directivesServ.begin(), it);
 	// std::cout << "INDEX: " << dirIndex << "\n";
 
@@ -78,8 +72,8 @@ directivesServ.end(), directiveName); // TODO: make case insensitve? decide late
 				upload_path_ = parseSingleStringDirective(directiveContent, EServerDirectives::UPLOAD_PATH);
 				break ;
 			default:
-				std::cerr << "Config file error: no known directive "
-						<< directiveName << " in server context.\n";
+				std::cerr << "Config file error: no known directive '"
+						<< directiveName << "' in server context.\n";
 				return (int)EReturnValues::FAILURE_FATAL;
 		}
 	}
@@ -212,6 +206,28 @@ std::string Server::parseSingleStringDirective(std::string str, EServerDirective
 	return str;
 }
 
+/** Parses the listen port and returns it as a long long. Returns an
+ * error if the input contains non-digits or is negative.
+ */
+long long Server::parseListenPort(std::string str)
+{
+	char *endPtr;
+	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
+
+	if (*endPtr != 0)
+	{
+		throw invalidDirContent("Config file error: " + str + \
+" is not an acceptable argument for listen.\n");
+	}
+
+	if (listenPort < 0) // add a max as well?
+	{
+		throw invalidDirContent\
+("Config file error: listen needs to be a positive number below xyz.\n");
+	}
+	return listenPort;	
+}
+
 /** For each location within the server, fill out the variables that were not
  * set in the config file by copying those from the server.
  */
@@ -225,8 +241,6 @@ int Server::fillOutLocations(void)
 	}
 	return 0;
 }
-
-
 
 /* Getters */
 int	Server::getListen() const

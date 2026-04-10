@@ -42,28 +42,6 @@ long long parseMaxSize(std::string str)
 	return maxSize;	
 }
 
-/** Parses the listen port and returns it as a long long. Returns an
- * error if the input contains non-digits or is negative.
- */
-long long parseListenPort(std::string str)
-{
-	char *endPtr;
-	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
-
-	if (*endPtr != 0)
-	{
-		throw invalidDirContent("Config file error: " + str + \
-" is not an acceptable argument for listen.\n");
-	}
-
-	if (listenPort < 0) // add a max as well?
-	{
-		throw invalidDirContent\
-("Config file error: listen needs to be a positive number below xyz.\n");
-	}
-	return listenPort;	
-}
-
 /** Parse the content string attached to the allow_methods directive. Adds each
  * valid method string to a vector, and returns that vector. If an invalid
  * method is included, the function throws an error.
@@ -91,40 +69,6 @@ std::vector<std::string> parseAllowMethods(std::string str)
 		}
 	}
 	return methods;
-}
-
-/** Parse the return by storing the status code and new URL in a pair. */
-std::pair<int, std::string> parseReturn(std::string str)
-{
-	std::pair<int, std::string> returnInfo;
-
-	// std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
-
-	std::istringstream	strStream(str);
-	std::string			code;
-	std::string			rest;
-
-	strStream >> code;
-	getline(strStream, rest);
-
-	char *endPtr;
-	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
-
-	trimSpace(rest);
-	if (*endPtr != 0 || codeInt < 0)
-	{
-		throw invalidDirContent("Config file error: " + code + \
-" is not an acceptable status code for return.\n");
-	}
-	if (rest.find_first_of(" \n\t\r\v\f") != std::string::npos)
-	{
-		throw invalidDirContent\
-("Config file error: return should contain two arguments: status code and URL.");
-	}
-
-	returnInfo.first = codeInt;
-	returnInfo.second = rest;
-	return returnInfo;
 }
 
 /** Parse error pages. Should be in a format of one or multiple error codes
