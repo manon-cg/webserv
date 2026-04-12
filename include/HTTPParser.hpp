@@ -12,11 +12,8 @@ class HTTPParser : public HTTPRules
 	public:
 		HTTPParser(std::string_view request);
 
-		std::expected<bool, EHTTPStatusCode> parseRequestLine();
-		void parseHeaders();
-		void parseBody();
+		std::expected<void, EHTTPStatusCode> parseHTTPRequest() noexcept;
 
-		std::string_view getResponse() const;
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
@@ -30,16 +27,15 @@ class HTTPParser : public HTTPRules
 		EMethod e_method_;
 		std::string_view request_target_;
 		std::string_view http_version_;
-		std::expected<bool, EHTTPStatusCode> extractRequestMethod();
-		std::expected<bool, EHTTPStatusCode> extractRequestTarget();
-		std::expected<bool, EHTTPStatusCode> extractHTTPVersion();
+		std::expected<void, EHTTPStatusCode> parseRequestLine() noexcept;
+		std::expected<void, EHTTPStatusCode> extractMethod() noexcept;
+		std::expected<void, EHTTPStatusCode> extractRequestTarget() noexcept;
+		std::expected<void, EHTTPStatusCode> extractHTTPVersion() noexcept;
 
 		std::string_view request_headers_;
-		std::unordered_map<std::string_view, std::string_view> header_key_values_;
+		std::unordered_map<std::string_view, std::string_view> field_lines;
 
 		std::string_view request_body_;
-
-
 };
 
 #endif /* HTTPParser_HPP */
