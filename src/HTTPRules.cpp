@@ -906,7 +906,7 @@ bool HTTPRules::isLF(unsigned char chr) noexcept
 #pragma GCC diagnostic ignored "-Wtype-limits"
 
 /**
- * `OCTET (any 8-bit sequence of data)`
+ * ABNF: `OCTET = %x00-%xFF`
  */
 bool HTTPRules::isOCTET(unsigned char chr) noexcept
 {
@@ -924,7 +924,7 @@ bool HTTPRules::isSP(unsigned char chr) noexcept
 }
 
 /**
- * `VCHAR (any visible US-ASCII character)`
+ * ABNF: `VCHAR = %x21-7E`
  */
 bool HTTPRules::isVCHAR(unsigned char chr) noexcept
 {
