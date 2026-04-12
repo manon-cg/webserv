@@ -100,7 +100,7 @@ enum class EHTTPStatusCode
 class HTTPRules
 {
 	protected:
-		// HTTP Message (RFC 9110)
+		// HTTP Message (RFC 9112)
 		static bool isHTTPMessage(std::string_view str) noexcept;
 		static bool isStartLine(std::string_view str) noexcept;
 		static bool isMessageBody(std::string_view str) noexcept;
@@ -109,6 +109,8 @@ class HTTPRules
 		static bool isRequestLine(std::string_view str) noexcept;
 		static bool isMethod(std::string_view str) noexcept;
 		static bool isRequestTarget(std::string_view str) noexcept;
+		static bool isOriginForm(std::string_view str) noexcept;
+		static bool isAbsolutePath(std::string_view str) noexcept;
 
 		// Status Line (RFC 9112)
 		static bool isStatusLine(std::string_view str) noexcept;
@@ -119,7 +121,7 @@ class HTTPRules
 		static bool isHTTPVersion(std::string_view str) noexcept;
 		static bool isHTTPName(std::string_view str) noexcept;
 
-		// Header Fields (RFC 9110)
+		// Header Fields (RFC 9112)
 		static bool isFieldLine(std::string_view str) noexcept;
 		static bool isFieldName(std::string_view str) noexcept;
 		static bool isFieldValue(std::string_view str) noexcept;
@@ -128,8 +130,6 @@ class HTTPRules
 		static bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
 
 		// URI Components (RFC 3986)
-		static bool isOriginForm(std::string_view str) noexcept;
-		static bool isAbsolutePath(std::string_view str) noexcept;
 		static bool isQuery(std::string_view str) noexcept;
 		static bool isFragment(std::string_view str) noexcept;
 		static bool isSegment(std::string_view str) noexcept;
@@ -162,11 +162,18 @@ class HTTPRules
 		static bool isBWS(std::string_view str) noexcept; // BWS - Bad White Space
 
 		// Core Rules (RFC 5234)
-		static bool isVCHAR(unsigned char chr) noexcept;
-		static bool isOCTET(unsigned char chr) noexcept;
 		static bool isALPHA(unsigned char chr) noexcept;
+		static bool isCR(unsigned char chr) noexcept;
+		static bool isCRLF(std::string_view str) noexcept;
 		static bool isDIGIT(unsigned char chr) noexcept;
+		static bool isDQUOTE(unsigned char chr) noexcept;
 		static bool isHEXDIG(unsigned char chr) noexcept;
+		static bool isHTAB(unsigned char chr) noexcept;
+		static bool isLF(unsigned char chr) noexcept;
+		static bool isOCTET(unsigned char chr) noexcept;
+		static bool isSP(unsigned char chr) noexcept;
+		static bool isVCHAR(unsigned char chr) noexcept;
+		static bool isWSP(unsigned char chr) noexcept;
 
 		// URI Character Classes (RFC 3986)
 		static bool isUnreserved(unsigned char chr) noexcept;

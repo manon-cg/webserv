@@ -121,6 +121,64 @@ bool HTTPRules::isRequestTarget(std::string_view str) noexcept
 	return isOriginForm(str);
 }
 
+/**
+ * ABNF: `origin-form = absolute-path [ "?" query ]`
+ */
+bool HTTPRules::isOriginForm(std::string_view str) noexcept
+{
+	const std::size_t question_mark_pos = str.find('?');
+	if (question_mark_pos == std::string_view::npos)
+	{
+		return isAbsolutePath(str);
+	}
+	else
+	{
+		const std::size_t absolute_path_len = question_mark_pos - 1;
+		const std::string_view absolute_path = str.substr(0, absolute_path_len);
+		if (!isAbsolutePath(absolute_path))
+		{
+			return false;
+		}
+		const std::size_t query_component_pos = question_mark_pos + 1;
+		const std::string_view query_component = str.substr(query_component_pos);
+		return isQuery(query_component);
+	}
+}
+
+/**
+ * ABNF: `absolute-path = 1*( "/" segment )`
+ */
+bool HTTPRules::isAbsolutePath(std::string_view str) noexcept
+{
+	if (str.empty()) return false;
+
+	for (std::size_t segment_start = 0; segment_start < str.length(); segment_start += 1)
+	{
+		if (str[segment_start] != '/')
+		{
+			return false;
+		}
+		segment_start += 1;
+		const std::size_t next_slash = str.find('/', segment_start);
+		if (next_slash == std::string_view::npos)
+		{
+			std::string_view segment = str.substr(segment_start);
+			return isSegment(segment);
+		}
+		else
+		{
+			const std::size_t segment_len = next_slash - segment_start;
+			const std::string_view segment = str.substr(segment_start, segment_len);
+			if (!isSegment(segment))
+			{
+				return false;
+			}
+			segment_start = next_slash - 1;
+		}
+	}
+	return true;
+}
+
 
 /**
  * ABNF: `status-line = HTTP-version SP status-code SP [ reason-phrase ]`
@@ -180,7 +238,7 @@ bool HTTPRules::isReasonPhrase(std::string_view str) noexcept
 
 	for (const unsigned char chr : str)
 	{
-		if (!(chr == '\t' || chr == ' ' || isVCHAR(chr) || isOBSText(chr)))
+		if (!(isHTAB(chr) || isSP(chr) || isVCHAR(chr) || isOBSText(chr)))
 		{
 			return false;
 		}
@@ -275,7 +333,7 @@ bool HTTPRules::isFieldContent(std::string_view str) noexcept
 
 	for (const unsigned char chr : str)
 	{
-		if (!isFieldVChar(chr) && chr != ' ' && chr != '\t')
+		if (!(isSP(chr) || isHTAB(chr) || isFieldVChar(chr)))
 		{
 			return false;
 		}
@@ -293,6 +351,9 @@ bool HTTPRules::isFieldVChar(unsigned char chr) noexcept
 	return isVCHAR(chr) || isOBSText(chr);
 }
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wtype-limits"
+
 /**
  * ABNF: `obs-text = %x80-FF`
  */
@@ -301,64 +362,7 @@ bool HTTPRules::isOBSText(unsigned char chr) noexcept
 	return chr >= 0x80 && chr <= 0xFF;
 }
 
-
-/**
- * ABNF: `origin-form = absolute-path [ "?" query ]`
- */
-bool HTTPRules::isOriginForm(std::string_view str) noexcept
-{
-	const std::size_t question_mark_pos = str.find('?');
-	if (question_mark_pos == std::string_view::npos)
-	{
-		return isAbsolutePath(str);
-	}
-	else
-	{
-		const std::size_t absolute_path_len = question_mark_pos - 1;
-		const std::string_view absolute_path = str.substr(0, absolute_path_len);
-		if (!isAbsolutePath(absolute_path))
-		{
-			return false;
-		}
-		const std::size_t query_component_pos = question_mark_pos + 1;
-		const std::string_view query_component = str.substr(query_component_pos);
-		return isQuery(query_component);
-	}
-}
-
-/**
- * ABNF: `absolute-path = 1*( "/" segment )`
- */
-bool HTTPRules::isAbsolutePath(std::string_view str) noexcept
-{
-	if (str.empty()) return false;
-
-	for (std::size_t segment_start = 0; segment_start < str.length(); segment_start += 1)
-	{
-		if (str[segment_start] != '/')
-		{
-			return false;
-		}
-		segment_start += 1;
-		const std::size_t next_slash = str.find('/', segment_start);
-		if (next_slash == std::string_view::npos)
-		{
-			std::string_view segment = str.substr(segment_start);
-			return isSegment(segment);
-		}
-		else
-		{
-			const std::size_t segment_len = next_slash - segment_start;
-			const std::string_view segment = str.substr(segment_start, segment_len);
-			if (!isSegment(segment))
-			{
-				return false;
-			}
-			segment_start = next_slash - 1;
-		}
-	}
-	return true;
-}
+#pragma GCC diagnostic pop
 
 /**
  * ABNF: `query = *( pchar / "/" / "?" )`
@@ -468,13 +472,13 @@ bool HTTPRules::isChunkedBody(std::string_view str) noexcept
 			const std::string_view last_chunk = str.substr(chunk_start, last_chunk_len);
 			if (!isLastChunk(last_chunk)) return false;
 
+			const std::string_view last_crlf = str.substr(len - CRLF_LEN);
+			if (!isCRLF(last_crlf)) return false;
+
 			const std::size_t trailer_section_start = chunk_start + last_chunk_len;
 			const std::size_t trailer_section_len = len - CRLF_LEN - trailer_section_start;
 			const std::string_view trailer_section = str.substr(trailer_section_start, trailer_section_len);
 			if (!isTrailerSection(trailer_section)) return false;
-
-			const std::string_view last_crlf = str.substr(len - CRLF_LEN);
-			if (last_crlf != "\r\n") return false;
 
 			break;
 		}
@@ -524,7 +528,7 @@ bool HTTPRules::isChunk(std::string_view str) noexcept
 	}
 
 	const std::string_view crlf = str.substr(chunk_data_start + chunk_data_len, CRLF_LEN);
-	if (crlf != "\r\n") return false;
+	if (!isCRLF(crlf)) return false;
 
 	return true;
 }
@@ -629,14 +633,14 @@ bool HTTPRules::isChunkExt(std::string_view str) noexcept
 
 			const std::size_t val_ext_start = idx;
 			std::size_t val_ext_len;
-			if (static_cast<unsigned char>(str[idx]) == '"')
+			if (isDQUOTE(static_cast<unsigned char>(str[idx])))
 			{
 				std::size_t closed_quote_pos = val_ext_start + 1;
 				while (closed_quote_pos < len)
 				{
 					const unsigned char quoted_chr = static_cast<unsigned char>(str[closed_quote_pos]);
 					const unsigned char prev_chr = static_cast<unsigned char>(str[closed_quote_pos - 1]);
-					if (quoted_chr == '"' && prev_chr != '\\')
+					if (isDQUOTE(quoted_chr) && prev_chr != '\\')
 					{
 						val_ext_len = closed_quote_pos - val_ext_start + 1;
 						break;
@@ -717,7 +721,7 @@ bool HTTPRules::isQuotedString(std::string_view str) noexcept
 
 	const unsigned char chr_front = static_cast<unsigned char>(str.front());
 	const unsigned char chr_back = static_cast<unsigned char>(str.back());
-	if (chr_front != '"' || chr_back != '"') return false;
+	if (!(isDQUOTE(chr_front) && isDQUOTE(chr_back))) return false;
 
 	const std::string_view quoted_str = str.substr(1, str.length() - 2);
 	std::size_t idx = 0;
@@ -731,7 +735,7 @@ bool HTTPRules::isQuotedString(std::string_view str) noexcept
 			if (idx + 1 >= len) return false;
 
 			const unsigned char escaped_chr = static_cast<unsigned char>(quoted_str[idx + 1]);
-			if (!(escaped_chr == '\t' || escaped_chr == ' ' || isVCHAR(escaped_chr) || isOBSText(escaped_chr)))
+			if (!(isHTAB(escaped_chr) || isSP(escaped_chr) || isVCHAR(escaped_chr) || isOBSText(escaped_chr)))
 			{
 				return false;
 			}
@@ -758,7 +762,7 @@ bool HTTPRules::isQuotedPair(std::string_view str) noexcept
 
 	const unsigned char chr0 = static_cast<unsigned char>(str[0]);
 	const unsigned char chr1 = static_cast<unsigned char>(str[1]);
-	return chr0 == '\\' && (chr1 == '\t' || chr1 == ' ' || isVCHAR(chr1) || isOBSText(chr1));
+	return chr0 == '\\' && (isHTAB(chr1) || isSP(chr1) || isVCHAR(chr1) || isOBSText(chr1));
 }
 
 /**
@@ -766,7 +770,7 @@ bool HTTPRules::isQuotedPair(std::string_view str) noexcept
  */
 bool HTTPRules::isQDText(unsigned char chr) noexcept
 {
-	return chr == '\t' || chr == ' ' || chr == 0x21
+	return isHTAB(chr) || isSP(chr) || chr == 0x21
 		|| (chr >= 0x23 && chr <= 0x5B) || (chr >= 0x5D && chr <= 0x7E)
 		|| isOBSText(chr);
 }
@@ -810,7 +814,7 @@ bool HTTPRules::isOWS(std::string_view str) noexcept
 	if (str.empty()) return true;
 
 	const unsigned char chr = static_cast<unsigned char>(str.front());
-	return chr == ' ' || chr == '\t';
+	return isHTAB(chr) || isSP(chr);
 }
 
 /**
@@ -833,11 +837,69 @@ bool HTTPRules::isBWS(std::string_view str) noexcept
 
 
 /**
- * `VCHAR (any visible US-ASCII character)`
+ * ABNF: `ALPHA = %x41-5A / %x61-7A`
  */
-bool HTTPRules::isVCHAR(unsigned char chr) noexcept
+bool HTTPRules::isALPHA(unsigned char chr) noexcept
 {
-	return chr >= 0x21 && chr <= 0x7E;
+	return (chr >= 0x41 && chr <= 0x5A) || (chr >= 0x61 && chr <= 0x7A);
+}
+
+/**
+ * ABNF: `CR = %x0D`
+ */
+bool HTTPRules::isCR(unsigned char chr) noexcept
+{
+	return chr == 0x0D;
+}
+
+/**
+ * ABNF: `CRLF = CR LF`
+ */
+bool HTTPRules::isCRLF(std::string_view str) noexcept
+{
+	return str == "\r\n";
+}
+
+/**
+ * ABNF: `DIGIT = %x30-39`
+ */
+bool HTTPRules::isDIGIT(unsigned char chr) noexcept
+{
+	return chr >= 0x30 && chr <= 0x39;
+}
+
+/**
+ * ABNF: `DQUOTE = %x22`
+ */
+bool HTTPRules::isDQUOTE(unsigned char chr) noexcept
+{
+	return chr == 0x22;
+}
+
+/**
+ * According to RFC 5234 only uppercase is allowed, however RFC 9110 and RFC 9112 allow case-insensitivity.
+ *
+ * ABNF: `HEXDIG = DIGIT / "A" / "B" / "C" / "D" / "E" / "F"`
+ */
+bool HTTPRules::isHEXDIG(unsigned char chr) noexcept
+{
+	return isDIGIT(chr) || (chr >= 'A' && chr <= 'F') || (chr >= 'a' && chr <= 'f');
+}
+
+/**
+ * ABNF: `HTAB = %x09`
+ */
+bool HTTPRules::isHTAB(unsigned char chr) noexcept
+{
+	return chr == 0x09;
+}
+
+/**
+ * ABNF: `LF = %x0A`
+ */
+bool HTTPRules::isLF(unsigned char chr) noexcept
+{
+	return chr == 0x0A;
 }
 
 #pragma GCC diagnostic push
@@ -854,27 +916,27 @@ bool HTTPRules::isOCTET(unsigned char chr) noexcept
 #pragma GCC diagnostic pop
 
 /**
- * `ALPHA (letters)`
+ * ABNF: `SP = %x20`
  */
-bool HTTPRules::isALPHA(unsigned char chr) noexcept
+bool HTTPRules::isSP(unsigned char chr) noexcept
 {
-	return (chr >= 'A' && chr <= 'Z') || (chr >= 'a' && chr <= 'z');
+	return chr == 0x20;
 }
 
 /**
- * `DIGIT (decimal 0-9)`
+ * `VCHAR (any visible US-ASCII character)`
  */
-bool HTTPRules::isDIGIT(unsigned char chr) noexcept
+bool HTTPRules::isVCHAR(unsigned char chr) noexcept
 {
-	return chr >= '0' && chr <= '9';
+	return chr >= 0x21 && chr <= 0x7E;
 }
 
 /**
- * `HEXDIG (hexadecimal 0-9/A-F/a-f)`
+ * ABNF: `WSP = SP / HTAB`
  */
-bool HTTPRules::isHEXDIG(unsigned char chr) noexcept
+bool HTTPRules::isWSP(unsigned char chr) noexcept
 {
-	return isDIGIT(chr) || (chr >= 'A' && chr <= 'F') || (chr >= 'a' && chr <= 'f');
+	return isSP(chr) || isHTAB(chr);
 }
 
 
@@ -931,7 +993,7 @@ std::size_t HTTPRules::skipBWS(std::string_view str, std::size_t idx) noexcept
 	while (idx < str.length())
 	{
 		const unsigned char chr = static_cast<unsigned char>(str[idx]);
-		if (chr != ' ' && chr != '\t') break;
+		if (!(isSP(chr) || isHTAB(chr))) break;
 		idx += 1;
 	}
 	return idx;
