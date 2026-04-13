@@ -18,14 +18,14 @@ class Server
 
 		std::vector<Location> 		locationVec_ {}; // default: empty
 		std::vector<std::string> 	methods_ {"GET"};
-		int							listen_ {8080};
+		bool						autoindex_ {false}; // on/off, off by default
+		long long					client_max_body_size_ {1000};
+		std::map<int, std::string>	error_pages_; // default: empty
 		std::string 				hostname_ {"localhost"};
+		std::string					index_ {"index.html"};
+		int							listen_ {8080};
 		std::string					root_ {"/"};
 		std::string					upload_path_ {"/upload"};
-		std::string					index_ {"index.html"};
-		long long					client_max_body_size_ {1000};
-		bool						autoindex_ {false}; // on/off, off by default
-		std::map<int, std::string>	error_pages_; // default: empty
 
 	public:
 		// TODO: has to be public if we're using it in config; if not, move back to private
@@ -45,12 +45,12 @@ class Server
 		};
 
 		// parsing round 1	
-		int			parseServer(std::ifstream &configFile, std::string &remainder);
-		int			parseLine(std::string serverLine);
-		int			handleRemains(std::string remainder);
-		int			parseSingleStringDirective(std::string str,
-			                                   EServerDirectives directive, std::string &dirContent);
-		int 		parseListenPort(std::string str, int &objListen);
+		int		parseServer(std::ifstream &configFile, std::string &remainder);
+		int		parseLine(std::string serverLine);
+		int		handleRemains(std::string remainder);
+		int		parseSingleStringDirective(std::string str, EServerDirectives directive,
+										   std::string &dirContent);
+		int 	parseListenPort(std::string str, int &objListen);
 		
 		// parsing round 2
 		int fillOutLocations(void);
@@ -60,14 +60,14 @@ class Server
 
 		// getters
 		std::vector<std::string>	getMethods() const;
-		std::string					getRoot() const;
-		std::string					getHostname() const;
-		std::string					getUploadPath() const;
-		int					     	getListen() const;
-		std::string			     	getIndex() const;
-		long long					getClientMaxBodySize() const;
 		bool						getAutoindex() const;
+		long long					getClientMaxBodySize() const;
 		std::map<int, std::string>	getErrorPages() const;
+		std::string					getHostname() const;
+		std::string			     	getIndex() const;
+		int					     	getListen() const;
+		std::string					getRoot() const;
+		std::string					getUploadPath() const;
 
 };
 

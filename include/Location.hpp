@@ -13,13 +13,13 @@ class Location
 	private:
 		std::string 				name_; // url leading to this location
 		std::vector<std::string> 	methods_;
+		bool						autoindex_;
+		long long					client_max_body_size_;
+		std::map<int, std::string>	error_pages_;
+		std::string					index_;
+		std::pair<int, std::string>	return_;
 		std::string					root_;
 		std::string					upload_path_;
-		std::string					index_;
-		long long					client_max_body_size_;
-		bool						autoindex_;
-		std::pair<int, std::string>	return_;
-		std::map<int, std::string>	error_pages_;
 
 		/** Directives allowed in location context.
 		 * Differs from server by disallowing hostname and listen,
