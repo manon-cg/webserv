@@ -66,7 +66,7 @@ namespace ft
 		std::size_t idx = 0;
 		std::size_t count = 0;
 
-		while (idx = haystack.find(needle, idx) != std::string_view::npos)
+		while ((idx = haystack.find(needle, idx)) != std::string_view::npos)
 		{
 			count += 1;
 			idx += needle.length();

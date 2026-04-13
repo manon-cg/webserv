@@ -180,10 +180,11 @@ class HTTPRules
 		static bool isGenDelims(unsigned char chr) noexcept;
 		static bool isSubDelims(unsigned char chr) noexcept;
 
+		static std::string_view trimWS(std::string_view strv) noexcept;
+
 	private:
 
 		static bool isPcharChar(unsigned char chr) noexcept;
-		static std::string_view trimWS(std::string_view strv) noexcept;
 		static std::size_t skipBWS(std::string_view strv, std::size_t idx) noexcept;
 		static std::optional<std::size_t> hexToDec(std::string_view strv) noexcept;
 };

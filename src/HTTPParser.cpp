@@ -131,16 +131,50 @@ std::expected<void, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 		const std::size_t field_name_len = colon_pos - field_name_start;
 		const std::string_view field_name = field_line_.substr(field_name_start, field_name_len);
 
-		idx += field_name_len + 1;
+		idx = colon_pos + 1;
 
 		const std::size_t crlf_pos = field_line_.find("\r\n", idx);
 		const std::size_t field_value_start = idx;
 		const std::size_t field_value_len = crlf_pos - field_value_start;
 		const std::string_view field_value = field_line_.substr(field_value_start, field_value_len);
 
+		std::size_t start = 0;
+		std::size_t i = 0;
+		while (i < field_value_len)
+		{
+			if (isDQUOTE(static_cast<unsigned char>(field_value[i])))
+			{
+				do
+				{
+					if (static_cast<unsigned char>(field_value[i]) == '\\')
+					{
+						i += 1;
+					}
+					i += 1;
+				} while (i < field_value_len && !isDQUOTE(static_cast<unsigned char>(field_value[i])));
 
+				const std::string_view element_raw = field_value.substr(start, i - start);
+				const std::string_view element_trimmed = trimWS(element_raw);
+				field_line_map_[field_name].push_back(element_trimmed);
+				start = i + 1;
+			}
+			else if (static_cast<unsigned char>(field_value[i]) == ',')
+			{
+				const std::string_view element_raw = field_value.substr(start, i - start);
+				const std::string_view element_trimmed = trimWS(element_raw);
+				field_line_map_[field_name].push_back(element_trimmed);
+				start = i + 1;
+			}
+			i += 1;
+		}
+		if (start < field_value_len)
+		{
+			const std::string_view element_raw = field_value.substr(start, i - start);
+			const std::string_view element_trimmed = trimWS(element_raw);
+			field_line_map_[field_name].push_back(element_trimmed);
+		}
 
-		idx += field_value_len + CRLF_LEN;
+		idx = crlf_pos + CRLF_LEN;
 	}
 
 	return {};
