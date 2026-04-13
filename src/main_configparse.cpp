@@ -53,7 +53,8 @@ int main(int argc, char *argv[])
 		config.printConfig();
 	}
 
-
+	// TEMPORARY, while I figure it out
+	placeholder_start_server();
 	configFile.close();
 	return 0;
 }
