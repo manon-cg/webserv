@@ -25,7 +25,7 @@ int parseAutoIndex(std::string str, bool &objAutoIndex)
 }
 
 /** Parses the client_max_body_size and returns it as a long long. Returns an
- * error if the input contains non-digits or is negative.
+ * error if the input contains non-digits other than the allowed units, or is negative.
  */
 int parseMaxSize(std::string str, long long &objMaxSize)
 {
@@ -43,9 +43,9 @@ int parseMaxSize(std::string str, long long &objMaxSize)
 			maxSize = maxSize * pow(10, 6);
 		else if (!unit.compare("kB"))
 			maxSize = maxSize * pow(10, 3);
-		else if (!unit.compare("MiB"))
+		else if (!unit.compare("MiB") || !unit.compare("M"))
 			maxSize = maxSize * pow(2, 20);
-		else if (!unit.compare("KiB"))
+		else if (!unit.compare("KiB") || !unit.compare("K"))
 			maxSize = maxSize * pow(2, 10);
 		else
 		{
