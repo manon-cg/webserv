@@ -4,6 +4,7 @@
 #include <iostream> // for testing
 #include <sstream> // for stringstream
 #include <map>
+#include <cmath> // for pow()
 
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
  * return true, if it's 'off' return false, and anything else returns an error.
@@ -33,12 +34,28 @@ int parseMaxSize(std::string str, long long &objMaxSize)
 
 	if (*endPtr != 0)
 	{
-		std::cerr << "Config file error: '" << str
-		          << "' is not an acceptable argument for client_max_body_size.\n";
-		return (int)EReturnValues::FAILURE_NONFATAL;	
+		// std::cout << "endptr: '" << endPtr << "'\n";
+		// std::cout << "maxsize: '" << maxSize << "'\n";
+		std::string unit = endPtr;
+		trimSpace(unit);
+		// check if it's valid
+		if (!unit.compare("MB"))
+			maxSize = maxSize * pow(10, 6);
+		else if (!unit.compare("kB"))
+			maxSize = maxSize * pow(10, 3);
+		else if (!unit.compare("MiB"))
+			maxSize = maxSize * pow(2, 20);
+		else if (!unit.compare("KiB"))
+			maxSize = maxSize * pow(2, 10);
+		else
+		{
+			std::cerr << "Config file error: '" << str
+					<< "' is not an acceptable argument for client_max_body_size.\n";
+			return (int)EReturnValues::FAILURE_NONFATAL;
+		}
 	}
 
-	// TODO: add a max max size if we want
+	// TODO: add a max max_size if we want
 	if (maxSize < 0)
 	{
 		std::cerr << "Config file error: client_max_body_size needs to be "
