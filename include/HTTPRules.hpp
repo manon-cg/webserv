@@ -5,9 +5,6 @@
 # include <expected>
 # include <optional>
 
-constexpr std::size_t CRLF_LEN = 2;
-constexpr std::size_t HEADER_BODY_SEP_LEN = 4;
-
 enum class EMethod
 {
 	GET,
@@ -100,71 +97,73 @@ enum class EHTTPStatusCode
 class HTTPRules
 {
 	protected:
+		static constexpr std::size_t CRLF_LEN = 2;
+
 		// HTTP Message (RFC 9112)
-		static bool isHTTPMessage(std::string_view str) noexcept;
-		static bool isStartLine(std::string_view str) noexcept;
-		static bool isMessageBody(std::string_view str) noexcept;
+		static bool isHTTPMessage(std::string_view strv) noexcept;
+		static bool isStartLine(std::string_view strv) noexcept;
+		static bool isMessageBody(std::string_view strv) noexcept;
 
 		// Request Line (RFC 9112)
-		static bool isRequestLine(std::string_view str) noexcept;
-		static bool isMethod(std::string_view str) noexcept;
-		static bool isRequestTarget(std::string_view str) noexcept;
-		static bool isOriginForm(std::string_view str) noexcept;
-		static bool isAbsolutePath(std::string_view str) noexcept;
+		static bool isRequestLine(std::string_view strv) noexcept;
+		static bool isMethod(std::string_view strv) noexcept;
+		static bool isRequestTarget(std::string_view strv) noexcept;
+		static bool isOriginForm(std::string_view strv) noexcept;
+		static bool isAbsolutePath(std::string_view strv) noexcept;
 
 		// Status Line (RFC 9112)
-		static bool isStatusLine(std::string_view str) noexcept;
-		static bool isStatusCode(std::string_view str) noexcept;
-		static bool isReasonPhrase(std::string_view str) noexcept;
+		static bool isStatusLine(std::string_view strv) noexcept;
+		static bool isStatusCode(std::string_view strv) noexcept;
+		static bool isReasonPhrase(std::string_view strv) noexcept;
 
 		// HTTP Version (RFC 9112)
-		static bool isHTTPVersion(std::string_view str) noexcept;
-		static bool isHTTPName(std::string_view str) noexcept;
+		static bool isHTTPVersion(std::string_view strv) noexcept;
+		static bool isHTTPName(std::string_view strv) noexcept;
 
 		// Header Fields (RFC 9112)
-		static bool isFieldLine(std::string_view str) noexcept;
-		static bool isFieldName(std::string_view str) noexcept;
-		static bool isFieldValue(std::string_view str) noexcept;
-		static bool isFieldContent(std::string_view str) noexcept;
+		static bool isFieldLine(std::string_view strv) noexcept;
+		static bool isFieldName(std::string_view strv) noexcept;
+		static bool isFieldValue(std::string_view strv) noexcept;
+		static bool isFieldContent(std::string_view strv) noexcept;
 		static bool isFieldVChar(unsigned char chr) noexcept;
 		static bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
 
 		// URI Components (RFC 3986)
-		static bool isQuery(std::string_view str) noexcept;
-		static bool isFragment(std::string_view str) noexcept;
-		static bool isSegment(std::string_view str) noexcept;
-		static bool isPchar(std::string_view str) noexcept;
-		static bool isPctEncoded(std::string_view str) noexcept;
+		static bool isQuery(std::string_view strv) noexcept;
+		static bool isFragment(std::string_view strv) noexcept;
+		static bool isSegment(std::string_view strv) noexcept;
+		static bool isPchar(std::string_view strv) noexcept;
+		static bool isPctEncoded(std::string_view strv) noexcept;
 
 		// Chunked Transfer Encoding (RFC 9112)
-		static bool isChunkedBody(std::string_view str) noexcept;
-		static bool isChunk(std::string_view str) noexcept;
-		static bool isChunkSize(std::string_view str) noexcept;
-		static bool isChunkData(std::string_view str) noexcept;
-		static bool isLastChunk(std::string_view str) noexcept;
-		static bool isChunkExt(std::string_view str) noexcept; // Ext - Extension
-		static bool isChunkExtName(std::string_view str) noexcept;
-		static bool isChunkExtVal(std::string_view str) noexcept;
-		static bool isTrailerSection(std::string_view str) noexcept;
+		static bool isChunkedBody(std::string_view strv) noexcept;
+		static bool isChunk(std::string_view strv) noexcept;
+		static bool isChunkSize(std::string_view strv) noexcept;
+		static bool isChunkData(std::string_view strv) noexcept;
+		static bool isLastChunk(std::string_view strv) noexcept;
+		static bool isChunkExt(std::string_view strv) noexcept; // Ext - Extension
+		static bool isChunkExtName(std::string_view strv) noexcept;
+		static bool isChunkExtVal(std::string_view strv) noexcept;
+		static bool isTrailerSection(std::string_view strv) noexcept;
 
 		// Quoted Strings (RFC 9110)
-		static bool isQuotedString(std::string_view str) noexcept;
-		static bool isQuotedPair(std::string_view str) noexcept;
+		static bool isQuotedString(std::string_view strv) noexcept;
+		static bool isQuotedPair(std::string_view strv) noexcept;
 		static bool isQDText(unsigned char chr) noexcept; // QD - Quoted
 
 		// Tokens (RFC 9110)
-		static bool isToken(std::string_view str) noexcept;
+		static bool isToken(std::string_view strv) noexcept;
 		static bool isTChar(unsigned char chr) noexcept;
 
 		// Whitespace (RFC 9110)
-		static bool isOWS(std::string_view str) noexcept; // OWS - Optional White Space
-		static bool isRWS(std::string_view str) noexcept; // RWS - Required White Space
-		static bool isBWS(std::string_view str) noexcept; // BWS - Bad White Space
+		static bool isOWS(std::string_view strv) noexcept; // OWS - Optional White Space
+		static bool isRWS(std::string_view strv) noexcept; // RWS - Required White Space
+		static bool isBWS(std::string_view strv) noexcept; // BWS - Bad White Space
 
 		// Core Rules (RFC 5234)
 		static bool isALPHA(unsigned char chr) noexcept;
 		static bool isCR(unsigned char chr) noexcept;
-		static bool isCRLF(std::string_view str) noexcept;
+		static bool isCRLF(std::string_view strv) noexcept;
 		static bool isDIGIT(unsigned char chr) noexcept;
 		static bool isDQUOTE(unsigned char chr) noexcept;
 		static bool isHEXDIG(unsigned char chr) noexcept;
@@ -182,10 +181,11 @@ class HTTPRules
 		static bool isSubDelims(unsigned char chr) noexcept;
 
 	private:
+
 		static bool isPcharChar(unsigned char chr) noexcept;
-		static std::string_view trimWS(std::string_view str) noexcept;
-		static std::size_t skipBWS(std::string_view str, std::size_t idx) noexcept;
-		static std::optional<std::size_t> hexToDec(std::string_view str) noexcept;
+		static std::string_view trimWS(std::string_view strv) noexcept;
+		static std::size_t skipBWS(std::string_view strv, std::size_t idx) noexcept;
+		static std::optional<std::size_t> hexToDec(std::string_view strv) noexcept;
 };
 
 #endif /* HTTPRULES_HPP */

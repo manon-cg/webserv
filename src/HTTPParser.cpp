@@ -1,6 +1,7 @@
 #include "HTTPParser.hpp"
-#include <array>
 #include "ft.hpp"
+#include <algorithm>
+#include <array>
 
 HTTPParser::HTTPParser(std::string_view request) : request_(request)
 {
@@ -17,12 +18,14 @@ std::expected<void, EHTTPStatusCode> HTTPParser::parseHTTPRequest() noexcept
 		std::unexpected(request_line_ret.error());
 	}
 
+	parseFieldLine();
+
 	return {};
 }
 
 std::expected<void, EHTTPStatusCode> HTTPParser::parseRequestLine() noexcept
 {
-	std::size_t request_line_len = request_.find("\r\n");
+	const std::size_t request_line_len = request_.find("\r\n");
 	request_line_ = std::string_view(request_.data(), request_line_len);
 
 	auto request_result = extractMethod();
@@ -104,7 +107,43 @@ std::expected<void, EHTTPStatusCode> HTTPParser::extractHTTPVersion() noexcept
 		}
 	}
 
-	return std::unexpected(EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED);;
+	return std::unexpected(EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED);
+}
+
+std::expected<void, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
+{
+	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
+	const std::size_t field_line_start = request_line_.length() + CRLF_LEN;
+	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
+	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
+	std::cout << field_line_;
+
+	const std::size_t crlf_count = ft::countOccurrences(field_line_, "\r\n");
+	field_line_map_.reserve(crlf_count);
+
+	std::size_t idx = 0;
+	const std::size_t len = field_line_.length();
+
+	while (idx < len)
+	{
+		const std::size_t colon_pos = field_line_.find(':', idx);
+		const std::size_t field_name_start = idx;
+		const std::size_t field_name_len = colon_pos - field_name_start;
+		const std::string_view field_name = field_line_.substr(field_name_start, field_name_len);
+
+		idx += field_name_len + 1;
+
+		const std::size_t crlf_pos = field_line_.find("\r\n", idx);
+		const std::size_t field_value_start = idx;
+		const std::size_t field_value_len = crlf_pos - field_value_start;
+		const std::string_view field_value = field_line_.substr(field_value_start, field_value_len);
+
+
+
+		idx += field_value_len + CRLF_LEN;
+	}
+
+	return {};
 }
 
 std::string_view HTTPParser::getRequestLine() const
@@ -125,4 +164,26 @@ std::string_view HTTPParser::getRequestTarget() const
 std::string_view HTTPParser::getHTTPVersion() const
 {
 	return http_version_;
+}
+
+std::size_t HTTPParser::CaseInsensitiveHash::operator()(std::string_view str) const
+{
+	std::size_t hash = 0;
+	for (const char chr : str)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		hash ^= std::hash<unsigned char>{}(ft::tolower(uchr)) + GOLDEN_RATIO + (hash << 6) + (hash >> 2);
+	}
+	return hash;
+}
+
+bool HTTPParser::CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
+{
+	return std::ranges::equal(lhs, rhs,
+		[](const char a, const char b)
+		{
+			const unsigned char ua = static_cast<unsigned char>(a);
+			const unsigned char ub = static_cast<unsigned char>(b);
+			return ft::tolower(ua) == ft::tolower(ub);
+		});
 }

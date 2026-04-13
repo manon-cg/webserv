@@ -20,6 +20,18 @@ class HTTPParser : public HTTPRules
 		std::string_view getHTTPVersion() const;
 
 	private:
+		struct CaseInsensitiveHash
+		{
+			std::size_t operator()(std::string_view str) const;
+		};
+
+		struct CaseInsensitiveEqual
+		{
+			bool operator()(std::string_view lhs, std::string_view rhs) const;
+		};
+
+		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
+
 		std::string request_;
 		std::string response_;
 
@@ -32,10 +44,15 @@ class HTTPParser : public HTTPRules
 		std::expected<void, EHTTPStatusCode> extractRequestTarget() noexcept;
 		std::expected<void, EHTTPStatusCode> extractHTTPVersion() noexcept;
 
-		std::string_view request_headers_;
-		std::unordered_map<std::string_view, std::string_view> field_lines;
+		std::string_view field_line_;
+		std::unordered_map<std::string_view,
+							std::vector<std::string_view>,
+							HTTPParser::CaseInsensitiveHash,
+							HTTPParser::CaseInsensitiveEqual> field_line_map_;
+		std::expected<void, EHTTPStatusCode> parseFieldLine() noexcept;
 
 		std::string_view request_body_;
+
 };
 
 #endif /* HTTPParser_HPP */
