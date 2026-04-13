@@ -4,97 +4,73 @@
 #include <iostream> // for testing
 #include <sstream> // for stringstream
 #include <map>
-
-/** Directives allowed in location {}. Differs from server by disallowing 
- * hostname and listen, and allowing return.-> thisis the vector version for []
- */
-std::vector<std::string> directivesLocVec = {"allow_methods", "autoindex",
-	"client_max_body_size", "error_page", "index", "return", "root",
-	"upload_path"};
+#include <cmath> // for pow()
 
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
- * return true, if it's 'off' return false, and anything else throw an error.
+ * return true, if it's 'off' return false, and anything else returns an error.
  */
-bool parseAutoIndex(std::string str)
+int parseAutoIndex(std::string str, bool &objAutoIndex)
 {
 	if (!str.compare("on"))
-		return true;
+		objAutoIndex = true;
 	else if (!str.compare("off"))
-		return false;
-
-	throw invalidDirContent("Config file error: " + str + \
-" is not an acceptable argument for autoindex.\n");
+		objAutoIndex = false;
+	else
+	{
+		std::cerr << "Config file error: '" << str
+		          << "' is not an acceptable argument for autoindex.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parses the client_max_body_size and returns it as a long long. Returns an
- * error if the input contains non-digits or is negative.
+ * error if the input contains non-digits other than the allowed units, or is negative.
  */
-long long parseMaxSize(std::string str)
+int parseMaxSize(std::string str, long long &objMaxSize)
 {
 	char *endPtr;
 	long long maxSize = std::strtoll(str.c_str(), &endPtr, 10);
 
 	if (*endPtr != 0)
 	{
-		throw invalidDirContent("Config file error: " + str + \
-" is not an acceptable argument for client_max_body_size.\n");
+		// std::cout << "endptr: '" << endPtr << "'\n";
+		// std::cout << "maxsize: '" << maxSize << "'\n";
+		std::string unit = endPtr;
+		trimSpace(unit);
+		// check if it's valid
+		if (!unit.compare("MB"))
+			maxSize = maxSize * pow(10, 6);
+		else if (!unit.compare("kB"))
+			maxSize = maxSize * pow(10, 3);
+		else if (!unit.compare("MiB") || !unit.compare("M"))
+			maxSize = maxSize * pow(2, 20);
+		else if (!unit.compare("KiB") || !unit.compare("K"))
+			maxSize = maxSize * pow(2, 10);
+		else
+		{
+			std::cerr << "Config file error: '" << str
+					<< "' is not an acceptable argument for client_max_body_size.\n";
+			return (int)EReturnValues::FAILURE_NONFATAL;
+		}
 	}
-	// std::cout << "max size found: " << maxSize;
 
-	if (maxSize < 0) // add a max as well?
+	// TODO: add a max max_size if we want
+	if (maxSize < 0)
 	{
-		throw invalidDirContent\
-("Config file error: client_max_body_size needs to be a positive number below xyz.\n");
+		std::cerr << "Config file error: client_max_body_size needs to be "
+		          << "a positive number below [xyz].\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	return maxSize;	
-}
-
-/** Parses the listen port and returns it as a long long. Returns an
- * error if the input contains non-digits or is negative.
- */
-long long parseListenPort(std::string str)
-{
-	char *endPtr;
-	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
-
-	if (*endPtr != 0)
-	{
-		throw invalidDirContent("Config file error: " + str + \
-" is not an acceptable argument for listen.\n");
-	}
-
-	if (listenPort < 0) // add a max as well?
-	{
-		throw invalidDirContent\
-("Config file error: listen needs to be a positive number below xyz.\n");
-	}
-	return listenPort;	
-}
-
-
-/** Parse the content string attached to the hostname directive. If the hostname
- * contains spaces, an error is thrown saying only one arg is allowed.
- * The relevant directives are: hostname, index, root, upload_path.
- */
-std::string parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
-{
-	// std::cout << "examining str: '" << str << "'.\n";
-	// if (str.find("\t\n\r ") != std::string::npos)
-	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
-	{
-		std::string errMsg = "Config file error: only one argument allowed for ";
-		errMsg += directivesLocVec[(int)directive];
-		errMsg += ".";
-		throw invalidDirContent(errMsg);
-	}
-	return str;
+	objMaxSize = maxSize;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse the content string attached to the allow_methods directive. Adds each
  * valid method string to a vector, and returns that vector. If an invalid
- * method is included, the function throws an error.
+ * method is included, the function returns an error.
  */
-std::vector<std::string> parseAllowMethods(std::string str)
+int parseAllowMethods(std::string str, std::vector<std::string> &objMethods)
 {
 	std::vector<std::string> methods;
 
@@ -113,54 +89,23 @@ std::vector<std::string> parseAllowMethods(std::string str)
 			methods.push_back(currentMethod);
 		else
 		{
-			throw invalidDirContent(currentMethod + " is not an allowed method.");
+			std::cerr << currentMethod << " is not an allowed method.";
+			return (int)EReturnValues::FAILURE_NONFATAL;		
 		}
 	}
-	return methods;
-}
-
-/** Parse the return by storing the status code and new URL in a pair. */
-std::pair<int, std::string> parseReturn(std::string str)
-{
-	std::pair<int, std::string> returnInfo;
-
-	// std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
-
-	std::istringstream	strStream(str);
-	std::string			code;
-	std::string			rest;
-
-	strStream >> code;
-	getline(strStream, rest);
-
-	char *endPtr;
-	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
-
-	trimSpace(rest);
-	if (*endPtr != 0 || codeInt < 0)
-	{
-		throw invalidDirContent("Config file error: " + code + \
-" is not an acceptable status code for return.\n");
-	}
-	if (rest.find_first_of(" \n\t\r\v\f") != std::string::npos)
-	{
-		throw invalidDirContent\
-("Config file error: return should contain two arguments: status code and URL.");
-	}
-
-	returnInfo.first = codeInt;
-	returnInfo.second = rest;
-	return returnInfo;
+	objMethods = methods;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse error pages. Should be in a format of one or multiple error codes
  * (int), followed by a single string with the page location. Will be stored
  * with each error code as a key in the map and the location as the value.
+ * If people try to include non-ints, anything after that won't be added. If they
+ * try to include out of range ints, we will keep looking for valid ints after
+ * that.
  */
-void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
+int	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 {
-	// find the final word, store this as page. the rest of the string is stored
-	// as codes.
 	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
 	// std::cout << "string: '" << str << "'\nfinal index: " << finalIndex << "\n";
 	std::string page = str.substr(finalIndex);
@@ -170,15 +115,24 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	// std::cout << "codes: '" << codes << "'\n";
 	std::istringstream codeStream(codes);
 	int codeInt;
-	/* TODO: check if invalid ints mess up */
 	while (codeStream >> codeInt)
 	{
+		// std::cout << "int: " << codeInt << "\n";
 		if (codeInt >= 100 && codeInt < 600)
 			currentMap.emplace(codeInt, page);
 		else
 		{
-			/* TODO: decide to throw an error or just print a message and skip to the next*/
-			std::cerr << "Not a valid int!\n";
+			std::cerr << "Config file error: "
+			          << "Make sure to only include valid ints in the 100, 200, 300,"
+				      << " 400 and 500 ranges for the error pages.\n";
 		}
 	}
+	if (!codeInt)
+	{
+		std::cerr << "Config file error: "
+		          << "Make sure to only include valid ints in the 100, 200, 300,"
+				  << " 400 and 500 ranges for the error pages.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	return (int)EReturnValues::SUCCESS;		
 }

@@ -3,6 +3,7 @@
 #include "Config.hpp"
 #include "colors.hpp"
 
+
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
  */
@@ -37,13 +38,8 @@ int main(int argc, char *argv[])
 	if (config.debugMode_)
 		config.printConfig();
 
-	// TODO: round of config parsing looking at validity of server content (eg are the 
-	// listen ports all different, would they work, etc)
 	if (config.validateListenPorts() == 2) // or a larger function that this is one part of.
 		return 1;
-
-	// TODO: round of config parsing where the locations are all filled out
-	// with info from their upstream server if info was not provided
 	if (config.fillOutLocations() == 2)  // change to enum class
 		return 1;
 	
@@ -52,8 +48,21 @@ int main(int argc, char *argv[])
 		std::cout << "\n" GREEN "AFTER ROUND 2 OF PARSING:" RESET;
 		config.printConfig();
 	}
-
-
 	configFile.close();
+
+	// // testing the config getter
+	// std::cout << "Autoindex for server at index 2 is: "
+	// 	      << config.getServerBool(2, Server::EServerDirectives::AUTOINDEX).value()
+	// 		  << "\n";
+
+	// std::cout << "Listen for server at index 1 is: "
+	//           << config.getServerInt(1, Server::EServerDirectives::LISTEN).value()
+	// 		  << "\n";
+
+	// std::cout << "Hostname for server at index 0 is: "
+	//           << config.getServerStr(0, Server::EServerDirectives::HOSTNAME).value()
+	// 		  << "\n";
+
+
 	return 0;
 }
