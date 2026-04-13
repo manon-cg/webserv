@@ -38,60 +38,61 @@ int	Location::parseLine(std::string locationLine)
 	trimSpace(directiveContent);
 
 	// parse the specific line found and store it in the directive variable.
-	try
+	switch ((ELocationDirectives)dirIndex) // this seems to work!
 	{
-		switch ((ELocationDirectives)dirIndex) // this seems to work!
-		{
-			case ELocationDirectives::ALLOW_METHODS:
-				// std::cout << "allow_methods handling here!\n";
-				methods_ = parseAllowMethods(directiveContent);
-				isDirDefined_[ELocationDirectives::ALLOW_METHODS] = true;
-				break ;
-			case ELocationDirectives::AUTOINDEX:
-				// std::cout << "autoindex found !\n";
-				autoindex_ = parseAutoIndex(directiveContent);
-				isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
-				break ;
-			case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
-				// std::cout << "maxbody found !\n";
-				client_max_body_size_ = parseMaxSize(directiveContent);
-				isDirDefined_[ELocationDirectives::CLIENT_MAX_BODY_SIZE] = true;
-				break ;
-			case ELocationDirectives::ERROR_PAGE:
-				// std::cout << "error_page handling here!\n";
-				parseErrorPages(directiveContent, error_pages_);
-				isDirDefined_[ELocationDirectives::ERROR_PAGE] = true;
-				break ;
-			case ELocationDirectives::INDEX:
-				// std::cout << "index found !\n";
-				index_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::INDEX);
-				isDirDefined_[ELocationDirectives::INDEX] = true;
-				break ;
-			case ELocationDirectives::RETURN:
-				// std::cout << "return found !\n";
-				return_ = parseReturn(directiveContent);
-				isDirDefined_[ELocationDirectives::RETURN] = true;
-				break ;
-			case ELocationDirectives::ROOT:
-				// std::cout << "root found !\n";
-				root_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::ROOT);
-				isDirDefined_[ELocationDirectives::ROOT] = true;
-				break ;
-			case ELocationDirectives::UPLOAD_PATH:
-				// std::cout << "upload found !\n";
-				upload_path_ = parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::UPLOAD_PATH);
-				isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
-				break ;
-			default:
-				std::cout << "Config file error: no known directive '"
-				          << directiveName << "' in location context.\n";
-				return (int)EReturnValues::FAILURE_FATAL;
-		}
-	}
-	catch (invalidDirContent& e) // or catch general exceptions just in case?
-	{
-		std::cerr << e.what() << '\n';
-		return (int)EReturnValues::FAILURE_NONFATAL;
+		case ELocationDirectives::ALLOW_METHODS:
+			// std::cout << "allow_methods handling here!\n";
+			if (parseAllowMethods(directiveContent, methods_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::ALLOW_METHODS] = true;
+			break ;
+		case ELocationDirectives::AUTOINDEX:
+			// std::cout << "autoindex found !\n";
+			if (parseAutoIndex(directiveContent, autoindex_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
+			break ;
+		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
+			// std::cout << "maxbody found !\n";
+			if (parseMaxSize(directiveContent, client_max_body_size_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::CLIENT_MAX_BODY_SIZE] = true;
+			break ;
+		case ELocationDirectives::ERROR_PAGE:
+			// std::cout << "error_page handling here!\n";
+			parseErrorPages(directiveContent, error_pages_);
+			// currently not doing anything with the returns from this since parsing is VERY lenient here
+			// TODO: decide if we want to keep it that way
+			isDirDefined_[ELocationDirectives::ERROR_PAGE] = true;
+			break ;
+		case ELocationDirectives::INDEX:
+			// std::cout << "index found !\n";
+			if (parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::INDEX, index_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::INDEX] = true;
+			break ;
+		case ELocationDirectives::RETURN:
+			// std::cout << "return found !\n";
+			if (parseReturn(directiveContent, return_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::RETURN] = true;
+			break ;
+		case ELocationDirectives::ROOT:
+			// std::cout << "root found !\n";
+			if (parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::ROOT, root_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::ROOT] = true;
+			break ;
+		case ELocationDirectives::UPLOAD_PATH:
+			// std::cout << "upload found !\n";
+			if (parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::UPLOAD_PATH, upload_path_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
+			break ;
+		default:
+			std::cout << "Config file error: no known directive '"
+						<< directiveName << "' in location context.\n";
+			return (int)EReturnValues::FAILURE_FATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
 }
@@ -137,28 +138,28 @@ int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
 }
 
 /** Parse the content string attached to the hostname directive. If the hostname
- * contains spaces, an error is thrown saying only one arg is allowed.
+ * contains spaces, an error is returned saying only one arg is allowed.
  * The relevant directives are: hostname, index, root, upload_path.
  */
-std::string Location::parseSingleStringDirectiveLocation(std::string str, ELocationDirectives directive)
+int Location::parseSingleStringDirectiveLocation(std::string str,
+	                  ELocationDirectives directive, std::string &dirContent)
 {
 	// std::cout << "examining str: '" << str << "'.\n";
 	// if (str.find("\t\n\r ") != std::string::npos)
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
-		std::string errMsg = "Config file error: only one argument allowed for ";
-		errMsg += directivesLoc[(int)directive];
-		errMsg += ".";
-		throw invalidDirContent(errMsg);
+		std::cerr << "Config file error: only one argument allowed for "
+		          << directivesLoc[(int)directive]
+				  << ".\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	return str;
+	dirContent = str;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse the return by storing the status code and new URL in a pair. */
-std::pair<int, std::string> Location::parseReturn(std::string str)
+int Location::parseReturn(std::string str, std::pair<int, std::string> &objReturn)
 {
-	std::pair<int, std::string> returnInfo;
-
 	// std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
 
 	std::istringstream	strStream(str);
@@ -174,18 +175,20 @@ std::pair<int, std::string> Location::parseReturn(std::string str)
 	trimSpace(rest);
 	if (*endPtr != 0 || codeInt < 0)
 	{
-		throw invalidDirContent("Config file error: " + code + \
-" is not an acceptable status code for return.\n");
+		std::cerr << "Config file error: " << code
+		          << " is not an acceptable status code for return.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	if (rest.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
-		throw invalidDirContent\
-("Config file error: return should contain two arguments: status code and URL.");
+		std::cerr << "Config file error: return should contain two arguments: "
+		          << "status code and URL.";
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 
-	returnInfo.first = codeInt;
-	returnInfo.second = rest;
-	return returnInfo;
+	objReturn.first = codeInt;
+	objReturn.second = rest;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Check which directive is missing and copy its value from the server. */

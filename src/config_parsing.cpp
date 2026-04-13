@@ -6,48 +6,54 @@
 #include <map>
 
 /** Parse the content string attached to the autoindex directive. If it's 'on', 
- * return true, if it's 'off' return false, and anything else throw an error.
+ * return true, if it's 'off' return false, and anything else returns an error.
  */
-bool parseAutoIndex(std::string str)
+int parseAutoIndex(std::string str, bool &objAutoIndex)
 {
 	if (!str.compare("on"))
-		return true;
+		objAutoIndex = true;
 	else if (!str.compare("off"))
-		return false;
-
-	throw invalidDirContent("Config file error: '" + str + \
-"' is not an acceptable argument for autoindex.\n");
+		objAutoIndex = false;
+	else
+	{
+		std::cerr << "Config file error: '" << str
+		          << "' is not an acceptable argument for autoindex.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parses the client_max_body_size and returns it as a long long. Returns an
  * error if the input contains non-digits or is negative.
  */
-long long parseMaxSize(std::string str)
+int parseMaxSize(std::string str, long long &objMaxSize)
 {
 	char *endPtr;
 	long long maxSize = std::strtoll(str.c_str(), &endPtr, 10);
 
 	if (*endPtr != 0)
 	{
-		throw invalidDirContent("Config file error: '" + str + \
-"' is not an acceptable argument for client_max_body_size.\n");
+		std::cerr << "Config file error: '" << str
+		          << "' is not an acceptable argument for client_max_body_size.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;	
 	}
-	// std::cout << "max size found: " << maxSize;
 
-	// TODO: add a max size if we want
+	// TODO: add a max max size if we want
 	if (maxSize < 0)
 	{
-		throw invalidDirContent\
-("Config file error: client_max_body_size needs to be a positive number below [xyz].\n");
+		std::cerr << "Config file error: client_max_body_size needs to be "
+		          << "a positive number below [xyz].\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	return maxSize;	
+	objMaxSize = maxSize;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse the content string attached to the allow_methods directive. Adds each
  * valid method string to a vector, and returns that vector. If an invalid
- * method is included, the function throws an error.
+ * method is included, the function returns an error.
  */
-std::vector<std::string> parseAllowMethods(std::string str)
+int parseAllowMethods(std::string str, std::vector<std::string> &objMethods)
 {
 	std::vector<std::string> methods;
 
@@ -66,10 +72,12 @@ std::vector<std::string> parseAllowMethods(std::string str)
 			methods.push_back(currentMethod);
 		else
 		{
-			throw invalidDirContent(currentMethod + " is not an allowed method.");
+			std::cerr << currentMethod << " is not an allowed method.";
+			return (int)EReturnValues::FAILURE_NONFATAL;		
 		}
 	}
-	return methods;
+	objMethods = methods;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse error pages. Should be in a format of one or multiple error codes
@@ -79,7 +87,7 @@ std::vector<std::string> parseAllowMethods(std::string str)
  * try to include out of range ints, we will keep looking for valid ints after
  * that.
  */
-void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
+int	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 {
 	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
 	// std::cout << "string: '" << str << "'\nfinal index: " << finalIndex << "\n";
@@ -92,7 +100,7 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	int codeInt;
 	while (codeStream >> codeInt)
 	{
-		std::cout << "int: " << codeInt << "\n";
+		// std::cout << "int: " << codeInt << "\n";
 		if (codeInt >= 100 && codeInt < 600)
 			currentMap.emplace(codeInt, page);
 		else
@@ -103,7 +111,11 @@ void	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 		}
 	}
 	if (!codeInt)
+	{
 		std::cerr << "Config file error: "
 		          << "Make sure to only include valid ints in the 100, 200, 300,"
 				  << " 400 and 500 ranges for the error pages.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	return (int)EReturnValues::SUCCESS;		
 }

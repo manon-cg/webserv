@@ -51,9 +51,9 @@ class Location
 		// parsing round 1
 		int			parseLocation(std::ifstream &configFile, std::string serverLine);
 		int			parseLine(std::string locationLine);
-		std::string parseSingleStringDirectiveLocation(std::string str,
-							                     ELocationDirectives directive);
-		std::pair<int, std::string> parseReturn(std::string str);
+		int 		parseSingleStringDirectiveLocation(std::string str,
+	                  ELocationDirectives directive, std::string &dirContent);
+		int 		parseReturn(std::string str, std::pair<int, std::string> &objReturn);
 
 		// parsing round 2
 		int		completeFromServer(Server server);

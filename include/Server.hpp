@@ -47,9 +47,9 @@ class Server
 		int			parseServer(std::ifstream &configFile, std::string &remainder);
 		int			parseLine(std::string serverLine);
 		int			handleRemains(std::string remainder);
-		std::string parseSingleStringDirective(std::string str,
-			                                   EServerDirectives directive);
-		long long	parseListenPort(std::string str);
+		int			parseSingleStringDirective(std::string str,
+			                                   EServerDirectives directive, std::string &dirContent);
+		int 		parseListenPort(std::string str, int &objListen);
 		
 		// parsing round 2
 		int fillOutLocations(void);
@@ -60,6 +60,7 @@ class Server
 		// getters
 		std::vector<std::string>	getMethods() const;
 		std::string					getRoot() const;
+		std::string					getHostname() const;
 		std::string					getUploadPath() const;
 		int					     	getListen() const;
 		std::string			     	getIndex() const;
