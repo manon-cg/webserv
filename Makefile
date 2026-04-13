@@ -14,7 +14,7 @@ CXXFLAGS	+= -Werror
 CXXFLAGS	+= -MMD
 CXXFLAGS	+= -MP
 CXXFLAGS	+= -g
-# CXXFLAGS	+= -std=c++23
+CXXFLAGS	+= -std=c++23
 CPPFLAGS	:= -I $(INCDIR)
 ifndef VERBOSE
 MAKEFLAGS	+= --no-print-directory

@@ -16,6 +16,19 @@ class Server
 			"client_max_body_size", "error_page", "hostname", "index", "listen", "root",
 			"upload_path"};
 
+		std::vector<Location> 		locationVec_ {}; // default: empty
+		std::vector<std::string> 	methods_ {"GET"};
+		int							listen_ {8080};
+		std::string 				hostname_ {"localhost"};
+		std::string					root_ {"/"};
+		std::string					upload_path_ {"/upload"};
+		std::string					index_ {"index.html"};
+		long long					client_max_body_size_ {1000};
+		bool						autoindex_ {false}; // on/off, off by default
+		std::map<int, std::string>	error_pages_; // default: empty
+
+	public:
+		// TODO: has to be public if we're using it in config; if not, move back to private
 		/** Server directives. Make sure these are in the same order as directivesServ! */
 		enum class EServerDirectives
 		{
@@ -31,18 +44,6 @@ class Server
 			ESERVERDIRECTIVES_SIZE
 		};
 
-		std::vector<Location> 		locationVec_ {}; // default: empty
-		std::vector<std::string> 	methods_ {"GET"};
-		int							listen_ {8080};
-		std::string 				hostname_ {"localhost"};
-		std::string					root_ {"/"};
-		std::string					upload_path_ {"/upload"};
-		std::string					index_ {"index.html"};
-		long long					client_max_body_size_ {1000};
-		bool						autoindex_ {false}; // on/off, off by default
-		std::map<int, std::string>	error_pages_; // default: empty
-
-	public:
 		// parsing round 1	
 		int			parseServer(std::ifstream &configFile, std::string &remainder);
 		int			parseLine(std::string serverLine);
