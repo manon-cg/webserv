@@ -2,6 +2,8 @@
 #include <fstream>
 #include "Config.hpp"
 #include "colors.hpp"
+#include "utils_owen.hpp"
+
 
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
@@ -37,13 +39,8 @@ int main(int argc, char *argv[])
 	if (config.debugMode_)
 		config.printConfig();
 
-	// TODO: round of config parsing looking at validity of server content (eg are the 
-	// listen ports all different, would they work, etc)
 	if (config.validateListenPorts() == 2) // or a larger function that this is one part of.
 		return 1;
-
-	// TODO: round of config parsing where the locations are all filled out
-	// with info from their upstream server if info was not provided
 	if (config.fillOutLocations() == 2)  // change to enum class
 		return 1;
 	
@@ -54,7 +51,7 @@ int main(int argc, char *argv[])
 	}
 
 	// TEMPORARY, while I figure it out
-	placeholder_start_server();
+	placeholder_start_server(config);
 	configFile.close();
 	return 0;
 }
