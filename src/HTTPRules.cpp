@@ -303,7 +303,7 @@ bool HTTPRules::isFieldLine(std::string_view strv) noexcept
 	const std::size_t field_value_start = colon_pos + 1;
 	const std::size_t field_value_len = strv.length() - field_value_start;
 	const std::string_view field_value_raw = strv.substr(field_value_start, field_value_len);
-	const std::string_view field_value_trimmed = trimWS(field_value_raw);
+	const std::string_view field_value_trimmed = trim(field_value_raw, " \t");
 	if (!isFieldValue(field_value_trimmed)) return false;
 
 	return true;
@@ -672,7 +672,7 @@ bool HTTPRules::isChunkExt(std::string_view strv) noexcept
 				}
 			}
 			const std::string_view val_ext = strv.substr(val_ext_start, val_ext_len);
-			const std::string_view val_ext_trimmed = trimWS(val_ext);
+			const std::string_view val_ext_trimmed = trim(val_ext, " \t");
 			if (!isChunkExtVal(val_ext_trimmed)) return false;
 			idx += val_ext_len;
 		}
@@ -716,6 +716,23 @@ bool HTTPRules::isTrailerSection(std::string_view strv) noexcept
 		if (!isFieldLine(field_line)) return false;
 
 		idx += field_line_len + CRLF_LEN;
+	}
+
+	return true;
+}
+
+
+bool HTTPRules::isContentLength(std::string_view strv) noexcept
+{
+	if (strv.empty()) return false;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+		{
+			return false;
+		}
 	}
 
 	return true;
@@ -988,14 +1005,14 @@ bool HTTPRules::isSubDelims(unsigned char chr) noexcept
 }
 
 
-std::string_view HTTPRules::trimWS(std::string_view strv) noexcept
+std::string_view HTTPRules::trim(std::string_view strv, std::string_view delimiters) noexcept
 {
-	const std::size_t first = strv.find_first_not_of(" \t");
+	const std::size_t first = strv.find_first_not_of(delimiters);
 	if (first == std::string_view::npos)
 	{
 		return std::string_view{};
 	}
-	const std::size_t last = strv.find_last_not_of(" \t");
+	const std::size_t last = strv.find_last_not_of(delimiters);
 	return strv.substr(first, last - first + 1);
 }
 
@@ -1020,4 +1037,30 @@ std::optional<std::size_t> HTTPRules::hexToDec(std::string_view strv) noexcept
 		return std::nullopt;
 	}
 	return dec;
+}
+
+
+constexpr std::string_view toStringView(EHTTPStatusCode code) noexcept
+{
+	switch (code)
+	{
+		case EHTTPStatusCode::OK: return "200 OK";
+		case EHTTPStatusCode::CREATED: return "201 Created";
+		case EHTTPStatusCode::BAD_REQUEST: return "400 Bad Request";
+		case EHTTPStatusCode::UNAUTHORIZED: return "401 Unauthorized";
+		case EHTTPStatusCode::FORBIDDEN: return "403 Forbidden";
+		case EHTTPStatusCode::NOT_FOUND: return "404 Not Found";
+		case EHTTPStatusCode::METHOD_NOT_ALLOWED: return "405 Method Not Allowed";
+		case EHTTPStatusCode::REQUEST_TIMEOUT: return "408 Request Timeout";
+		case EHTTPStatusCode::CONTENT_TOO_LARGE: return "413 Content Too Large";
+		case EHTTPStatusCode::URI_TOO_LONG: return "414 URI Too Long";
+		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE: return "415 Unsupported Media Type";
+		case EHTTPStatusCode::IM_A_TEAPOT: return "418 I'm A Teapot";
+		case EHTTPStatusCode::INTERNAL_SERVER_ERROR: return "500 Internal Server Error";
+		case EHTTPStatusCode::NOT_IMPLEMENTED: return "501 Not Implemented";
+		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED: return "505 HTTP Version Not Supported";
+
+		default: break;
+	}
+	return "How did we get here?";
 }

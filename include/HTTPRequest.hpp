@@ -1,5 +1,5 @@
-#ifndef HTTPParser_HPP
-# define HTTPParser_HPP
+#ifndef HTTPRequest_HPP
+# define HTTPRequest_HPP
 
 # include "HTTPRules.hpp"
 # include <expected>
@@ -7,10 +7,10 @@
 # include <vector>
 # include <unordered_map>
 
-class HTTPParser : public HTTPRules
+class HTTPRequest : public HTTPRules
 {
 	public:
-		HTTPParser(std::string_view request);
+		HTTPRequest(std::string_view request);
 
 		std::expected<void, EHTTPStatusCode> parseHTTPRequest() noexcept;
 
@@ -18,6 +18,8 @@ class HTTPParser : public HTTPRules
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
 		std::string_view getHTTPVersion() const;
+		std::string_view getFieldLine() const;
+		std::string_view getMessageBody() const;
 
 	private:
 		struct CaseInsensitiveHash
@@ -33,7 +35,6 @@ class HTTPParser : public HTTPRules
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 
 		std::string request_;
-		std::string response_;
 
 		std::string_view request_line_;
 		EMethod e_method_;
@@ -47,12 +48,18 @@ class HTTPParser : public HTTPRules
 		std::string_view field_line_;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
-							HTTPParser::CaseInsensitiveHash,
-							HTTPParser::CaseInsensitiveEqual> field_line_map_;
+							HTTPRequest::CaseInsensitiveHash,
+							HTTPRequest::CaseInsensitiveEqual> field_line_map_;
+		std::size_t content_length_ {0};
 		std::expected<void, EHTTPStatusCode> parseFieldLine() noexcept;
+		std::expected<void, EHTTPStatusCode> requiredFieldNames() noexcept;
+		std::expected<bool, EHTTPStatusCode> extractContentLength() noexcept;
 
-		std::string_view request_body_;
+		void extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept;
+		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
 
+		std::string_view message_body_;
+		std::expected<void, EHTTPStatusCode> parseMessageBody() noexcept;
 };
 
-#endif /* HTTPParser_HPP */
+#endif /* HTTPRequest_HPP */

@@ -1,0 +1,345 @@
+#include "HTTPRequest.hpp"
+#include "ft.hpp"
+#include <algorithm>
+#include <array>
+
+HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
+{
+
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::parseHTTPRequest() noexcept
+{
+	if (!isHTTPMessage(request_)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
+	auto request_ret = parseRequestLine();
+	if (!request_ret.has_value())
+	{
+		std::unexpected(request_ret.error());
+	}
+
+	request_ret = parseFieldLine();
+	if (!request_ret.has_value())
+	{
+		std::unexpected(request_ret.error());
+	}
+
+	request_ret = parseMessageBody();
+	if (!request_ret.has_value())
+	{
+		std::unexpected(request_ret.error());
+	}
+
+	for (const auto& name : field_line_map_)
+	{
+		std::cout << "\n" << name.first << "\n";
+		for (const auto& value : name.second)
+		{
+			std::cout << value << "\n";
+		}
+	}
+
+	return {};
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::parseRequestLine() noexcept
+{
+	const std::size_t request_line_len = request_.find("\r\n");
+	request_line_ = std::string_view(request_.data(), request_line_len);
+
+	auto request_result = extractMethod();
+	if (!request_result.has_value())
+	{
+		return std::unexpected(request_result.error());
+	}
+
+	request_result = extractRequestTarget();
+	if (!request_result.has_value())
+	{
+		return std::unexpected(request_result.error());
+	}
+
+	request_result = extractHTTPVersion();
+	if (!request_result.has_value())
+	{
+		return std::unexpected(request_result.error());
+	}
+
+	return {};
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::extractMethod() noexcept
+{
+	static const std::unordered_map<std::string_view, EMethod> method_map =
+	{
+		{"GET", EMethod::GET},
+		{"HEAD", EMethod::HEAD},
+		{"POST", EMethod::POST},
+		{"DELETE", EMethod::DELETE},
+	};
+	const std::size_t space_pos = request_line_.find(' ');
+	const std::string_view method_str = request_line_.substr(0, space_pos);
+	auto method_map_it = method_map.find(method_str);
+	if (method_map_it != method_map.end())
+	{
+		e_method_ = method_map_it->second;
+	}
+	else
+	{
+		return std::unexpected(EHTTPStatusCode::METHOD_NOT_ALLOWED);
+	}
+
+	return {};
+}
+
+/**
+ * Currently never returns a status code since I don't know how I should check for the target.
+ * Probably should be handled by the execution.
+ */
+std::expected<void, EHTTPStatusCode> HTTPRequest::extractRequestTarget() noexcept
+{
+	const std::size_t first_space_pos = ft::findnth(request_line_, ' ', 0);
+	const std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
+
+	const std::size_t request_target_start = first_space_pos + 1;
+	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
+	request_target_ = request_line_.substr(request_target_start, request_target_len);
+	return {};
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::extractHTTPVersion() noexcept
+{
+	using namespace std::string_view_literals;
+
+	const std::array http_versions =
+	{
+		"HTTP/1.1"sv,
+	};
+	const std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
+	const std::size_t http_version_start = second_space_pos;
+	const std::size_t http_version_len = request_line_.length() - http_version_start;
+	http_version_ = request_line_.substr(http_version_start, http_version_len);
+	for (std::string_view http_version : http_versions)
+	{
+		if (http_version == http_version_)
+		{
+			return {};
+		}
+	}
+
+	return std::unexpected(EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED);
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
+{
+	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
+	const std::size_t field_line_start = request_line_.length() + CRLF_LEN;
+	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
+	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
+
+	const std::size_t crlf_count = ft::countOccurrences(field_line_, "\r\n");
+	field_line_map_.reserve(crlf_count);
+
+	std::size_t idx = 0;
+	const std::size_t len = field_line_.length();
+
+	while (idx < len)
+	{
+		const std::size_t colon_pos = field_line_.find(':', idx);
+		const std::size_t field_name_start = idx;
+		const std::size_t field_name_len = colon_pos - field_name_start;
+		const std::string_view field_name = field_line_.substr(field_name_start, field_name_len);
+
+		idx = colon_pos + 1;
+
+		const std::size_t crlf_pos = field_line_.find("\r\n", idx);
+		const std::size_t field_value_start = idx;
+		const std::size_t field_value_len = crlf_pos - field_value_start;
+		const std::string_view field_value = field_line_.substr(field_value_start, field_value_len);
+
+		extractFieldValueElements(field_name, field_value);
+
+		idx = crlf_pos + CRLF_LEN;
+	}
+
+	auto required_field_names_ret = requiredFieldNames();
+	if (!required_field_names_ret.has_value())
+	{
+		return std::unexpected(required_field_names_ret.error());
+	}
+
+	auto content_length_ret = extractContentLength();
+	if (!content_length_ret.has_value())
+	{
+		return std::unexpected(content_length_ret.error());
+	}
+	else if (content_length_ret.value() == true)
+	{
+		content_length_ = content_length_ret.value();
+	}
+
+	return {};
+}
+
+void HTTPRequest::extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept
+{
+	std::size_t idx = 0;
+	std::size_t field_element_start = 0;
+	std::size_t field_element_len;
+	bool in_quotes = false;
+	while (idx < field_value.length())
+	{
+		const unsigned char chr = static_cast<unsigned char>(field_value[idx]);
+		if (isDQUOTE(chr))
+		{
+			in_quotes = !in_quotes;
+		}
+		else if (chr == '\\' && in_quotes)
+		{
+			idx += 1;
+		}
+		else if (chr == ',' && !in_quotes)
+		{
+			field_element_len = idx - field_element_start;
+			const std::string_view element_raw = field_value.substr(field_element_start, field_element_len);
+			const std::string_view element_trimmed = trim(element_raw, " \t");
+			const std::string_view element_stripped = stripDoubleQuotes(element_trimmed);
+			field_line_map_[field_name].push_back(element_stripped);
+			field_element_start = idx + 1;
+		}
+		idx += 1;
+	}
+	if (field_element_start < field_value.length())
+	{
+		field_element_len = idx - field_element_start;
+		const std::string_view element_raw = field_value.substr(field_element_start, field_element_len);
+		const std::string_view element_trimmed = trim(element_raw, " \t");
+		const std::string_view element_stripped = stripDoubleQuotes(element_trimmed);
+		field_line_map_[field_name].push_back(element_stripped);
+	}
+}
+
+std::string_view HTTPRequest::stripDoubleQuotes(std::string_view quoted_string) noexcept
+{
+	if (quoted_string.length() < 2) return quoted_string;
+
+	const unsigned char front_dquote = static_cast<unsigned char>(quoted_string.front());
+	const unsigned char back_dquote = static_cast<unsigned char>(quoted_string.back());
+	if (isDQUOTE(front_dquote) && isDQUOTE(back_dquote))
+	{
+		quoted_string.remove_prefix(1);
+		quoted_string.remove_suffix(1);
+	}
+
+	return quoted_string;
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::requiredFieldNames() noexcept
+{
+	using namespace std::string_view_literals;
+
+	constexpr std::array required_fields =
+	{
+		"Host"sv,
+		"Content-Type"sv,
+		"User-Agent"sv
+	};
+
+	for (const std::string_view field : required_fields)
+	{
+		if (field_line_map_.find(field) == field_line_map_.end())
+		{
+			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		}
+	}
+
+	const bool has_content_length = field_line_map_.find("Content-Length") != field_line_map_.end();
+	const bool has_transfer_encoding = field_line_map_.find("Transfer-Encoding") != field_line_map_.end();
+	if (!has_content_length && !has_transfer_encoding)
+	{
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	}
+	if (has_content_length && has_transfer_encoding)
+	{
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	}
+	return {};
+}
+
+std::expected<bool, EHTTPStatusCode> HTTPRequest::extractContentLength() noexcept
+{
+	auto content_length = field_line_map_.find("Content-Length");
+	const bool has_content_length = content_length != field_line_map_.end();
+	if (!has_content_length)
+	{
+		return false;
+	}
+
+	if (content_length->second.size() != 1 || !isContentLength(content_length->second[0]))
+	{
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	}
+
+	return true;
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::parseMessageBody() noexcept
+{
+	const std::size_t message_body_start = 0;
+	const std::size_t message_body_len = content_length_;
+
+	return {};
+}
+
+std::string_view HTTPRequest::getRequestLine() const
+{
+	return request_line_;
+}
+
+EMethod HTTPRequest::getMethod() const
+{
+	return e_method_;
+}
+
+std::string_view HTTPRequest::getRequestTarget() const
+{
+	return request_target_;
+}
+
+std::string_view HTTPRequest::getHTTPVersion() const
+{
+	return http_version_;
+}
+
+std::string_view HTTPRequest::getFieldLine() const
+{
+	return field_line_;
+}
+
+std::string_view HTTPRequest::getMessageBody() const
+{
+	return message_body_;
+}
+
+
+std::size_t HTTPRequest::CaseInsensitiveHash::operator()(std::string_view str) const
+{
+	std::size_t hash = 0;
+	for (const char chr : str)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		hash ^= std::hash<unsigned char>{}(ft::tolower(uchr)) + GOLDEN_RATIO + (hash << 6) + (hash >> 2);
+	}
+	return hash;
+}
+
+bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
+{
+	return std::ranges::equal(lhs, rhs,
+		[](const char a, const char b)
+		{
+			const unsigned char ua = static_cast<unsigned char>(a);
+			const unsigned char ub = static_cast<unsigned char>(b);
+			return ft::tolower(ua) == ft::tolower(ub);
+		});
+}
