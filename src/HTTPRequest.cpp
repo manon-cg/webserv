@@ -24,19 +24,19 @@ std::expected<void, EHTTPStatusCode> HTTPRequest::parseHTTPRequest() noexcept
 	auto request_ret = parseRequestLine();
 	if (!request_ret.has_value())
 	{
-		std::unexpected(request_ret.error());
+		return std::unexpected(request_ret.error());
 	}
 
 	request_ret = parseFieldLine();
 	if (!request_ret.has_value())
 	{
-		std::unexpected(request_ret.error());
+		return std::unexpected(request_ret.error());
 	}
 
 	request_ret = parseMessageBody();
 	if (!request_ret.has_value())
 	{
-		std::unexpected(request_ret.error());
+		return std::unexpected(request_ret.error());
 	}
 
 	// for (const auto& name : field_line_map_)
