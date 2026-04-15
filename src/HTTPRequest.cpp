@@ -2,6 +2,7 @@
 #include "ft.hpp"
 #include <algorithm>
 #include <array>
+#include <charconv>
 
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
@@ -11,6 +12,14 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 std::expected<void, EHTTPStatusCode> HTTPRequest::parseHTTPRequest() noexcept
 {
 	if (!isHTTPMessage(request_)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
+	const std::size_t request_line_len = request_.find("\r\n");
+	request_line_ = std::string_view(request_.data(), request_line_len);
+
+	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
+	const std::size_t field_line_start = request_line_.length() + CRLF_LEN;
+	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
+	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
 	auto request_ret = parseRequestLine();
 	if (!request_ret.has_value())
@@ -30,22 +39,21 @@ std::expected<void, EHTTPStatusCode> HTTPRequest::parseHTTPRequest() noexcept
 		std::unexpected(request_ret.error());
 	}
 
-	for (const auto& name : field_line_map_)
-	{
-		std::cout << "\n" << name.first << "\n";
-		for (const auto& value : name.second)
-		{
-			std::cout << value << "\n";
-		}
-	}
+	// for (const auto& name : field_line_map_)
+	// {
+	// 	std::cout << "\n" << name.first << "\n";
+	// 	for (const auto& value : name.second)
+	// 	{
+	// 		std::cout << value << "\n";
+	// 	}
+	// }
 
 	return {};
 }
 
 std::expected<void, EHTTPStatusCode> HTTPRequest::parseRequestLine() noexcept
 {
-	const std::size_t request_line_len = request_.find("\r\n");
-	request_line_ = std::string_view(request_.data(), request_line_len);
+
 
 	auto request_result = extractMethod();
 	if (!request_result.has_value())
@@ -132,11 +140,6 @@ std::expected<void, EHTTPStatusCode> HTTPRequest::extractHTTPVersion() noexcept
 
 std::expected<void, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 {
-	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
-	const std::size_t field_line_start = request_line_.length() + CRLF_LEN;
-	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
-	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
-
 	const std::size_t crlf_count = ft::countOccurrences(field_line_, "\r\n");
 	field_line_map_.reserve(crlf_count);
 
@@ -162,20 +165,10 @@ std::expected<void, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 		idx = crlf_pos + CRLF_LEN;
 	}
 
-	auto required_field_names_ret = requiredFieldNames();
+	auto required_field_names_ret = hasRequiredFieldNames();
 	if (!required_field_names_ret.has_value())
 	{
 		return std::unexpected(required_field_names_ret.error());
-	}
-
-	auto content_length_ret = extractContentLength();
-	if (!content_length_ret.has_value())
-	{
-		return std::unexpected(content_length_ret.error());
-	}
-	else if (content_length_ret.value() == true)
-	{
-		content_length_ = content_length_ret.value();
 	}
 
 	return {};
@@ -234,7 +227,7 @@ std::string_view HTTPRequest::stripDoubleQuotes(std::string_view quoted_string) 
 	return quoted_string;
 }
 
-std::expected<void, EHTTPStatusCode> HTTPRequest::requiredFieldNames() noexcept
+std::expected<void, EHTTPStatusCode> HTTPRequest::hasRequiredFieldNames() noexcept
 {
 	using namespace std::string_view_literals;
 
@@ -242,7 +235,7 @@ std::expected<void, EHTTPStatusCode> HTTPRequest::requiredFieldNames() noexcept
 	{
 		"Host"sv,
 		"Content-Type"sv,
-		"User-Agent"sv
+		"User-Agent"sv,
 	};
 
 	for (const std::string_view field : required_fields)
@@ -253,43 +246,79 @@ std::expected<void, EHTTPStatusCode> HTTPRequest::requiredFieldNames() noexcept
 		}
 	}
 
-	const bool has_content_length = field_line_map_.find("Content-Length") != field_line_map_.end();
-	const bool has_transfer_encoding = field_line_map_.find("Transfer-Encoding") != field_line_map_.end();
-	if (!has_content_length && !has_transfer_encoding)
+	auto content_length = field_line_map_.find("Content-Length");
+	auto transfer_encoding = field_line_map_.find("Transfer-Encoding");
+	const bool has_content_length = content_length != field_line_map_.end();
+	const bool has_transfer_encoding = transfer_encoding != field_line_map_.end();
+	if (has_transfer_encoding)
 	{
-		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (transfer_encoding->second.size() != 1 && transfer_encoding->second[0] != "chunked")
+		{
+			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		}
+		e_message_body_type_ = EMessageBody::CHUNKED;
 	}
-	if (has_content_length && has_transfer_encoding)
+	else if (has_content_length)
 	{
-		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (content_length->second.size() != 1 && isContentLength(content_length->second[0]))
+		{
+			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		}
+		extractContentLength();
+		e_message_body_type_ = EMessageBody::CONTENT_LENGTH;
 	}
+	else
+	{
+		e_message_body_type_ = EMessageBody::NONE;
+	}
+
 	return {};
 }
 
-std::expected<bool, EHTTPStatusCode> HTTPRequest::extractContentLength() noexcept
+void HTTPRequest::extractContentLength() noexcept
 {
-	auto content_length = field_line_map_.find("Content-Length");
-	const bool has_content_length = content_length != field_line_map_.end();
-	if (!has_content_length)
-	{
-		return false;
-	}
-
-	if (content_length->second.size() != 1 || !isContentLength(content_length->second[0]))
-	{
-		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
-	}
-
-	return true;
+	std::string_view strv = field_line_map_.find("Content-Length")->second[0];
+	std::from_chars(strv.data(), strv.data() + strv.size(), content_length_);
 }
 
 std::expected<void, EHTTPStatusCode> HTTPRequest::parseMessageBody() noexcept
 {
-	const std::size_t message_body_start = 0;
-	const std::size_t message_body_len = content_length_;
+	const std::size_t message_body_start = request_.find("\r\n\r\n") + CRLF_LEN * 2;
+	const std::size_t message_body_len = request_.length() - message_body_start;
+	message_body_ = std::string_view(request_.data() + message_body_start, message_body_len);
+
+	switch (e_message_body_type_)
+	{
+		case EMessageBody::NONE: return parseEmptyBody();
+		case EMessageBody::CONTENT_LENGTH: return parseContentLengthBody();
+		case EMessageBody::CHUNKED: return parseChunkedBody();
+		default: break; // HOW??
+	}
 
 	return {};
 }
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::parseEmptyBody() noexcept
+{
+	return {};
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::parseContentLengthBody() noexcept
+{
+	std::size_t message_body_len = message_body_.length();
+
+	if (message_body_len == content_length_)
+	{
+		return {};
+	}
+	return {};
+}
+
+std::expected<void, EHTTPStatusCode> HTTPRequest::parseChunkedBody() noexcept
+{
+	return {};
+}
+
 
 std::string_view HTTPRequest::getRequestLine() const
 {
@@ -321,6 +350,10 @@ std::string_view HTTPRequest::getMessageBody() const
 	return message_body_;
 }
 
+HTTPRequest::EMessageBody HTTPRequest::getMessageBodyType() const
+{
+	return e_message_body_type_;
+}
 
 std::size_t HTTPRequest::CaseInsensitiveHash::operator()(std::string_view str) const
 {

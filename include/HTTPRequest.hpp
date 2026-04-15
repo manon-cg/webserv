@@ -7,8 +7,16 @@
 # include <vector>
 # include <unordered_map>
 
+/**
+ * TODO:
+ * - Change parseHTTPRequest return to expected bool instead of void.
+ * - Reason: Mentioned in the HTTPRules header file.
+ */
 class HTTPRequest : public HTTPRules
 {
+	private:
+		enum class EMessageBody;
+
 	public:
 		HTTPRequest(std::string_view request);
 
@@ -20,6 +28,7 @@ class HTTPRequest : public HTTPRules
 		std::string_view getHTTPVersion() const;
 		std::string_view getFieldLine() const;
 		std::string_view getMessageBody() const;
+		EMessageBody getMessageBodyType() const;
 
 	private:
 		struct CaseInsensitiveHash
@@ -30,6 +39,13 @@ class HTTPRequest : public HTTPRules
 		struct CaseInsensitiveEqual
 		{
 			bool operator()(std::string_view lhs, std::string_view rhs) const;
+		};
+
+		enum class EMessageBody
+		{
+			NONE,
+			CONTENT_LENGTH,
+			CHUNKED,
 		};
 
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
@@ -51,15 +67,19 @@ class HTTPRequest : public HTTPRules
 							HTTPRequest::CaseInsensitiveHash,
 							HTTPRequest::CaseInsensitiveEqual> field_line_map_;
 		std::size_t content_length_ {0};
+		EMessageBody e_message_body_type_;
 		std::expected<void, EHTTPStatusCode> parseFieldLine() noexcept;
-		std::expected<void, EHTTPStatusCode> requiredFieldNames() noexcept;
-		std::expected<bool, EHTTPStatusCode> extractContentLength() noexcept;
+		std::expected<void, EHTTPStatusCode> hasRequiredFieldNames() noexcept;
+		void extractContentLength() noexcept;
 
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
 
 		std::string_view message_body_;
 		std::expected<void, EHTTPStatusCode> parseMessageBody() noexcept;
+		std::expected<void, EHTTPStatusCode> parseEmptyBody() noexcept;
+		std::expected<void, EHTTPStatusCode> parseContentLengthBody() noexcept;
+		std::expected<void, EHTTPStatusCode> parseChunkedBody() noexcept;
 };
 
 #endif /* HTTPRequest_HPP */
