@@ -11,8 +11,16 @@
  */
 class HTTPResponse
 {
+	public:
+		HTTPResponse(); // constructor input: should be HTTP request object
+		int	buildResponse(); // return an error code or something just in case?
+
+		/* getters */
+		std::string getResponse() const;
+
 	private:
-		std::string response_ {"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\nThis is a response!\n"};
+		// std::string response_ {"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\nThis is a response!\n"};
+		std::string response_ {""};
 
 		// method variable (enum ?)
 		// body variable (string)
@@ -21,9 +29,10 @@ class HTTPResponse
 
 		/** TODO: these should align with what we do in request, so some strings might need to be enums etc etc */
 		std::string version_ {"HTTP/1.1"};
-		int code_ {200};
+		int			code_ {200};
 		std::string codeMessage_ {"OK"};
 		std::string contentType_ {"text/html"};
+		int			contentLength_ {0};
 		std::string body_ {"This is a response!\n"};
 };
 
