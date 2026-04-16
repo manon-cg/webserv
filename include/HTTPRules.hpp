@@ -36,6 +36,19 @@ enum class EHTTPStatusCode
 	HTTP_VERSION_NOT_SUPPORTED = 505,
 };
 
+enum class ERequestStatus
+{
+	COMPLETE,
+	INCOMPLETE,
+};
+
+enum class ECheckpoint
+{
+	START_LINE,
+	FIELD_LINE,
+	MESSAGE_BODY,
+};
+
 constexpr std::string_view toStringView(EHTTPStatusCode code) noexcept;
 
 /**
@@ -51,12 +64,12 @@ class HTTPRules
 		static constexpr std::size_t CRLF_LEN = 2;
 
 		// HTTP Message (RFC 9112)
-		static bool isHTTPMessage(std::string_view strv) noexcept;
-		static bool isStartLine(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isHTTPMessage(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isStartLine(std::string_view strv) noexcept;
 		static bool isMessageBody(std::string_view strv) noexcept;
 
 		// Request Line (RFC 9112)
-		static bool isRequestLine(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isRequestLine(std::string_view strv) noexcept;
 		static bool isMethod(std::string_view strv) noexcept;
 		static bool isRequestTarget(std::string_view strv) noexcept;
 		static bool isOriginForm(std::string_view strv) noexcept;

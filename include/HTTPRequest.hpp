@@ -20,7 +20,8 @@ class HTTPRequest : public HTTPRules
 	public:
 		HTTPRequest(std::string_view request);
 
-		std::expected<void, EHTTPStatusCode> parseHTTPRequest() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseHTTPRequest() noexcept;
+		void addData(std::string_view append);
 
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
@@ -56,10 +57,10 @@ class HTTPRequest : public HTTPRules
 		EMethod e_method_;
 		std::string_view request_target_;
 		std::string_view http_version_;
-		std::expected<void, EHTTPStatusCode> parseRequestLine() noexcept;
-		std::expected<void, EHTTPStatusCode> extractMethod() noexcept;
-		std::expected<void, EHTTPStatusCode> extractRequestTarget() noexcept;
-		std::expected<void, EHTTPStatusCode> extractHTTPVersion() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
+		std::expected<bool, EHTTPStatusCode> extractMethod() noexcept;
+		std::expected<bool, EHTTPStatusCode> extractRequestTarget() noexcept;
+		std::expected<bool, EHTTPStatusCode> extractHTTPVersion() noexcept;
 
 		std::string_view field_line_;
 		std::unordered_map<std::string_view,
@@ -68,18 +69,18 @@ class HTTPRequest : public HTTPRules
 							HTTPRequest::CaseInsensitiveEqual> field_line_map_;
 		std::size_t content_length_ {0};
 		EMessageBody e_message_body_type_;
-		std::expected<void, EHTTPStatusCode> parseFieldLine() noexcept;
-		std::expected<void, EHTTPStatusCode> hasRequiredFieldNames() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;
+		std::expected<bool, EHTTPStatusCode> hasRequiredFieldNames() noexcept;
 		void extractContentLength() noexcept;
 
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
 
 		std::string_view message_body_;
-		std::expected<void, EHTTPStatusCode> parseMessageBody() noexcept;
-		std::expected<void, EHTTPStatusCode> parseEmptyBody() noexcept;
-		std::expected<void, EHTTPStatusCode> parseContentLengthBody() noexcept;
-		std::expected<void, EHTTPStatusCode> parseChunkedBody() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseMessageBody() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
 };
 
 #endif /* HTTPRequest_HPP */

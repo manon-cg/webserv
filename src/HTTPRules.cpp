@@ -5,7 +5,7 @@
 /**
  * ABNF: `HTTP-message = start-line CRLF *( field-line CRLF ) CRLF [ message-body ]`
  */
-bool HTTPRules::isHTTPMessage(std::string_view strv) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRules::isHTTPMessage(std::string_view strv) noexcept
 {
 	if (strv.empty()) return false;
 
@@ -15,7 +15,9 @@ bool HTTPRules::isHTTPMessage(std::string_view strv) noexcept
 	const std::size_t start_line_start = 0;
 	const std::size_t start_line_len = first_crlf_pos - start_line_start;
 	const std::string_view start_line = strv.substr(start_line_start, start_line_len);
-	if (!isStartLine(start_line)) return false;
+	const auto start_line_ret = isStartLine(start_line);
+	if (!start_line_ret.has_value()) return std::unexpected(start_line_ret.error());
+	if (start_line_ret.value() == false) return false;
 
 	std::size_t idx = start_line_len + CRLF_LEN;
 
@@ -29,7 +31,7 @@ bool HTTPRules::isHTTPMessage(std::string_view strv) noexcept
 		if (field_line_len == 0) break;
 
 		const std::string_view field_line = strv.substr(field_line_start, field_line_len);
-		if (!isFieldLine(field_line)) return false;
+		if (!isFieldLine(field_line)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 		idx = field_line_start + field_line_len + CRLF_LEN;
 	}
@@ -42,7 +44,7 @@ bool HTTPRules::isHTTPMessage(std::string_view strv) noexcept
 		const std::size_t message_body_start = idx;
 		const std::size_t message_body_len = strv.length() - message_body_start;
 		const std::string_view message_body = strv.substr(message_body_start, message_body_len);
-		if (!isMessageBody(message_body)) return false;
+		if (!isMessageBody(message_body)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
 
 	return true;
@@ -51,7 +53,7 @@ bool HTTPRules::isHTTPMessage(std::string_view strv) noexcept
 /**
  * ABNF: `start-line = request-line / status-line`
  */
-bool HTTPRules::isStartLine(std::string_view strv) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRules::isStartLine(std::string_view strv) noexcept
 {
 	return isRequestLine(strv) || isStatusLine(strv);
 }
@@ -78,28 +80,28 @@ bool HTTPRules::isMessageBody(std::string_view strv) noexcept
 /**
  * ABNF: `request-line = method SP request-target SP HTTP-version`
  */
-bool HTTPRules::isRequestLine(std::string_view strv) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRules::isRequestLine(std::string_view strv) noexcept
 {
 	const std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
-	if (first_space_pos == std::string_view::npos) return false;
+	if (first_space_pos == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	const std::size_t second_space_pos = ft::findnth(strv, ' ', 1);
-	if (second_space_pos == std::string_view::npos) return false;
+	if (second_space_pos == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	const std::size_t method_start = 0;
 	const std::size_t method_len = first_space_pos;
 	const std::string_view method = strv.substr(method_start, method_len);
-	if (!isMethod(method)) return false;
+	if (!isMethod(method)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 	const std::string_view request_target = strv.substr(request_target_start, request_target_len);
-	if (!isRequestTarget(request_target)) return false;
+	if (!isRequestTarget(request_target)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	const std::size_t http_version_start = second_space_pos;
 	const std::size_t http_version_len = strv.length() - http_version_start;
 	const std::string_view http_version = strv.substr(http_version_start, http_version_len);
-	if (!isHTTPVersion(http_version)) return false;
+	if (!isHTTPVersion(http_version)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	return true;
 }
