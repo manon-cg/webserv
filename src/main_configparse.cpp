@@ -5,6 +5,7 @@
 #include "utils_owen.hpp"
 
 
+
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
  */
@@ -53,5 +54,20 @@ int main(int argc, char *argv[])
 	// TEMPORARY, while I figure it out
 	placeholder_start_server(config);
 	configFile.close();
+
+	// // testing the config getter
+	// std::cout << "Autoindex for server at index 2 is: "
+	// 	      << config.getServerBool(2, Server::EServerDirectives::AUTOINDEX).value()
+	// 		  << "\n";
+
+	// std::cout << "Listen for server at index 1 is: "
+	//           << config.getServerInt(1, Server::EServerDirectives::LISTEN).value()
+	// 		  << "\n";
+
+	// std::cout << "Hostname for server at index 0 is: "
+	//           << config.getServerStr(0, Server::EServerDirectives::HOSTNAME).value()
+	// 		  << "\n";
+
+
 	return 0;
 }

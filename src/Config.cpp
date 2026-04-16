@@ -6,7 +6,6 @@
 #include <iostream> // for cout
 #include <fstream> // for ifstream
 #include <algorithm> // for remove_if
-#include <string_view>
 
 /** Returns SUCCESS or a fatal or non-fatal error code. */
 int	Config::parseConfig(std::ifstream &configFile)
@@ -107,13 +106,99 @@ int Config::fillOutLocations(void)
 {
 	for (unsigned int i = 0; i < serverVec_.size(); i++)
 	{
-		std::cout << "\nfill out Server " << i << ":\n";
+		// std::cout << "\nfill out Server " << i << ":\n";
 		serverVec_[i].fillOutLocations();
 	}
 	
 	return 0;
 }
 
+/** Function to return the amount of servers the config obj contains. */
+int		Config::getServerCount() const
+{
+	return serverVec_.size();
+}
+
+/** Function to return the int variable of the server at index idx. (only used
+ * for listen so we might shorten it). */
+std::expected<int, EReturnValues>	Config::getServerInt(int idx, Server::EServerDirectives directive) const
+{
+	if (idx >= getServerCount())
+	{
+		std::cerr << "Index out of bounds\n";
+		// find a way to return error code, maybe use expected here
+		return std::unexpected(EReturnValues::FAILURE_NONFATAL);
+	}
+
+	switch (directive)
+	{
+		case Server::EServerDirectives::LISTEN:
+			return serverVec_[idx].getListen();
+			break ;
+		default:
+			std::cerr << "Directive doesn't return int!\n";
+			// find a way to return error code, maybe use expected here
+			return std::unexpected(EReturnValues::FAILURE_NONFATAL);
+	}
+}
+
+/** Function to return the int variable of the server at index idx. (only used
+ * for autoindex so we might shorten it). */
+std::expected<bool, EReturnValues>	Config::getServerBool(int idx, Server::EServerDirectives directive) const
+{
+	if (idx >= getServerCount())
+	{
+		std::cerr << "Index out of bounds\n";
+		// find a way to return error code, maybe use expected here
+		return std::unexpected(EReturnValues::FAILURE_NONFATAL);
+	}
+
+	switch (directive)
+	{
+		case Server::EServerDirectives::AUTOINDEX:
+			return serverVec_[idx].getAutoindex();
+			break ;
+		default:
+			std::cerr << "Directive doesn't return bool!\n";
+			// find a way to return error code, maybe use expected here
+			return std::unexpected(EReturnValues::FAILURE_NONFATAL);
+	}
+}
+
+/** Function to return the string variable of the server at index idx. Used for
+ * hostname, index, root and upload path.
+ */
+std::expected<std::string, EReturnValues>	Config::getServerStr(int idx, Server::EServerDirectives directive) const
+{
+	if (idx >= getServerCount())
+	{
+		std::cerr << "Index out of bounds\n";
+		// find a way to return error code, maybe use expected here
+		return std::unexpected(EReturnValues::FAILURE_NONFATAL);
+	}
+
+	switch (directive)
+	{
+		case Server::EServerDirectives::HOSTNAME:
+			return serverVec_[idx].getHostname();
+			break ;
+		case Server::EServerDirectives::INDEX:
+			return serverVec_[idx].getIndex();
+			break ;
+		case Server::EServerDirectives::ROOT:
+			return serverVec_[idx].getRoot();
+			break ;
+		case Server::EServerDirectives::UPLOAD_PATH:
+			return serverVec_[idx].getUploadPath();	
+			break ;
+		default:
+			std::cerr << "Directive doesn't return string!\n";
+			// find a way to return error code, maybe use expected here
+			return std::unexpected(EReturnValues::FAILURE_NONFATAL);
+	}
+}
+
+/** For debugging. Print server info for every server in the config obj. */
 void	Config::printConfig()
 {
 	std::cout << "\n\n~Printing the entire config~\n";

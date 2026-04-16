@@ -4,8 +4,8 @@
 #include <iostream> // for cout
 #include <fstream> // for ifstream
 #include <bits/stdc++.h> // for stringstream
-#include <set>
 #include <stdexcept>
+#include <expected>
 
 /** Parse one line from the server context by splitting into directive name and
  * content, finding if the directive is in the set of server directives, and
@@ -15,78 +15,73 @@ int	Server::parseLine(std::string serverLine)
 {
 	// std::cout << "now trying to parse: " << serverLine << "\n";
 
-	// split into name & option
+	// split into name & option (content)
 	std::string directiveName;
 	std::string directiveContent;
-
 	std::istringstream serverLineStream(serverLine);
-	// std::string remains;
-	// serverLineStream >> directiveName >> directiveContent; // only takes one word!
-	// // directiveContent += remains;
-
 	serverLineStream >> directiveName;
 	std::getline(serverLineStream, directiveContent);
 
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
 	// compare name to list of options and end with an index of the directive
-	auto	it = find(directivesServ.begin(),
-directivesServ.end(), directiveName); // TODO: make case insensitve? decide later.
+	auto	it = find(directivesServ.begin(), directivesServ.end(),
+	                  directiveName);
 	int		dirIndex = std::distance(directivesServ.begin(), it);
 	// std::cout << "INDEX: " << dirIndex << "\n";
 
 	trimSpace(directiveContent);
 	// parse the specific line found and store it in the directive variable.
-	try
+	switch ((EServerDirectives)dirIndex)
 	{
-		switch ((EServerDirectives)dirIndex)
-		{
-			case EServerDirectives::ALLOW_METHODS:
-				// std::cout << "allow_methods handling here!\n";
-				methods_ = parseAllowMethods(directiveContent);
-				break ;
-			case EServerDirectives::AUTOINDEX:
-				// std::cout << "autoindex found !\n";
-				autoindex_ = parseAutoIndex(directiveContent);
-				break ;
-			case EServerDirectives::CLIENT_MAX_BODY_SIZE:
-				// std::cout << "maxbody found !\n";
-				client_max_body_size_ = parseMaxSize(directiveContent);
-				break ;
-			case EServerDirectives::ERROR_PAGE:
-				// std::cout << "error_page handling here!\n";
-				parseErrorPages(directiveContent, error_pages_);
-				break ;
-			case EServerDirectives::HOSTNAME:
-				hostname_ = parseSingleStringDirective(directiveContent, EServerDirectives::HOSTNAME);
-				// std::cout << "stored hostname: '" << hostname_ << "'.\n";
-				break ;
-			case EServerDirectives::INDEX:
-				// std::cout << "index found !\n";
-				index_ = parseSingleStringDirective(directiveContent, EServerDirectives::INDEX);
-				break ;
-			case EServerDirectives::LISTEN:
-				// std::cout << "listen found !\n";
-				listen_ = parseListenPort(directiveContent);
-				break ;
-			case EServerDirectives::ROOT:
-				// std::cout << "root found !\n";
-				root_ = parseSingleStringDirective(directiveContent, EServerDirectives::ROOT);
-				break ;
-			case EServerDirectives::UPLOAD_PATH:
-				// std::cout << "upload found !\n";
-				upload_path_ = parseSingleStringDirective(directiveContent, EServerDirectives::UPLOAD_PATH);
-				break ;
-			default:
-				std::cerr << "Config file error: no known directive "
-						<< directiveName << " in server context.\n";
-				return (int)EReturnValues::FAILURE_FATAL;
-		}
-	}
-	catch(const std::exception& e) // this should only be able to be invalidDirContent
-	{
-		std::cerr << e.what() << '\n';
-		return (int)EReturnValues::FAILURE_NONFATAL;
+		case EServerDirectives::ALLOW_METHODS:
+			// std::cout << "allow_methods handling here!\n";
+			if (parseAllowMethods(directiveContent, methods_) != (int)EReturnValues::SUCCESS)
+					return (int)EReturnValues::FAILURE_NONFATAL;
+			break ;
+		case EServerDirectives::AUTOINDEX:
+			// std::cout << "autoindex found !\n";
+			if (parseAutoIndex(directiveContent, autoindex_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			break ;
+		case EServerDirectives::CLIENT_MAX_BODY_SIZE:
+			// std::cout << "maxbody found !\n";
+			if (parseMaxSize(directiveContent, client_max_body_size_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			break ;
+		case EServerDirectives::ERROR_PAGE:
+			// std::cout << "error_page handling here!\n";
+			parseErrorPages(directiveContent, error_pages_);
+			break ;
+		case EServerDirectives::HOSTNAME:
+			if (parseSingleStringDirective(directiveContent, EServerDirectives::HOSTNAME, hostname_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			// std::cout << "stored hostname: '" << hostname_ << "'.\n";
+			break ;
+		case EServerDirectives::INDEX:
+			// std::cout << "index found !\n";
+			if (parseSingleStringDirective(directiveContent, EServerDirectives::INDEX, index_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			break ;
+		case EServerDirectives::LISTEN:
+			// std::cout << "listen found !\n";
+			if (parseListenPort(directiveContent, listen_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			break ;
+		case EServerDirectives::ROOT:
+			// std::cout << "root found !\n";
+			if (parseSingleStringDirective(directiveContent, EServerDirectives::ROOT, root_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			break ;
+		case EServerDirectives::UPLOAD_PATH:
+			// std::cout << "upload found !\n";
+			if (parseSingleStringDirective(directiveContent, EServerDirectives::UPLOAD_PATH, upload_path_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;;
+			break ;
+		default:
+			std::cerr << "Config file error: no known directive '"
+					<< directiveName << "' in server context.\n";
+			return (int)EReturnValues::FAILURE_FATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
 }
@@ -152,7 +147,7 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
 			// std::cout << "done with the server!\n";
-			
+
 			// multiple closing brackets should be an issue
 			if (count(serverLine.begin(), serverLine.end(), '}') > 1)
 			{
@@ -173,7 +168,6 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 			{
 				// set up a location object with the correct name
 				Location location;
-				/** TODO: check what happens if parseloc here returns nonfatal */
 				if (location.parseLocation(configFile, serverLine) == (int)EReturnValues::FAILURE_FATAL)
 					return (int)EReturnValues::FAILURE_FATAL;
 				locationVec_.push_back(location);
@@ -195,21 +189,44 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 }
 
 /** Parse the content string attached to the hostname directive. If the hostname
- * contains spaces, an error is thrown saying only one arg is allowed.
+ * contains spaces, an error is returned saying only one arg is allowed.
  * The relevant directives are: hostname, index, root, upload_path.
  */
-std::string Server::parseSingleStringDirective(std::string str, EServerDirectives directive)
+int Server::parseSingleStringDirective(std::string str, EServerDirectives directive,
+	                                           std::string &dirContent)
 {
-	// std::cout << "examining str: '" << str << "'.\n";
-	// if (str.find("\t\n\r ") != std::string::npos)
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
-		std::string errMsg = "Config file error: only one argument allowed for ";
-		errMsg += directivesServ[(int)directive];
-		errMsg += ".";
-		throw invalidDirContent(errMsg);
+		std::cerr << "Config file error: only one argument allowed for "
+		          << directivesServ[(int)directive]
+				  << ".\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	return str;
+	dirContent = str;
+	return (int)EReturnValues::SUCCESS;
+}
+
+/** Parses the listen port and returns it as a long long. Returns an
+ * error if the input contains non-digits or is negative.
+ */
+int Server::parseListenPort(std::string str, int &objListen)
+{
+	char *endPtr;
+	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
+
+	if (*endPtr != 0)
+	{
+		std::cerr << "Config file error: '" << str
+		          << "' is not an acceptable argument for listen.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	if (listenPort < 0 || listenPort > INT64_MAX) // TODO: decide what we want the max to be
+	{
+		std::cerr << "Config file error: listen needs to be a positive number below xyz.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	objListen = (int)listenPort;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** For each location within the server, fill out the variables that were not
@@ -226,8 +243,6 @@ int Server::fillOutLocations(void)
 	return 0;
 }
 
-
-
 /* Getters */
 int	Server::getListen() const
 {
@@ -242,6 +257,11 @@ std::vector<std::string>	Server::getMethods() const
 std::string	Server::getRoot() const
 {
 	return root_;
+}
+
+std::string	Server::getHostname() const
+{
+	return hostname_;
 }
 
 std::string	Server::getUploadPath() const
