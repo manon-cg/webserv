@@ -54,12 +54,14 @@ int	addClient(int epoll_fd, std::map<int, Client> *clientData, int active_fd)
 int	placeholder_start_server(Config config)
 {
 	std::map<int, Client>	clientData;
-	int						server_sock[config.getServerCount()]; // add vector size slots
+	std::vector<int>		server_sock;
+	//int						server_sock[config.getServerCount()]; // deprecated, laptop is fine, system is not
 	int						epoll_fd;
 	epoll_event				events[128];
 
 	std::cout << "Starting server loop\n";
 	epoll_fd = epoll_create1(0); // no flags just yet
+	server_sock.reserve(config.getServerCount());
 	for (int i = 0; i < config.getServerCount(); i++)
 	{
 		/* ===== SOCKET CREATION =====
@@ -184,13 +186,19 @@ int	placeholder_start_server(Config config)
 					{
 						buffer[bytesread] = '\0';
 						active_client->second.addInputToRequest(buffer); // add step to check for completion
-
+						if (active_client->second.isRequestComplete() == true)
+						{
 						// assuming it is complete here
-						active_client->second.addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-						write(active_fd, active_client->second.getResponse().c_str(), active_client->second.getResponseLength());
-						// epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
-						// clientData.erase(active_fd);
-						// close(active_fd);
+							active_client->second.addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							write(active_fd, active_client->second.getResponse().c_str(), active_client->second.getResponseLength());
+							// epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+							// clientData.erase(active_fd);
+							// close(active_fd);
+						}
+						else
+						{
+							std::cout << "Incomplete request\n";
+						}
 					}
 					//else if (errno != EAGAIN)
 				}

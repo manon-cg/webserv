@@ -220,3 +220,17 @@ void	Config::printConfig()
 	}
 
 }
+
+/** Config file that adds a default server. */
+Config::Config(int defaultSetting)
+{
+	(void)defaultSetting;
+	Server server;
+	serverVec_.push_back(server);
+}
+
+/** Config file that is empty. */
+Config::Config()
+{
+
+}

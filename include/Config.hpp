@@ -9,6 +9,9 @@
 class Config
 {
 	public:
+		Config(int defaultSetting);
+		Config();
+	
 		int	parseConfig(std::ifstream &configFile);
 		int fillOutLocations(void);
 		int validateListenPorts(void);
