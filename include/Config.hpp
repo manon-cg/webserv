@@ -24,6 +24,8 @@ class Config
 		std::expected<bool, EReturnValues>			getServerBool(int idx,
 			Server::EServerDirectives directive) const;
 
+		std::expected<Server, EReturnValues>	getServerOnIndex(int index) const;
+
 		// for debugging
 		void	printConfig(void);
 		bool	debugMode_ {false}; // could be an int or something if we want multiple debug options

@@ -26,6 +26,11 @@ std::string	Client::getResponse(void) const
 	return (response_);
 }
 
+int	Client::getResponseLength(void) const
+{
+	return(response_.length());
+}
+
 int	Client::addInputToRequest(const std::string input)
 {
 	request_.append(input);

@@ -15,6 +15,7 @@ class Client
 		int			getFD(void) const;
 		std::string	getRequest(void) const;
 		std::string	getResponse(void) const;
+		int			getResponseLength(void) const;
 		int			addInputToRequest(const std::string input);
 		int			addResponse(const std::string output);
 		bool		isRequestComplete();

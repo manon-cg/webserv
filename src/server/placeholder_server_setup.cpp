@@ -18,14 +18,47 @@
 // Use epoll_ctl() to add/remove file descriptors
 // Update the event handling loop
 
+/* NEEDS TO BE REFACTORED TO WORK WITH EPOLL */
+int	addClient(int epoll_fd, std::map<int, Client> *clientData, int active_fd)
+{
+	struct sockaddr_in client_addr;
+	socklen_t client_addr_len = sizeof(client_addr);
+
+	/* ===== ACCEPT NEW CONNECTION =====
+	* Creates a new socket for this client connection.
+	* Returns new fd on success, 1 on failure.
+	*/
+	int new_client= accept(active_fd, (struct sockaddr *)&client_addr, &client_addr_len);
+	if (new_client < 0)
+	{
+		std::cerr << "Accept failed\n";
+		return 1;
+	}
+	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
+	{
+		std::cerr << "fcntl failed\n";
+		return 1;
+	}
+	epoll_event ev;
+	ev.events = EPOLLIN;
+	ev.data.fd = new_client;
+	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, new_client, &ev) == -1)
+	{
+		std::cerr << "epoll_ctl failed\n";
+		return 1;
+	}
+	(*clientData).emplace(new_client, new_client);
+	return 0;
+}
 
 int	placeholder_start_server(Config config)
 {
 	std::map<int, Client>	clientData;
 	int						server_sock[config.getServerCount()]; // add vector size slots
 	int						epoll_fd;
-	epoll_event				ev, events[128];
+	epoll_event				events[128];
 
+	std::cout << "Starting server loop\n";
 	epoll_fd = epoll_create1(0); // no flags just yet
 	for (int i = 0; i < config.getServerCount(); i++)
 	{
@@ -65,12 +98,27 @@ int	placeholder_start_server(Config config)
 		* Configure where the server listens:
 		* - IPv4 (AF_INET)
 		* - Any network interface (INADDR_ANY = 0.0.0.0)
-		* - Port 2020 (htons converts to network byte order)
+		* - Port grabbed from config (htons converts to network byte order)
 		*/
 		struct sockaddr_in	server_addr;
+		auto	ServerOnIndex = config.getServerOnIndex(i);
+		if (!ServerOnIndex)
+		{
+			// cry
+			return 1;
+		}
 		server_addr.sin_family = AF_INET;
 		server_addr.sin_addr.s_addr = INADDR_ANY;
-		server_addr.sin_port = htons(config.); // swap with config.getListen
+		server_addr.sin_port = htons(ServerOnIndex->getListen()); // swap with config.getListen
+
+		epoll_event ev;
+		ev.events = EPOLLIN;
+		ev.data.fd = server_sock[i];
+		if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, server_sock[i], &ev) == -1)
+		{
+			std::cerr << "epoll_ctl failed\n";
+			return 1;
+		}
 
 		/* ===== BIND =====
 		* Assign the configured address to the socket.
@@ -85,4 +133,76 @@ int	placeholder_start_server(Config config)
 		// fds.push_back(server_sock);
 		listen(server_sock[i], 10);
 	}
+	while (true)
+	{
+		std::cout << "______debug info______\n";
+		std::cout << "monitored fds: " << clientData.size() + config.getServerCount() << std::endl;
+
+		int nfds = epoll_wait(epoll_fd, events, 128, -1);
+		if (nfds == -1)
+		{
+			std::cerr << "epoll_wait failed\n";
+			break ;
+		}
+		for (int i = 0; i < config.getServerCount(); i++)
+		{
+			int	active_fd = events[i].data.fd;
+			bool is_server = false;
+			for (int j = 0; j < config.getServerCount(); j++)
+			{
+				if (active_fd == server_sock[j])
+				{
+					is_server = true;
+					break ;
+				}
+			}
+			if (is_server == true && (events[i].events & EPOLLIN))
+			{
+				std::cout << "Client connected\n";
+				if (addClient(epoll_fd, &clientData, active_fd) == 1)
+				{
+					std::cerr << "error adding client.\n";
+					break ;
+				}
+			}
+			else
+			{
+				auto	active_client = clientData.find(active_fd);
+				if (events[i].events & EPOLLIN)
+				{
+					std::cout << "EPOLLIN recieved\n";
+					char buffer[2048];
+					ssize_t	bytesread = read(active_fd, buffer, sizeof(buffer) -1);
+					if (bytesread == 0)
+					{
+						// client disconnected
+						epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+						clientData.erase(active_fd);
+						close(active_fd);
+					}
+					else if (bytesread > 0)
+					{
+						buffer[bytesread] = '\0';
+						active_client->second.addInputToRequest(buffer); // add step to check for completion
+
+						// assuming it is complete here
+						active_client->second.addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+						write(active_fd, active_client->second.getResponse().c_str(), active_client->second.getResponseLength());
+					}
+					//else if (errno != EAGAIN)
+				}
+				else if (events[i].events & EPOLLOUT)
+				{
+					// do pollout stuff
+					std::cout << "EPOLLOUT recieved\n";
+				}
+			}
+		}
+	}
+	close(epoll_fd);
+	for (int i = 0; i < config.getServerCount(); i++)
+	{
+		close(server_sock[i]);
+	}
+	return 0;
 }
