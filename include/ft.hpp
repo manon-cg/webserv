@@ -15,6 +15,16 @@ namespace ft
 	 * @brief 0-based indexing to find the `nth` match of `needle` in `haystack`.
 	 */
 	std::size_t findnth(std::string_view haystack, std::string_view needle, std::size_t nth);
+
+	/**
+	 * @brief Converts the character to lowercase.
+	 */
+	int tolower(int chr);
+
+	/**
+	 * @brief Count the amount of `needle` found in `haystack`.
+	 */
+	std::size_t countOccurrences(std::string_view haystack, std::string_view needle);
 }
 
 #endif /* FT_HPP */

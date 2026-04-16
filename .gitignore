@@ -85,5 +85,8 @@ dkms.conf
 *.exe
 *.out
 *.app
+webserv
 
 .vscode/c_cpp_properties.json
+# Other
+.vscode
