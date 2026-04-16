@@ -9,9 +9,14 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 
 }
 
-void HTTPRequest::addData(std::string_view append)
+void HTTPRequest::addData(std::string_view data, ERequestStatus status)
 {
+	request_status_ = status;
 
+	if (data.length() <= request_.length()) return;
+
+	std::string_view append = data.substr(request_.length(), data.length() - request_.length());
+	field_line_map_.clear();
 	request_ += append;
 }
 

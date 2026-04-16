@@ -6,6 +6,7 @@
 # include <iostream>
 # include <vector>
 # include <unordered_map>
+# include <HTTPResponse.hpp>
 
 /**
  * TODO:
@@ -16,12 +17,21 @@ class HTTPRequest : public HTTPRules
 {
 	private:
 		enum class EMessageBody;
+		struct CaseInsensitiveHash;
+		struct CaseInsensitiveEqual;
 
 	public:
 		HTTPRequest(std::string_view request);
 
 		std::expected<bool, EHTTPStatusCode> parseHTTPRequest() noexcept;
-		void addData(std::string_view append);
+		void addData(std::string_view append, ERequestStatus status);
+		HTTPResponse generateResponse()
+		{
+			HTTPResponse response;
+
+			response.buildResponse()
+			return response;
+		}
 
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
@@ -30,6 +40,7 @@ class HTTPRequest : public HTTPRules
 		std::string_view getFieldLine() const;
 		std::string_view getMessageBody() const;
 		EMessageBody getMessageBodyType() const;
+		std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest::CaseInsensitiveHash, HTTPRequest::CaseInsensitiveEqual> getFieldLineMap() const;
 
 	private:
 		struct CaseInsensitiveHash
@@ -52,6 +63,7 @@ class HTTPRequest : public HTTPRules
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 
 		std::string request_;
+		ERequestStatus request_status_ {ERequestStatus::INCOMPLETE};
 
 		std::string_view request_line_;
 		EMethod e_method_;
