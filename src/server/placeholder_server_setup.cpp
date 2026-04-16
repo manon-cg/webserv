@@ -188,6 +188,9 @@ int	placeholder_start_server(Config config)
 						// assuming it is complete here
 						active_client->second.addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
 						write(active_fd, active_client->second.getResponse().c_str(), active_client->second.getResponseLength());
+						// epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+						// clientData.erase(active_fd);
+						// close(active_fd);
 					}
 					//else if (errno != EAGAIN)
 				}

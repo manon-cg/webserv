@@ -4,8 +4,6 @@
 #include "colors.hpp"
 #include "utils_owen.hpp"
 
-
-
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
  */
