@@ -119,6 +119,17 @@ int		Config::getServerCount() const
 	return serverVec_.size();
 }
 
+std::expected<Server, EReturnValues>	Config::getServerOnIndex(int index) const
+{
+	if (index >= getServerCount())
+	{
+		std::cerr << "Index out of bounds\n";
+		return std::unexpected(EReturnValues::FAILURE_NONFATAL);
+	}
+	return(serverVec_[index]);
+}
+
+
 /** Function to return the int variable of the server at index idx. (only used
  * for listen so we might shorten it). */
 std::expected<int, EReturnValues>	Config::getServerInt(int idx, Server::EServerDirectives directive) const

@@ -2,7 +2,7 @@
 #include <fstream>
 #include "Config.hpp"
 #include "colors.hpp"
-
+#include "utils_owen.hpp"
 
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
@@ -48,6 +48,9 @@ int main(int argc, char *argv[])
 		std::cout << "\n" GREEN "AFTER ROUND 2 OF PARSING:" RESET;
 		config.printConfig();
 	}
+
+	// TEMPORARY, while I figure it out
+	placeholder_start_server(config);
 	configFile.close();
 
 	// // testing the config getter
