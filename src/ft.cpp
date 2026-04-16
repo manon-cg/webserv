@@ -51,4 +51,27 @@ namespace ft
 		}
 		return pos;
 	}
+
+	int tolower(int chr)
+	{
+		if (chr >= 'A' && chr <= 'Z')
+		{
+			chr += 32;
+		}
+		return chr;
+	}
+
+	std::size_t countOccurrences(std::string_view haystack, std::string_view needle)
+	{
+		std::size_t idx = 0;
+		std::size_t count = 0;
+
+		while ((idx = haystack.find(needle, idx)) != std::string_view::npos)
+		{
+			count += 1;
+			idx += needle.length();
+		}
+
+		return count;
+	}
 }
