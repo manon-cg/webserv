@@ -23,15 +23,8 @@ class HTTPRequest : public HTTPRules
 	public:
 		HTTPRequest(std::string_view request);
 
-		std::expected<bool, EHTTPStatusCode> parseHTTPRequest() noexcept;
-		void addData(std::string_view append, ERequestStatus status);
-		HTTPResponse generateResponse()
-		{
-			HTTPResponse response;
-
-			response.buildResponse()
-			return response;
-		}
+		std::expected<bool, EHTTPStatusCode> parseHTTPRequest(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
+		void addMessageBody(std::string_view append, ERequestStatus status);
 
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
@@ -60,10 +53,19 @@ class HTTPRequest : public HTTPRules
 			CHUNKED,
 		};
 
+		enum class ERequestState
+		{
+			START_LINE,
+			FIELD_LINE,
+			MESSAGE_BODY,
+			END,
+		};
+
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 
-		std::string request_;
-		ERequestStatus request_status_ {ERequestStatus::INCOMPLETE};
+		std::string request_; // Stores start_line and field_line except for message_body;
+		ERequestStatus e_request_status_ {ERequestStatus::INCOMPLETE};
+		ERequestState e_request_state {ERequestState::START_LINE};
 
 		std::string_view request_line_;
 		EMethod e_method_;
@@ -88,7 +90,7 @@ class HTTPRequest : public HTTPRules
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
 
-		std::string_view message_body_;
+		std::string message_body_;
 		std::expected<bool, EHTTPStatusCode> parseMessageBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;

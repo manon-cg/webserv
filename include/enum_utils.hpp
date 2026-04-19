@@ -42,13 +42,6 @@ enum class EHTTPStatusCode
 	HTTP_VERSION_NOT_SUPPORTED = 505,
 };
 
-enum class ECheckpoint
-{
-	START_LINE,
-	FIELD_LINE,
-	MESSAGE_BODY,
-};
-
 // random code to string stuff
 constexpr std::string_view toStringView(EHTTPStatusCode code) noexcept;
 

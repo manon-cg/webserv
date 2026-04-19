@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
 		std::cout << "success\n";
 	}
 	std::string append = "POST /users HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/x-www-form-urlencoded\r\nuser-agent: me\r\nContent-Length: 49\r\n\r\nname=FirstName+LastName&email=bsmth%40example.com";
-	request.addData(append, ERequestStatus::INCOMPLETE);
+	request.addMessageBody(append, ERequestStatus::TIMEOUT);
 	ret = request.parseHTTPRequest();
 	if (!ret.has_value())
 	{

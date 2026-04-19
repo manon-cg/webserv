@@ -6,13 +6,6 @@
 # include <expected>
 # include <optional>
 
-/**
- * TODO:
- * - Change `bool` return to `std::expected<bool, EHTTPStatusCode>`
- * - Reason: We need to be able to differentiate between "lacking data" and "malformed data".
- * If data is lacking, `false` can be returned. Otherwise a status code gets returned to
- * specify what error ocurred. `true` is when the message request has been completed.
- */
 class HTTPRules
 {
 	protected:
@@ -40,10 +33,10 @@ class HTTPRules
 		static bool isHTTPName(std::string_view strv) noexcept;
 
 		// Header Fields (RFC 9112)
-		static bool isFieldLine(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isFieldLine(std::string_view strv) noexcept;
 		static bool isFieldName(std::string_view strv) noexcept;
-		static bool isFieldValue(std::string_view strv) noexcept;
-		static bool isFieldContent(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isFieldValue(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isFieldContent(std::string_view strv) noexcept;
 		static bool isFieldVChar(unsigned char chr) noexcept;
 		static bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
 
@@ -55,11 +48,11 @@ class HTTPRules
 		static bool isPctEncoded(std::string_view strv) noexcept;
 
 		// Chunked Transfer Encoding (RFC 9112)
-		static bool isChunkedBody(std::string_view strv) noexcept;
-		static bool isChunk(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isChunkedBody(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isChunk(std::string_view strv) noexcept;
 		static bool isChunkSize(std::string_view strv) noexcept;
 		static bool isChunkData(std::string_view strv) noexcept;
-		static bool isLastChunk(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isLastChunk(std::string_view strv) noexcept;
 		static bool isChunkExt(std::string_view strv) noexcept; // Ext - Extension
 		static bool isChunkExtName(std::string_view strv) noexcept;
 		static bool isChunkExtVal(std::string_view strv) noexcept;
