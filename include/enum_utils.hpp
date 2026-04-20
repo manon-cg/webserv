@@ -43,6 +43,7 @@ enum class EHTTPStatusCode
 };
 
 // random code to string stuff
-constexpr std::string toString(EHTTPStatusCode code) noexcept;
+const std::string toString(EHTTPStatusCode code) noexcept;
+const std::string toString(EMethod code) noexcept;
 
 #endif /* ENUM_UTILS_HPP */

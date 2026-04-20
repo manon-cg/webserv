@@ -1,6 +1,6 @@
 #include "enum_utils.hpp"
 
-constexpr std::string toString(EHTTPStatusCode code) noexcept
+const std::string toString(EHTTPStatusCode code) noexcept
 {
 	using namespace std::string_literals;
 
@@ -25,4 +25,23 @@ constexpr std::string toString(EHTTPStatusCode code) noexcept
 		default: break;
 	}
 	return "How did we get here?"s;
+}
+
+const std::string toString(EMethod code) noexcept
+{
+	using namespace std::string_literals;
+
+	switch (code)
+	{
+		case EMethod::GET: return "GET"s;
+		case EMethod::HEAD: return "HEAD"s;
+		case EMethod::POST: return "POST"s;
+		case EMethod::PUT: return "PUT"s; // unused
+		case EMethod::DELETE: return "DELETE"s;
+		case EMethod::CONNECT: return "CONNECT"s; // unused
+		case EMethod::OPTIONS: return "OPTIONS"s; // unused
+		case EMethod::TRACE: return "TRACE"s; // unused
+		default: break;
+	}
+	return "Unknown Method (This shouldn't happen)"s;
 }
