@@ -1,8 +1,11 @@
 #ifndef HTTPResponse_HPP
 # define HTTPResponse_HPP
 
+#include "enum_utils.hpp"
 #include <string>
-#include "HTTPRequest.hpp"
+// #include "HTTPRequest.hpp"
+
+class HTTPRequest;
 
 /** TODO: Eventually base this around HTTP request class.
  * My suggestion would be:
@@ -26,10 +29,12 @@ class HTTPResponse
 		/** Information from the request used to execute & find out what response should say */
 		EMethod e_method_;
 		// TODO: add variable for all the headers once that getter is set up
-
+		std::string request_target_;
+		std::string http_version_;
+		std::string field_line_;
 
 		/** Items that will actually end up in the response itself */
-		std::string version_ {"HTTP/1.1"};
+		// std::string version_ {"HTTP/1.1"};
 		int			code_ {200};
 		std::string codeMessage_ {"OK"};
 		std::string contentType_ {"text/html"};

@@ -1,7 +1,12 @@
 #include "HTTPResponse.hpp"
+#include "HTTPRequest.hpp"
+#include <iostream>
 
 /** Construct a HTTPResponse object out of a HTTPRequest object. */
-HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod())
+HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod()),
+												request_target_(request.getRequestTarget()),
+												http_version_(request.getHTTPVersion()),
+												field_line_(request.getFieldLine())
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";
@@ -14,9 +19,9 @@ int	HTTPResponse::buildResponse()
 	contentLength_ = body_.length();
 
 	// compose the message
-	response_ = "HTTP/1.1 " + std::to_string(code_) + codeMessage_ + "\r\n";
-	response_ += "Content-Length: " + std::to_string(body_.length()) + "\n";
-	/** add each existing header, some kind of check to see which exist or just 
+	response_ = http_version_ + " " + std::to_string(code_) + codeMessage_ + "\r\n";
+	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
+	/** add each existing header, some kind of check to see which exist or just
 	add all of them and some are empty strings? */
 	response_ += "And now the other headers, etc, etc.\r\n";
 

@@ -9,7 +9,16 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 
 }
 
-void HTTPRequest::addMessageBody(std::string_view data, ERequestStatus status)
+HTTPResponse HTTPRequest::generateHTTPResponse()
+{
+	HTTPResponse response(*this);
+
+	response.buildResponse();
+
+	return response;
+}
+
+void HTTPRequest::appendMessageBody(std::string_view data, ERequestStatus status)
 {
 	e_request_status_ = status;
 
@@ -404,3 +413,4 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
 			return ft::tolower(ua) == ft::tolower(ub);
 		});
 }
+

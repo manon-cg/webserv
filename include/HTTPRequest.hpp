@@ -2,17 +2,12 @@
 # define HTTPRequest_HPP
 
 # include "HTTPRules.hpp"
+# include "HTTPResponse.hpp"
 # include <expected>
 # include <iostream>
 # include <vector>
 # include <unordered_map>
-# include <HTTPResponse.hpp>
 
-/**
- * TODO:
- * - Change parseHTTPRequest return to expected bool instead of void.
- * - Reason: Mentioned in the HTTPRules header file.
- */
 class HTTPRequest : public HTTPRules
 {
 	private:
@@ -23,8 +18,9 @@ class HTTPRequest : public HTTPRules
 	public:
 		HTTPRequest(std::string_view request);
 
+		HTTPResponse generateHTTPResponse();
 		std::expected<bool, EHTTPStatusCode> parseHTTPRequest(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
-		void addMessageBody(std::string_view append, ERequestStatus status);
+		void appendMessageBody(std::string_view append, ERequestStatus status);
 
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
