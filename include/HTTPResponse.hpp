@@ -22,6 +22,9 @@ class HTTPResponse
 		/* getters */
 		std::string getResponse() const;
 
+		/* debugging */
+		void printResponse();
+
 	private:
 		// std::string response_ {"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\nThis is a response!\n"};
 		std::string response_ {""};

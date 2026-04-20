@@ -1,0 +1,51 @@
+/** Temporary main to integrate into the server loop later */
+
+#include "colors.hpp"
+#include "Client.hpp"
+#include "Config.hpp"
+#include "HTTPRequest.hpp"
+
+/**	Little to do list for myself
+ *	-create class to bridge the gap and combine everything needed into one
+ *	-catch response
+ *	more to be added
+*/
+
+int main(void)
+{
+	// a string that would be send by the client
+
+		// compulsory fields, make sure these are in the request
+		// "Host"sv,
+		// "Content-Type"sv,
+		// "User-Agent"sv,
+
+
+	// std::string requestStr = "POST /users HTTP/1.1r\r\nHost: fakehost.com\r\n\r\nBody content here\r\n";
+	std::string requestStr = "GET /index.htmlHTTP /1.1\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 0\r\n\r\n";
+	// std::string requestStr = "GET /users HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 49\r\nUser-Agent: 1, Mozilla/5.0 (<system-information>) <platform> (<platform-details>) <extensions>, 2\r\n\r\nname=FirstName+LastName&email=bsmth%40example.com";
+
+	// create a request object from the input string
+	HTTPRequest request(requestStr);
+
+	// parse request, storing info from string in variables
+	request.parseHTTPRequest();
+
+	// print request for testing
+	//request.print();
+
+	// option 1: request.executeRequest() or something along those lines, updating the obj
+	// option 2: inside generateHTTPResponse we have an execution
+
+	HTTPResponse response = request.generateHTTPResponse();
+
+	response.printResponse();
+
+	// add a string containing the actual response to the response object
+	response.buildResponse();
+
+	// print the response string we just built for testing
+	std::cout << "\n" << BRIGHT_CYAN << "Printing the actual response line for return now:\n" RESET << response.getResponse();
+
+	return 0;
+}
