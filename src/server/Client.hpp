@@ -8,7 +8,7 @@ class Client
 	private:
 		const int	fd_; /*the file descriptor associated with the client*/
 		// const int 	server_;
-		int			status_;
+		// int			status_;
 		std::string	request_; /*the (partial) request is store here*/
 		std::string	response_; /*the reply is store here*/
 	public:
