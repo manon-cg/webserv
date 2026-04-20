@@ -2,6 +2,8 @@
 #include "HTTPRequest.hpp"
 #include <iostream>
 
+#include "colors.hpp"
+
 /** Construct a HTTPResponse object out of a HTTPRequest object. */
 HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod()),
 												request_target_(request.getRequestTarget()),
@@ -19,7 +21,7 @@ int	HTTPResponse::buildResponse()
 	contentLength_ = body_.length();
 
 	// compose the message
-	response_ = http_version_ + " " + std::to_string(code_) + codeMessage_ + "\r\n";
+	response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
 	/** add each existing header, some kind of check to see which exist or just
 	add all of them and some are empty strings? */
@@ -34,4 +36,19 @@ int	HTTPResponse::buildResponse()
 std::string HTTPResponse::getResponse() const
 {
 	return response_;
+}
+
+/* Debugging */
+void HTTPResponse::printResponse()
+{
+	std::cout << BRIGHT_BLUE "Response object print:" << RESET << "\n";
+
+	std::cout << "request_target_: " << request_target_ << "\n"
+			  << "http_version_: "  << http_version_ << "\n"
+			  << "field_line_: " << field_line_ << "\n"
+			  << "return code: '" << code_ << "'\n"
+			  << "code message_: '" << codeMessage_ << "'\n";
+
+	// to print: method, contentType, contentLength, body
+
 }
