@@ -51,33 +51,35 @@ int	addClient(int epoll_fd, std::map<int, Client> *clientData, int active_fd)
 	return 0;
 }
 
-std::expected<vector<int>, EReturnValues> addnewserver(Config ConfigData, int index)
+std::expected<int, EReturnValues> addnewserver(int epoll_fd, Config ConfigData, int index)
 {
 	auto	serverConfig = ConfigData.getServerOnIndex(index);
 	if (!serverConfig)
 	{
 		std::cerr << "Error creating server\n";
-		return EReturnValues::(int)FAILURE_FATAL;
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
+	int	server_fd;
+
 	/* ===== SOCKET CREATION =====
 	* Create a TCP socket for IPv4 connections.
 	* Returns a file descriptor that represents this socket endpoint.
 	*/
-	server_sock[i] = socket(AF_INET, SOCK_STREAM, 0);
-	if (server_sock[i] == -1)
+	server_fd = socket(AF_INET, SOCK_STREAM, 0);
+	if (server_fd == -1)
 	{
 		std::cerr << "socket creation failed" << std::endl;
-		return 1;
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
 
 	/* ===== NON-BLOCKING MODE =====
 	* Make socket non-blocking so read/write/accept return immediately.
 	* This is essential for poll(), as we don't want operations to hang.
 	*/
-	if (fcntl(server_sock[i], F_SETFL, fcntl(server_sock[i], F_GETFL, 0) | O_NONBLOCK) == -1)
+	if (fcntl(server_fd, F_SETFL, fcntl(server_fd, F_GETFL, 0) | O_NONBLOCK) == -1)
 	{
 		std::cerr << "fcntl failed\n";
-		return 1;
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
 
 	/* ===== SOCKET OPTIONS =====
@@ -86,9 +88,9 @@ std::expected<vector<int>, EReturnValues> addnewserver(Config ConfigData, int in
 	* (prevents "Address already in use" errors)
 	*/
 	int opt = 1;
-	if (setsockopt(server_sock[i], SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(int)) < 0)
+	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(int)) < 0)
 		std::cerr << "setsocketop(SO_REUSEPORT) failed\n";
-	if (setsockopt(server_sock[i], SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(int)) < 0)
+	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(int)) < 0)
 		std::cerr << "setsocketop(SO_REUSEADDR) failed\n";
 
 	/* ===== ADDRESS CONFIGURATION =====
@@ -98,35 +100,30 @@ std::expected<vector<int>, EReturnValues> addnewserver(Config ConfigData, int in
 	* - Port grabbed from config (htons converts to network byte order)
 	*/
 	struct sockaddr_in	server_addr;
-	auto	ServerOnIndex = config.getServerOnIndex(i);
-	if (!ServerOnIndex)
-	{
-		// cry
-		return 1;
-	}
 	server_addr.sin_family = AF_INET;
 	server_addr.sin_addr.s_addr = INADDR_ANY;
-	server_addr.sin_port = htons(ServerOnIndex->getListen()); // swap with config.getListen
+	server_addr.sin_port = htons(serverConfig->getListen()); // swap with config.getListen
 
 	epoll_event ev;
 	ev.events = EPOLLIN;
-	ev.data.fd = server_sock[i];
-	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, server_sock[i], &ev) == -1)
+	ev.data.fd = server_fd;
+	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, server_fd, &ev) == -1)
 	{
 		std::cerr << "epoll_ctl failed\n";
-		return 1;
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
 
 	/* ===== BIND =====
 	* Assign the configured address to the socket.
 	* After this, the socket "owns" this IP:port combination.
 	*/
-	if (bind(server_sock[i], (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1)
+	if (bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1)
 	{
 		std::cerr << "bind failed\n";
-		return 1;
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
-
+	listen(server_fd, 10);
+	return int(server_fd);
 }
 
 int	placeholder_start_server(Config config)
@@ -143,75 +140,11 @@ int	placeholder_start_server(Config config)
 	for (int i = 0; i < config.getServerCount(); i++)
 	{
 		//splitting server creation into its own function
-		//auto newserverfd = addnewserver( Config serverconfig, i);
-		/* ===== SOCKET CREATION =====
-		* Create a TCP socket for IPv4 connections.
-		* Returns a file descriptor that represents this socket endpoint.
-		*/
-		server_sock[i] = socket(AF_INET, SOCK_STREAM, 0);
-		if (server_sock[i] == -1)
-		{
-			std::cerr << "socket creation failed" << std::endl;
+		auto newserverfd = addnewserver(epoll_fd, config, i);
+		if (!newserverfd.has_value())
+		//	cry again
 			return 1;
-		}
-
-		/* ===== NON-BLOCKING MODE =====
-		* Make socket non-blocking so read/write/accept return immediately.
-		* This is essential for poll(), as we don't want operations to hang.
-		*/
-		if (fcntl(server_sock[i], F_SETFL, fcntl(server_sock[i], F_GETFL, 0) | O_NONBLOCK) == -1)
-		{
-			std::cerr << "fcntl failed\n";
-			return 1;
-		}
-
-		/* ===== SOCKET OPTIONS =====
-		* SO_REUSEPORT: Allow multiple sockets on same port
-		* SO_REUSEADDR: Allow immediate reuse of address after restart
-		* (prevents "Address already in use" errors)
-		*/
-		int opt = 1;
-		if (setsockopt(server_sock[i], SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(int)) < 0)
-			std::cerr << "setsocketop(SO_REUSEPORT) failed\n";
-		if (setsockopt(server_sock[i], SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(int)) < 0)
-			std::cerr << "setsocketop(SO_REUSEADDR) failed\n";
-
-		/* ===== ADDRESS CONFIGURATION =====
-		* Configure where the server listens:
-		* - IPv4 (AF_INET)
-		* - Any network interface (INADDR_ANY = 0.0.0.0)
-		* - Port grabbed from config (htons converts to network byte order)
-		*/
-		struct sockaddr_in	server_addr;
-		auto	ServerOnIndex = config.getServerOnIndex(i);
-		if (!ServerOnIndex)
-		{
-			// cry
-			return 1;
-		}
-		server_addr.sin_family = AF_INET;
-		server_addr.sin_addr.s_addr = INADDR_ANY;
-		server_addr.sin_port = htons(ServerOnIndex->getListen()); // swap with config.getListen
-
-		epoll_event ev;
-		ev.events = EPOLLIN;
-		ev.data.fd = server_sock[i];
-		if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, server_sock[i], &ev) == -1)
-		{
-			std::cerr << "epoll_ctl failed\n";
-			return 1;
-		}
-
-		/* ===== BIND =====
-		* Assign the configured address to the socket.
-		* After this, the socket "owns" this IP:port combination.
-		*/
-		if (bind(server_sock[i], (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1)
-		{
-			std::cerr << "bind failed\n";
-			return 1;
-		}
-		listen(server_sock[i], 10);
+		server_sock[i] = newserverfd.value();
 	}
 	while (true)
 	{
