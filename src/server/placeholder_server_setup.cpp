@@ -180,6 +180,7 @@ int	placeholder_start_server(Config config)
 			}
 			else
 			{
+				//split this into client_fd_parsing or something?
 				auto	active_client = clientData.find(active_fd);
 				if (active_client == clientData.end())
 				{
@@ -211,6 +212,7 @@ int	placeholder_start_server(Config config)
 							epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
 							clientData.erase(active_fd);
 							close(active_fd);
+							std::cout << "Client disconnected (server ended connection\n)";
 						}
 						else
 						{
@@ -221,7 +223,7 @@ int	placeholder_start_server(Config config)
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
-					// do pollout stuff
+					// do pollout stuff if this is even relevant?
 					std::cout << "EPOLLOUT recieved\n";
 				}
 			}
