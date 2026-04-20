@@ -1,7 +1,7 @@
 #ifndef ENUM_UTILS_HPP
 # define ENUM_UTILS_HPP
 
-# include <string_view>
+# include <string>
 
 // enum class
 enum class ERequestStatus
@@ -43,6 +43,6 @@ enum class EHTTPStatusCode
 };
 
 // random code to string stuff
-constexpr std::string_view toStringView(EHTTPStatusCode code) noexcept;
+constexpr std::string toString(EHTTPStatusCode code) noexcept;
 
 #endif /* ENUM_UTILS_HPP */

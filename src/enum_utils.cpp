@@ -1,6 +1,6 @@
 #include "enum_utils.hpp"
 
-constexpr std::string_view toStringView(EHTTPStatusCode code) noexcept
+constexpr std::string toString(EHTTPStatusCode code) noexcept
 {
 	switch (code)
 	{
