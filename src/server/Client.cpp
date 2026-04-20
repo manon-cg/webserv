@@ -1,4 +1,5 @@
 #include "Client.hpp"
+#include <iostream>
 //#include "colors.hpp"
 
 Client::Client(const int fd): fd_(fd)
@@ -45,6 +46,7 @@ int	Client::addResponse(const std::string output)
 
 bool	Client::isRequestComplete()
 {
+	std::cout << request_ << std::endl;
 	if (request_.find("\r\n\r\n") != request_.npos)
 		return true;
 	return false;

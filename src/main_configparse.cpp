@@ -4,8 +4,6 @@
 #include "colors.hpp"
 #include "utils_owen.hpp"
 
-
-
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
  */
@@ -19,6 +17,7 @@ int main(int argc, char *argv[])
 	{
 		std::cout << "Going to use default config.\n";
 		Config config; // should set everything to default already
+		placeholder_start_server(config); // adding this so I can be lazy during testing -Owen
 		return 0;
 	}
 	if (argc > 2)
