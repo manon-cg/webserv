@@ -22,6 +22,8 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> parseHTTPRequest(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
 		void appendMessageBody(std::string_view append, ERequestStatus status);
 
+		void print() const;
+
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
