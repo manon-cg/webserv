@@ -46,9 +46,13 @@ void HTTPResponse::printResponse()
 	std::cout << "request_target_: " << request_target_ << "\n"
 			  << "http_version_: "  << http_version_ << "\n"
 			  << "field_line_: " << field_line_ << "\n"
+			  << "method: " << (int)e_method_ << "\n"
 			  << "return code: '" << code_ << "'\n"
-			  << "code message_: '" << codeMessage_ << "'\n";
+			  << "code message_: '" << codeMessage_ << "'\n"
+			  << "contentType_: '" << contentType_ << "'\n"
+			  << "contentLength: '" << contentLength_ << "'\n"
+			  << "body_: '" << body_ << "'\n";
 
-	// to print: method, contentType, contentLength, body
+	std::cout << BRIGHT_BLUE "END response object print:" << RESET << "\n";
 
 }
