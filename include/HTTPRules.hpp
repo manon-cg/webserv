@@ -1,62 +1,23 @@
 #ifndef HTTPRULES_HPP
 # define HTTPRULES_HPP
 
+# include "enum_utils.hpp"
 # include <string_view>
 # include <expected>
 # include <optional>
 
-enum class EMethod
-{
-	GET,
-	HEAD,
-	POST,
-	PUT, // unused
-	DELETE,
-	CONNECT, // unused
-	OPTIONS, // unused
-	TRACE, // unused
-};
-
-enum class EHTTPStatusCode
-{
-	OK = 200,
-	CREATED = 201,
-	BAD_REQUEST = 400,
-	UNAUTHORIZED = 401,
-	FORBIDDEN = 403,
-	NOT_FOUND = 404,
-	METHOD_NOT_ALLOWED = 405,
-	REQUEST_TIMEOUT = 408,
-	CONTENT_TOO_LARGE = 413,
-	URI_TOO_LONG = 414,
-	UNSUPPORTED_MEDIA_TYPE = 415,
-	IM_A_TEAPOT = 418,
-	INTERNAL_SERVER_ERROR = 500,
-	NOT_IMPLEMENTED = 501,
-	HTTP_VERSION_NOT_SUPPORTED = 505,
-};
-
-constexpr std::string_view toStringView(EHTTPStatusCode code) noexcept;
-
-/**
- * TODO:
- * - Change `bool` return to `std::expected<bool, EHTTPStatusCode>`
- * - Reason: We need to be able to differentiate between "lacking data" and "malformed data".
- * If data is lacking, `false` can be returned. Otherwise a status code gets returned to
- * specify what error ocurred. `true` is when the message request has been completed.
- */
 class HTTPRules
 {
 	protected:
 		static constexpr std::size_t CRLF_LEN = 2;
 
 		// HTTP Message (RFC 9112)
-		static bool isHTTPMessage(std::string_view strv) noexcept;
-		static bool isStartLine(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isHTTPMessage(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isStartLine(std::string_view strv) noexcept;
 		static bool isMessageBody(std::string_view strv) noexcept;
 
 		// Request Line (RFC 9112)
-		static bool isRequestLine(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isRequestLine(std::string_view strv) noexcept;
 		static bool isMethod(std::string_view strv) noexcept;
 		static bool isRequestTarget(std::string_view strv) noexcept;
 		static bool isOriginForm(std::string_view strv) noexcept;
@@ -72,10 +33,10 @@ class HTTPRules
 		static bool isHTTPName(std::string_view strv) noexcept;
 
 		// Header Fields (RFC 9112)
-		static bool isFieldLine(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isFieldLine(std::string_view strv) noexcept;
 		static bool isFieldName(std::string_view strv) noexcept;
-		static bool isFieldValue(std::string_view strv) noexcept;
-		static bool isFieldContent(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isFieldValue(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isFieldContent(std::string_view strv) noexcept;
 		static bool isFieldVChar(unsigned char chr) noexcept;
 		static bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
 
@@ -87,11 +48,11 @@ class HTTPRules
 		static bool isPctEncoded(std::string_view strv) noexcept;
 
 		// Chunked Transfer Encoding (RFC 9112)
-		static bool isChunkedBody(std::string_view strv) noexcept;
-		static bool isChunk(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isChunkedBody(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isChunk(std::string_view strv) noexcept;
 		static bool isChunkSize(std::string_view strv) noexcept;
 		static bool isChunkData(std::string_view strv) noexcept;
-		static bool isLastChunk(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isLastChunk(std::string_view strv) noexcept;
 		static bool isChunkExt(std::string_view strv) noexcept; // Ext - Extension
 		static bool isChunkExtName(std::string_view strv) noexcept;
 		static bool isChunkExtVal(std::string_view strv) noexcept;

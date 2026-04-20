@@ -3,6 +3,7 @@
 #include "Config.hpp"
 #include "colors.hpp"
 #include "utils_owen.hpp"
+#include "HTTPRequest.hpp"
 
 /** Main to take arguments from commandline and parse the config file. Should
  * be copied to the real final main.
@@ -42,7 +43,7 @@ int main(int argc, char *argv[])
 		return 1;
 	if (config.fillOutLocations() == 2)  // change to enum class
 		return 1;
-	
+
 	if (config.debugMode_)
 	{
 		std::cout << "\n" GREEN "AFTER ROUND 2 OF PARSING:" RESET;
@@ -53,18 +54,18 @@ int main(int argc, char *argv[])
 	placeholder_start_server(config);
 	configFile.close();
 
-	// // testing the config getter
-	// std::cout << "Autoindex for server at index 2 is: "
-	// 	      << config.getServerBool(2, Server::EServerDirectives::AUTOINDEX).value()
-	// 		  << "\n";
+	// testing the config getter
+	std::cout << "Autoindex for server at index 2 is: "
+		      << config.getServerBool(2, Server::EServerDirectives::AUTOINDEX).value()
+			  << "\n";
 
-	// std::cout << "Listen for server at index 1 is: "
-	//           << config.getServerInt(1, Server::EServerDirectives::LISTEN).value()
-	// 		  << "\n";
+	std::cout << "Listen for server at index 1 is: "
+	          << config.getServerInt(1, Server::EServerDirectives::LISTEN).value()
+			  << "\n";
 
-	// std::cout << "Hostname for server at index 0 is: "
-	//           << config.getServerStr(0, Server::EServerDirectives::HOSTNAME).value()
-	// 		  << "\n";
+	std::cout << "Hostname for server at index 0 is: "
+	          << config.getServerStr(0, Server::EServerDirectives::HOSTNAME).value()
+			  << "\n";
 
 
 	return 0;

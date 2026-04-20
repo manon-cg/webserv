@@ -2,25 +2,25 @@
 # define HTTPRequest_HPP
 
 # include "HTTPRules.hpp"
+# include "HTTPResponse.hpp"
 # include <expected>
 # include <iostream>
 # include <vector>
 # include <unordered_map>
 
-/**
- * TODO:
- * - Change parseHTTPRequest return to expected bool instead of void.
- * - Reason: Mentioned in the HTTPRules header file.
- */
 class HTTPRequest : public HTTPRules
 {
 	private:
 		enum class EMessageBody;
+		struct CaseInsensitiveHash;
+		struct CaseInsensitiveEqual;
 
 	public:
 		HTTPRequest(std::string_view request);
 
-		std::expected<void, EHTTPStatusCode> parseHTTPRequest() noexcept;
+		HTTPResponse generateHTTPResponse();
+		std::expected<bool, EHTTPStatusCode> parseHTTPRequest(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
+		void appendMessageBody(std::string_view append, ERequestStatus status);
 
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
@@ -29,6 +29,7 @@ class HTTPRequest : public HTTPRules
 		std::string_view getFieldLine() const;
 		std::string_view getMessageBody() const;
 		EMessageBody getMessageBodyType() const;
+		std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest::CaseInsensitiveHash, HTTPRequest::CaseInsensitiveEqual> getFieldLineMap() const;
 
 	private:
 		struct CaseInsensitiveHash
@@ -48,18 +49,28 @@ class HTTPRequest : public HTTPRules
 			CHUNKED,
 		};
 
+		enum class ERequestState
+		{
+			START_LINE,
+			FIELD_LINE,
+			MESSAGE_BODY,
+			END,
+		};
+
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 
-		std::string request_;
+		std::string request_; // Stores start_line and field_line except for message_body;
+		ERequestStatus e_request_status_ {ERequestStatus::INCOMPLETE};
+		ERequestState e_request_state {ERequestState::START_LINE};
 
 		std::string_view request_line_;
 		EMethod e_method_;
 		std::string_view request_target_;
 		std::string_view http_version_;
-		std::expected<void, EHTTPStatusCode> parseRequestLine() noexcept;
-		std::expected<void, EHTTPStatusCode> extractMethod() noexcept;
-		std::expected<void, EHTTPStatusCode> extractRequestTarget() noexcept;
-		std::expected<void, EHTTPStatusCode> extractHTTPVersion() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
+		std::expected<bool, EHTTPStatusCode> extractMethod() noexcept;
+		std::expected<bool, EHTTPStatusCode> extractRequestTarget() noexcept;
+		std::expected<bool, EHTTPStatusCode> extractHTTPVersion() noexcept;
 
 		std::string_view field_line_;
 		std::unordered_map<std::string_view,
@@ -68,18 +79,18 @@ class HTTPRequest : public HTTPRules
 							HTTPRequest::CaseInsensitiveEqual> field_line_map_;
 		std::size_t content_length_ {0};
 		EMessageBody e_message_body_type_;
-		std::expected<void, EHTTPStatusCode> parseFieldLine() noexcept;
-		std::expected<void, EHTTPStatusCode> hasRequiredFieldNames() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;
+		std::expected<bool, EHTTPStatusCode> hasRequiredFieldNames() noexcept;
 		void extractContentLength() noexcept;
 
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
 
-		std::string_view message_body_;
-		std::expected<void, EHTTPStatusCode> parseMessageBody() noexcept;
-		std::expected<void, EHTTPStatusCode> parseEmptyBody() noexcept;
-		std::expected<void, EHTTPStatusCode> parseContentLengthBody() noexcept;
-		std::expected<void, EHTTPStatusCode> parseChunkedBody() noexcept;
+		std::string message_body_;
+		std::expected<bool, EHTTPStatusCode> parseMessageBody() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
+		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
 };
 
 #endif /* HTTPRequest_HPP */

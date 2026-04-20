@@ -54,12 +54,13 @@ int	addClient(int epoll_fd, std::map<int, Client> *clientData, int active_fd)
 int	placeholder_start_server(Config config)
 {
 	std::map<int, Client>	clientData;
-	int						server_sock[config.getServerCount()]; // add vector size slots
+	std::vector<int>		server_sock;
 	int						epoll_fd;
 	epoll_event				events[128];
 
 	std::cout << "Starting server loop\n";
 	epoll_fd = epoll_create1(0); // no flags just yet
+	server_sock.reserve(config.getServerCount());
 	for (int i = 0; i < config.getServerCount(); i++)
 	{
 		/* ===== SOCKET CREATION =====
