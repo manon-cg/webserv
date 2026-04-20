@@ -1,5 +1,6 @@
 #include "HTTPRequest.hpp"
 #include "ft.hpp"
+#include "colors.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -349,6 +350,37 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseChunkedBody() noexcept
 	if (!message_body_ret.value()) return false;
 
 	return true;
+}
+
+
+void HTTPRequest::print() const
+{
+	std::cout	<< GREEN "---HTTP REQUEST START---\n" RESET
+				<< request_ << "\n"
+				<< RED "---HTTP REQUEST END---\n" RESET
+				<< GREEN "---START LINE BEGIN---\n" RESET
+				<< "Request Line:\t" << request_line_ << "\n"
+				<< "Method:\t\t" << toString(e_method_) << "\n"
+				<< "Request Target:\t" << request_target_ << "\n"
+				<< "HTTP Version:\t" << http_version_ << "\n"
+				<< RED "---START LINE END---\n" RESET
+				<< GREEN "---FIELD LINE START---\n" RESET
+				<< "Field Lines:\n" << field_line_ << "\n"
+				<< BRIGHT_YELLOW << "MAPPED FIELD LINES START\n" << RESET;
+				for (auto field_line : field_line_map_)
+				{
+					std::cout << field_line.first << ": ";
+					for (auto field_value : field_line.second)
+					{
+						std::cout << "[" << field_value << "] ";
+					}
+					std::cout << "\n";
+				}
+	std::cout	<< RED << "MAPPED FIELD LINES END\n" << RESET
+				<< RED "---FIELD LINE END---\n" RESET
+				<< GREEN "---MESSAGE BODY START---\n" RESET
+				<< message_body_ << "\n"
+				<< RED "---MESSAGE BODY END---\n" RESET;
 }
 
 
