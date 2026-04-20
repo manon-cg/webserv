@@ -172,7 +172,7 @@ int	placeholder_start_server(Config config)
 				{
 					std::cout << "EPOLLIN recieved\n";
 					char buffer[2048];
-					ssize_t	bytesread = read(active_fd, buffer, sizeof(buffer) -1);
+					ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) -1);
 					if (bytesread == 0)
 					{
 						// client disconnected
@@ -184,10 +184,12 @@ int	placeholder_start_server(Config config)
 					{
 						buffer[bytesread] = '\0';
 						active_client->second.addInputToRequest(buffer); // add step to check for completion
-
-						// assuming it is complete here
-						active_client->second.addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-						write(active_fd, active_client->second.getResponse().c_str(), active_client->second.getResponseLength());
+						if (active_client->second.isRequestComplete() == true)
+						{
+							// send it off to HTTP parsing, and use the proper returned result from HTTPresponse to get the response sorted
+							active_client->second.addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							write(active_fd, active_client->second.getResponse().c_str(), active_client->second.getResponseLength());
+						}
 					}
 					//else if (errno != EAGAIN)
 				}
