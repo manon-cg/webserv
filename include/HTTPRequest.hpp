@@ -31,7 +31,11 @@ class HTTPRequest : public HTTPRules
 		std::string_view getFieldLine() const;
 		std::string_view getMessageBody() const;
 		EMessageBody getMessageBodyType() const;
+		std::string		getResponseBody() const;
 		std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest::CaseInsensitiveHash, HTTPRequest::CaseInsensitiveEqual> getFieldLineMap() const;
+
+		// can be privatised when we have an execute it's run within
+		void handleGET();
 
 	private:
 		struct CaseInsensitiveHash
@@ -93,6 +97,8 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
+
+		std::string response_body_; // if execute() generates a body to be used in response
 };
 
 #endif /* HTTPRequest_HPP */

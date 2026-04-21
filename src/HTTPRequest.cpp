@@ -409,6 +409,11 @@ std::string_view HTTPRequest::getFieldLine() const
 	return field_line_;
 }
 
+std::string		HTTPRequest::getResponseBody() const
+{
+	return response_body_;
+}
+
 std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest::CaseInsensitiveHash, HTTPRequest::CaseInsensitiveEqual> HTTPRequest::getFieldLineMap() const
 {
 	return field_line_map_;
@@ -446,3 +451,25 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
 		});
 }
 
+#include <fstream>
+
+/** Function during execution if the method is GET. Add a return value later. */
+void HTTPRequest::handleGET()
+{
+	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
+
+	std::ifstream infile((std::string)request_target_);
+
+	if (!infile)
+	{
+		std::cout << "Failed to open! This is where I would change the status code!\n";
+		// store new status code!
+		return ;
+	}
+	
+	infile >> response_body_;
+	// check success?
+
+	infile.close();
+
+}

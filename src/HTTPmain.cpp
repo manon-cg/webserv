@@ -27,7 +27,7 @@ int main(void)
 	request.print();
 
 	// option 1: request.executeRequest() or something along those lines, updating the obj
-	// option 2: inside generateHTTPResponse we have an execution
+	request.handleGET(); // this would normally be inside execute()
 
 	HTTPResponse response = request.generateHTTPResponse();
 
