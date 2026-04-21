@@ -21,11 +21,13 @@ class HTTPRequest : public HTTPRules
 		void executeRequest();
 
 		HTTPResponse generateHTTPResponse();
-		std::expected<bool, EHTTPStatusCode> parseHTTPRequest(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
-		void appendMessageBody(std::string_view append, ERequestStatus status);
+		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
+		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
 
 		void print() const;
 
+		void setStatusCode(EHTTPStatusCode status_code);
+		EHTTPStatusCode getStatusCode() const;
 		std::string_view getRequestLine() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
@@ -68,8 +70,9 @@ class HTTPRequest : public HTTPRules
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 
 		std::string request_; // Stores start_line and field_line except for message_body;
+		EHTTPStatusCode e_status_code_ {EHTTPStatusCode::OK};
 		ERequestStatus e_request_status_ {ERequestStatus::INCOMPLETE};
-		ERequestState e_request_state {ERequestState::START_LINE};
+		ERequestState e_request_state_ {ERequestState::START_LINE};
 
 		std::string_view request_line_;
 		EMethod e_method_;
