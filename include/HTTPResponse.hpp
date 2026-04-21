@@ -41,7 +41,7 @@ class HTTPResponse
 		EHTTPStatusCode code_ {EHTTPStatusCode::OK};
 		std::string contentType_ {"text/html"};
 		int			contentLength_ {0};
-		std::string body_ {"This is a response!\n"};
+		std::string body_ {"This is a default response!\n"};
 };
 
 #endif /* HTTPResponse_HPP */

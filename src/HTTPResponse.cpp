@@ -9,8 +9,8 @@ HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod())
 												request_target_(request.getRequestTarget()),
 												http_version_(request.getHTTPVersion()),
 												field_line_(request.getFieldLine()),
-												body_(request.getResponseBody()),
-												code_(request.getStatusCode())
+												code_(request.getStatusCode()),
+												body_(request.getResponseBody())
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";

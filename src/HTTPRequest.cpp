@@ -475,6 +475,18 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
 }
 
 #include <fstream>
+// #include <cstring>
+// #include <errno.h>
+
+/**
+ * TODO: things to figure out for proper GET handling
+ * > check if the request has a field with 
+ * > if path listed is folder instead of file, do we check index.html & index.htm files within that folder?
+ * > find a way to guess content type so we can have a content-type header in the response
+ * > if request has an 'accept' header, we need to check if the response is allowed
+ * > find a way to pass environmental variables to CGI
+ * 
+ */
 
 /** Function during execution if the method is GET. Add a return value later. */
 void HTTPRequest::handleGET()
@@ -485,14 +497,21 @@ void HTTPRequest::handleGET()
 
 	if (!infile)
 	{
-		std::cout << "Failed to open! This is where I would change the status code!\n";
-		// store new status code!
+		// std::cout << "Failed to open! This is where I would change the status code!\n";
+		// std::cerr << "Error: " << std::strerror(errno) << "\n";
+		if (errno == EACCES)
+			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+		else
+			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		return ;
 	}
-	
-	infile >> response_body_;
-	// check success?
+
+	// do something with the file content? just storing it as the response body now
+	std::string line;
+	while (getline(infile, line))
+		response_body_ += line += "\n";
+
+	// check success? in case we need to change the status code from SUCCESS
 
 	infile.close();
-
 }
