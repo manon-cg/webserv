@@ -21,6 +21,7 @@ enum class EMethod
 	CONNECT, // unused
 	OPTIONS, // unused
 	TRACE, // unused
+	PATCH, // unused
 };
 
 enum class EHTTPStatusCode

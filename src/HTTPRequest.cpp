@@ -1,9 +1,11 @@
 #include "HTTPRequest.hpp"
 #include "ft.hpp"
+#include "http_utils.hpp"
 #include "colors.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <unordered_set>
 
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
@@ -12,6 +14,16 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 
 void HTTPRequest::executeRequest()
 {
+	switch (e_method_)
+	{
+		case EMethod::GET: break;
+		case EMethod::HEAD: break;
+		case EMethod::POST: handlePOST(); break;
+		case EMethod::DELETE: break;
+		default:
+			break;
+	}
+
 	// Does whatever executeRequest is supposed to do.
 }
 
@@ -110,23 +122,20 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseRequestLine() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::extractMethod() noexcept
 {
-	static const std::unordered_map<std::string_view, EMethod> method_map =
-	{
-		{"GET", EMethod::GET},
-		{"HEAD", EMethod::HEAD},
-		{"POST", EMethod::POST},
-		{"DELETE", EMethod::DELETE},
-	};
 	const std::size_t space_pos = request_line_.find(' ');
 	const std::string_view method_str = request_line_.substr(0, space_pos);
-	auto method_map_it = method_map.find(method_str);
-	if (method_map_it != method_map.end())
+	auto supported_methods_it = http::supported_methods.find(method_str);
+	if (supported_methods_it != http::supported_methods.end())
 	{
-		e_method_ = method_map_it->second;
+		e_method_ = supported_methods_it->second;
+	}
+	else if (http::unsupported_methods.count(method_str))
+	{
+		return std::unexpected(EHTTPStatusCode::METHOD_NOT_ALLOWED);
 	}
 	else
 	{
-		return std::unexpected(EHTTPStatusCode::METHOD_NOT_ALLOWED);
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
 
 	return true;
@@ -150,17 +159,11 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::extractRequestTarget() noexcep
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::extractHTTPVersion() noexcept
 {
-	using namespace std::string_view_literals;
-
-	const std::array http_versions =
-	{
-		"HTTP/1.1"sv,
-	};
 	const std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
 	const std::size_t http_version_start = second_space_pos;
 	const std::size_t http_version_len = request_line_.length() - http_version_start;
 	http_version_ = request_line_.substr(http_version_start, http_version_len);
-	for (std::string_view http_version : http_versions)
+	for (std::string_view http_version : http::supported_http_versions)
 	{
 		if (http_version == http_version_)
 			return true;
@@ -260,20 +263,23 @@ std::string_view HTTPRequest::stripDoubleQuotes(std::string_view quoted_string) 
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::hasRequiredFieldNames() noexcept
 {
-	using namespace std::string_view_literals;
-
-	constexpr std::array required_fields =
-	{
-		"Host"sv,
-		"Content-Type"sv,
-		"User-Agent"sv,
-	};
-
-	for (const std::string_view field : required_fields)
+	for (const std::string_view field : http::required_fields)
 	{
 		if (!field_line_map_.contains(field))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
+
+
+
+	return true;
+}
+
+std::expected<bool, EHTTPStatusCode> HTTPRequest::validateFieldLines() noexcept
+{
+	// TODO: check if hostname is valid.
+	auto host_header = field_line_map_.find("Host");
+	if (host_header->second.size() != 1)
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	auto content_length = field_line_map_.find("Content-Length");
 	auto transfer_encoding = field_line_map_.find("Transfer-Encoding");
@@ -298,8 +304,6 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::hasRequiredFieldNames() noexce
 	{
 		e_message_body_type_ = EMessageBody::NONE;
 	}
-
-	return true;
 }
 
 void HTTPRequest::extractContentLength() noexcept
@@ -469,3 +473,7 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
 		});
 }
 
+void HTTPRequest::handlePOST() noexcept
+{
+
+}

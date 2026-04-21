@@ -32,12 +32,11 @@ class HTTPResponse
 		/** Information from the request used to execute & find out what response should say */
 		EMethod e_method_;
 		// TODO: add variable for all the headers once that getter is set up
-		std::string request_target_;
-		std::string http_version_;
+		// std::string request_target_;
+		std::string http_version_ {"HTTP/1.1"};
 		std::string field_line_;
 
 		/** Items that will actually end up in the response itself */
-		// std::string version_ {"HTTP/1.1"};
 		EHTTPStatusCode code_ {EHTTPStatusCode::OK};
 		std::string contentType_ {"text/html"};
 		int			contentLength_ {0};

@@ -14,7 +14,7 @@ int main(void)
 
 
 	// std::string requestStr = "POST /users HTTP/1.1r\r\nHost: fakehost.com\r\n\r\nBody content here\r\n";
-	std::string requestStr = "OPTION /indexhtml HTTP/1.2\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";
+	std::string requestStr = "OPTIONS /indexhtml HTTP/1.2\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";
 	// std::string requestStr = "GET /users HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 49\r\nUser-Agent: 1, Mozilla/5.0 (<system-information>) <platform> (<platform-details>) <extensions>, 2\r\n\r\nname=FirstName+LastName&email=bsmth%40example.com";
 
 	// create a request object from the input string

@@ -6,8 +6,8 @@
 
 /** Construct a HTTPResponse object out of a HTTPRequest object. */
 HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod()),
-												request_target_(request.getRequestTarget()),
-												http_version_(request.getHTTPVersion()),
+												// request_target_(request.getRequestTarget()),
+												// http_version_(request.getHTTPVersion()),
 												field_line_(request.getFieldLine()),
 												code_(request.getStatusCode())
 {
@@ -44,14 +44,13 @@ void HTTPResponse::printResponse()
 {
 	std::cout << BRIGHT_BLUE "Response object print:" << RESET << "\n";
 
-	std::cout << "request_target_: " << request_target_ << "\n"
-			  << "http_version_: "  << http_version_ << "\n"
-			  << "field_line_: " << field_line_ << "\n"
-			  << "method: " << static_cast<int>(e_method_) << "\n"
-			  << "return code: '" << static_cast<int>(code_) << "'\n"
-			  << "contentType_: '" << contentType_ << "'\n"
-			  << "contentLength: '" << contentLength_ << "'\n"
-			  << "body_: '" << body_ << "'\n";
+	std::cout	<< "http_version_: " << http_version_ << "\n"
+				<< "field_line_: " << field_line_ << "\n"
+				<< "method: " << static_cast<int>(e_method_) << "\n"
+				<< "return code: '" << static_cast<int>(code_) << "'\n"
+				<< "contentType_: '" << contentType_ << "'\n"
+				<< "contentLength: '" << contentLength_ << "'\n"
+				<< "body_: '" << body_ << "'\n";
 
 	std::cout << BRIGHT_BLUE "END response object print:" << RESET << "\n";
 
