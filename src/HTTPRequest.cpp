@@ -10,6 +10,11 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 
 }
 
+void HTTPRequest::executeRequest()
+{
+	// Does whatever executeRequest is supposed to do.
+}
+
 HTTPResponse HTTPRequest::generateHTTPResponse()
 {
 	HTTPResponse response(*this);
@@ -19,7 +24,7 @@ HTTPResponse HTTPRequest::generateHTTPResponse()
 	return response;
 }
 
-void HTTPRequest::appendMessageBody(std::string_view data, ERequestStatus status)
+void HTTPRequest::appendMessageBody(std::string_view data, ERequestStatus status) noexcept
 {
 	e_request_status_ = status;
 
@@ -29,18 +34,18 @@ void HTTPRequest::appendMessageBody(std::string_view data, ERequestStatus status
 	message_body_ = data.substr(message_body_start);
 }
 
-std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatus e_request_status) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRequest::parse(ERequestStatus e_request_status) noexcept
 {
 	e_request_status_ = e_request_status;
 	std::expected<bool, EHTTPStatusCode> request_ret;
-	if (e_request_state != ERequestState::MESSAGE_BODY)
+	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
 		request_ret = isHTTPMessage(request_);
 		if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 		if (!request_ret.value()) return false;
 	}
 
-	switch (e_request_state)
+	switch (e_request_state_)
 	{
 		case ERequestState::START_LINE:
 		{
@@ -51,7 +56,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatu
 			if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 			if (!request_ret.value() && e_request_status_ == ERequestStatus::TIMEOUT) return (std::unexpected(EHTTPStatusCode::BAD_REQUEST));
 			if (!request_ret.value()) return false;
-			e_request_state = ERequestState::FIELD_LINE;
+			e_request_state_ = ERequestState::FIELD_LINE;
 
 			[[fallthrough]];
 		}
@@ -66,7 +71,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatu
 			if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 			if (!request_ret.value() && e_request_status_ == ERequestStatus::TIMEOUT) return (std::unexpected(EHTTPStatusCode::BAD_REQUEST));
 			if (!request_ret.value()) return false;
-			e_request_state = ERequestState::MESSAGE_BODY;
+			e_request_state_ = ERequestState::MESSAGE_BODY;
 
 			[[fallthrough]];
 		}
@@ -76,7 +81,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatu
 			if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 			if (!request_ret.value() && e_request_status_ == ERequestStatus::TIMEOUT) return (std::unexpected(EHTTPStatusCode::BAD_REQUEST));
 			if (!request_ret.value()) return false;
-			e_request_state = ERequestState::END;
+			e_request_state_ = ERequestState::END;
 			break;
 		}
 		default:
@@ -308,7 +313,15 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseMessageBody() noexcept
 	if (message_body_.empty())
 	{
 		const std::size_t message_body_start = request_.find("\r\n\r\n") + CRLF_LEN * 2;
-		const std::size_t message_body_len = request_.length() - message_body_start;
+		std::size_t message_body_len;
+		if (e_message_body_type_ == EMessageBody::CONTENT_LENGTH)
+		{
+			message_body_len = content_length_;
+		}
+		else
+		{
+			message_body_len = request_.length() - message_body_start;
+		}
 		message_body_ = request_.substr(message_body_start, message_body_len);
 	}
 
@@ -383,6 +396,16 @@ void HTTPRequest::print() const
 				<< RED "---MESSAGE BODY END---\n" RESET;
 }
 
+
+void HTTPRequest::setStatusCode(EHTTPStatusCode status_code)
+{
+	e_status_code_ = status_code;
+}
+
+EHTTPStatusCode HTTPRequest::getStatusCode() const
+{
+	return e_status_code_;
+}
 
 std::string_view HTTPRequest::getRequestLine() const
 {

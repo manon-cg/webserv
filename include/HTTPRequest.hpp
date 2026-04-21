@@ -18,6 +18,8 @@ class HTTPRequest : public HTTPRules
 	public:
 		HTTPRequest(std::string_view request);
 
+		void executeRequest();
+
 		HTTPResponse generateHTTPResponse();
 		std::expected<bool, EHTTPStatusCode> parseHTTPRequest(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
 		void appendMessageBody(std::string_view append, ERequestStatus status);

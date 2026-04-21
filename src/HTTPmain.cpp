@@ -14,14 +14,35 @@ int main(void)
 
 
 	// std::string requestStr = "POST /users HTTP/1.1r\r\nHost: fakehost.com\r\n\r\nBody content here\r\n";
-	std::string requestStr = "GET /index.htmlHTTP /1.1\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 0\r\n\r\n";
+	std::string requestStr = "OPTION /indexhtml HTTP/1.2\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";
 	// std::string requestStr = "GET /users HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 49\r\nUser-Agent: 1, Mozilla/5.0 (<system-information>) <platform> (<platform-details>) <extensions>, 2\r\n\r\nname=FirstName+LastName&email=bsmth%40example.com";
 
 	// create a request object from the input string
 	HTTPRequest request(requestStr);
 
 	// parse request, storing info from string in variables
-	request.parseHTTPRequest();
+	do
+	{
+		auto ret = request.parse(ERequestStatus::TIMEOUT);
+		if (!ret.has_value())
+		{
+			std::cout << "Error\n";
+			request.setStatusCode(ret.error());
+			break;
+		}
+		else if (ret.value() == false)
+		{
+			std::cout << "Incomplete\n";
+			request.setStatusCode(EHTTPStatusCode::BAD_REQUEST);
+			break;
+		}
+		else if (ret.value() == true)
+		{
+			std::cout << "Success\n";
+			request.executeRequest();
+			break;
+		}
+	} while (true);
 
 	// print request for testing
 	request.print();
