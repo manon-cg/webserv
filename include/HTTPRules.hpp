@@ -40,6 +40,18 @@ class HTTPRules
 		static bool isFieldVChar(unsigned char chr) noexcept;
 		static bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
 
+		// Content Type (RFC 9110)
+		static bool isContentType(std::string_view strv) noexcept;
+		static bool isMediaType(std::string_view strv) noexcept;
+		static bool isType(std::string_view strv) noexcept;
+		static bool isSubtype(std::string_view strv) noexcept;
+
+		// Parameter (RFC 9110)
+		static bool isParameters(std::string_view strv) noexcept;
+		static bool isParameter(std::string_view strv) noexcept;
+		static bool isParameterName(std::string_view strv) noexcept;
+		static bool isParameterValue(std::string_view strv) noexcept;
+
 		// URI Components (RFC 3986)
 		static bool isQuery(std::string_view strv) noexcept;
 		static bool isFragment(std::string_view strv) noexcept;

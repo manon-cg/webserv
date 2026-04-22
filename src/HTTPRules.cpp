@@ -379,6 +379,139 @@ bool HTTPRules::isOBSText(unsigned char chr) noexcept
 
 #pragma GCC diagnostic pop
 
+
+/**
+ * ABNF: `Content-Type = media-type`
+ */
+bool HTTPRules::isContentType(std::string_view strv) noexcept
+{
+	return isMediaType(strv);
+}
+
+/**
+ * ABNF: `media-type = type "/" subtype parameters`
+ */
+bool HTTPRules::isMediaType(std::string_view strv) noexcept
+{
+	const std::size_t slash_pos = strv.find('/');
+	if (slash_pos == std::string_view::npos) return false;
+
+	const std::size_t type_start = 0;
+	const std::size_t type_len = slash_pos;
+	const std::string_view type_sv = strv.substr(type_start, type_len);
+	if (!isType(type_sv)) return false;
+
+	const std::size_t subtype_start = slash_pos + 1;
+	std::size_t idx = slash_pos + 1;
+	while (isTChar(static_cast<unsigned char>(strv[idx])))
+		idx += 1;
+	const std::size_t subtype_len = idx - subtype_start;
+	const std::string_view subtype_sv = strv.substr(subtype_start, subtype_len);
+	if (!isSubtype(subtype_sv)) return false;
+
+	if (idx == strv.length()) return true;
+
+	const std::size_t parameters_start = idx + 1;
+	const std::size_t parameters_len = strv.length() - parameters_start;
+	const std::string_view parameters_sv = strv.substr(parameters_start, parameters_len);
+	if (!isParameters(parameters_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `type = token`
+ */
+bool HTTPRules::isType(std::string_view strv) noexcept
+{
+	return isToken(strv);
+}
+
+/**
+ * ABNF: `subtype = token`
+ */
+bool HTTPRules::isSubtype(std::string_view strv) noexcept
+{
+	return isToken(strv);
+}
+
+
+/**
+ * ABNF: `parameters = *( OWS ";" OWS [ parameter ] )`
+ */
+bool HTTPRules::isParameters(std::string_view strv) noexcept
+{
+	if (strv.empty()) return true;
+
+	std::size_t idx = 0;
+	const std::size_t len = strv.length();
+
+	while (idx < len)
+	{
+		std::size_t semicolon_pos = strv.find(";", idx);
+		if (semicolon_pos == std::string_view::npos) return false;
+
+		std::size_t parameter_start = semicolon_pos + 1;
+		std::size_t parameter_len;
+		semicolon_pos = strv.find(";", idx);
+		if (semicolon_pos == std::string_view::npos)
+		{
+			parameter_len = len - parameter_start;
+		}
+		else
+		{
+			parameter_len = semicolon_pos - parameter_start;
+		}
+		std::string_view parameter_sv = strv.substr(parameter_start, parameter_len);
+		std::string_view parameter_trimmed = trim(parameter_sv, " \t");
+		idx += parameter_start + parameter_len;
+		if (parameter_trimmed.empty())
+			continue;
+
+		if (!isParameter(parameter_trimmed)) return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `parameter = parameter-name "=" parameter-value`
+ */
+bool HTTPRules::isParameter(std::string_view strv) noexcept
+{
+	const std::size_t equal_pos = strv.find('=');
+	if (equal_pos == std::string_view::npos) return false;
+
+	const std::size_t parameter_name_start = 0;
+	const std::size_t parameter_name_len = equal_pos;
+	const std::string_view parameter_name_sv = strv.substr(parameter_name_start, parameter_name_len);
+	if (!isParameterName(parameter_name_sv)) return false;
+
+	const std::size_t parameter_value_start = equal_pos + 1;
+	const std::size_t parameter_value_len = strv.length() - parameter_value_start;
+	const std::string_view parameter_value_sv = strv.substr(parameter_value_start, parameter_value_len);
+	if (!isParameterValue(parameter_value_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `parameter-name = token`
+ */
+bool HTTPRules::isParameterName(std::string_view strv) noexcept
+{
+	return isToken(strv);
+}
+
+/**
+ * ABNF: `parameter-value = ( token / quoted-string )`
+ */
+bool HTTPRules::isParameterValue(std::string_view strv) noexcept
+{
+	return isToken(strv) || isQuotedString(strv);
+}
+
+
 /**
  * ABNF: `query = *( pchar / "/" / "?" )`
  */

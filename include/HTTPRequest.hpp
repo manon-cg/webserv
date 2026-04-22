@@ -65,7 +65,6 @@ class HTTPRequest : public HTTPRules
 			END,
 		};
 
-		//
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 		ERequestStatus e_request_status_ {ERequestStatus::INCOMPLETE};
 		ERequestState e_request_state_ {ERequestState::START_LINE};
@@ -100,15 +99,14 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> extractMethod() noexcept;
 		std::expected<bool, EHTTPStatusCode> extractRequestTarget() noexcept;
 		std::expected<bool, EHTTPStatusCode> extractHTTPVersion() noexcept;
-		std::expected<bool, EHTTPStatusCode> hasRequiredFieldNames() noexcept;
+		std::expected<bool, EHTTPStatusCode> validateFieldLines() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
 
-		std::expected<bool, EHTTPStatusCode> validateFieldLines() noexcept;
 
 		void extractContentLength() noexcept;
-		void extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept;
+		void extractFieldValueElements(std::string_view field_name, std::string_view field_value, unsigned char delimiter = ',') noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
 };
 
