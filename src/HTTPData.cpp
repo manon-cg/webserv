@@ -21,7 +21,7 @@ std::string	HTTPData::getRoot() const
 	return root_;
 }
 
-std::string	HTTPData::getUploadpath() const
+std::string	HTTPData::getUploadPath() const
 {
 	return uploadPath_
 }
