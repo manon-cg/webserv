@@ -90,3 +90,7 @@ webserv
 .vscode/c_cpp_properties.json
 # Other
 .vscode
+
+# Test files for HTTP
+eend.jpg
+file.txt

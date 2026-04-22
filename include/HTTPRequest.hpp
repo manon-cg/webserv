@@ -16,6 +16,8 @@ class HTTPRequest : public HTTPRules
 		struct CaseInsensitiveEqual;
 
 	public:
+		char **env_; // for testing cgi
+	
 		HTTPRequest(std::string_view request);
 
 		void executeRequest();

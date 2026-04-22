@@ -477,23 +477,55 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
 #include <fstream>
 // #include <cstring>
 // #include <errno.h>
+#include <unistd.h> // fork test
+#include <stdlib.h>
+#include <string.h>
+#include <wait.h>
 
 /**
  * TODO: things to figure out for proper GET handling
- * > check if the request has a field with 
+ * > check if the request has a field with ....?
  * > if path listed is folder instead of file, do we check index.html & index.htm files within that folder?
  * > find a way to guess content type so we can have a content-type header in the response
  * > if request has an 'accept' header, we need to check if the response is allowed
  * > find a way to pass environmental variables to CGI
  * 
  */
-
 /** Function during execution if the method is GET. Add a return value later. */
 void HTTPRequest::handleGET()
 {
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
+	/** TEST FOR EXECUTING A CGI */
+	if (request_target_ == "hello.py")
+	{
+		// presumably we have to set pipes so the output from the CGI can be grabbed again
+		// also we need to pass env somehow
+		pid_t pid = fork();
+
+		if (pid == 0)
+		{
+			std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
+
+			// find another way to make the inputs so we don't malloc stuff
+			char *cmds[3];
+			cmds[0] = strdup("/bin/python");
+			cmds[1] = strdup("cgi-bin/hello.py");
+			cmds[2] = NULL;
+			execve(cmds[0], cmds, env_); // env currently is just a copy of envp
+
+		}
+		else
+		{
+			wait(NULL);
+			return;
+		}
+	}
+	/** CGI TEST DONE, REAL CODE BELOW */
+
 	std::ifstream infile((std::string)request_target_);
+	// check if target is a folder
+	// check if target is CGI?
 
 	if (!infile)
 	{
@@ -501,14 +533,17 @@ void HTTPRequest::handleGET()
 		// std::cerr << "Error: " << std::strerror(errno) << "\n";
 		if (errno == EACCES)
 			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+			// do we need to add a body text/html for this?
 		else
 			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+			// do we need to add a body text/html for this?
 		return ;
 	}
 
 	// do something with the file content? just storing it as the response body now
+	// if the type is an image we need to do something different
 	std::string line;
-	while (getline(infile, line))
+	while (std::getline(infile, line))
 		response_body_ += line += "\n";
 
 	// check success? in case we need to change the status code from SUCCESS
