@@ -1,11 +1,11 @@
-#ifndef SERVER_HPP
-# define SERVER_HPP
+#ifndef SERVER_CONFIG_HPP
+# define SERVER_CONFIG_HPP
 
 # include <iostream>
 # include <vector>
-# include "Location.hpp"
+# include "LocationConfig.hpp"
 
-class Server
+class ServerConfig
 {
 	private:
 		/** Server directives. Make sure these are in the same order as the matching
@@ -16,7 +16,7 @@ class Server
 			"client_max_body_size", "error_page", "hostname", "index", "listen", "root",
 			"upload_path"};
 
-		std::vector<Location> 		locationVec_ {}; // default: empty
+		std::vector<LocationConfig> 		locationVec_ {}; // default: empty
 		std::vector<std::string> 	methods_ {"GET"};
 		bool						autoindex_ {false}; // on/off, off by default
 		long long					client_max_body_size_ {1000};
@@ -71,4 +71,4 @@ class Server
 
 };
 
-#endif /* SERVER_HPP */
+#endif /* SERVER_CONFIG_HPP */

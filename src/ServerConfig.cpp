@@ -1,4 +1,4 @@
-#include "Server.hpp"
+#include "ServerConfig.hpp"
 #include "utils_manon.hpp"
 #include "config_parsing.hpp"
 #include <iostream> // for cout
@@ -11,7 +11,7 @@
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
  */
-int	Server::parseLine(std::string serverLine)
+int	ServerConfig::parseLine(std::string serverLine)
 {
 	// std::cout << "now trying to parse: " << serverLine << "\n";
 
@@ -90,7 +90,7 @@ int	Server::parseLine(std::string serverLine)
  * the contents in the current server. The remains should be formatted as one line
  * containing "server {" and one line containing a directive.
  */
-int	Server::handleRemains(std::string remainder)
+int	ServerConfig::handleRemains(std::string remainder)
 {
 	trimSpace(remainder);
 	// std::cout << "remains = '" << remainder << "'\n";
@@ -124,7 +124,7 @@ int	Server::handleRemains(std::string remainder)
 /** Parse a server context from the config file. Returns a string of the reads 
  * it did after the server ended.
  */
-int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
+int	ServerConfig::parseServer(std::ifstream &configFile, std::string &remainder)
 {
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
@@ -167,7 +167,7 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
 			if (!contextName.compare("location"))
 			{
 				// set up a location object with the correct name
-				Location location;
+				LocationConfig location;
 				if (location.parseLocation(configFile, serverLine) == (int)EReturnValues::FAILURE_FATAL)
 					return (int)EReturnValues::FAILURE_FATAL;
 				locationVec_.push_back(location);
@@ -192,7 +192,7 @@ int	Server::parseServer(std::ifstream &configFile, std::string &remainder)
  * contains spaces, an error is returned saying only one arg is allowed.
  * The relevant directives are: hostname, index, root, upload_path.
  */
-int Server::parseSingleStringDirective(std::string str, EServerDirectives directive,
+int ServerConfig::parseSingleStringDirective(std::string str, EServerDirectives directive,
 	                                           std::string &dirContent)
 {
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
@@ -209,7 +209,7 @@ int Server::parseSingleStringDirective(std::string str, EServerDirectives direct
 /** Parses the listen port and returns it as a long long. Returns an
  * error if the input contains non-digits or is negative.
  */
-int Server::parseListenPort(std::string str, int &objListen)
+int ServerConfig::parseListenPort(std::string str, int &objListen)
 {
 	char *endPtr;
 	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
@@ -232,7 +232,7 @@ int Server::parseListenPort(std::string str, int &objListen)
 /** For each location within the server, fill out the variables that were not
  * set in the config file by copying those from the server.
  */
-int Server::fillOutLocations(void)
+int ServerConfig::fillOutLocations(void)
 {
 	for (unsigned int i = 0; i < locationVec_.size(); i++)
 	{
@@ -244,53 +244,53 @@ int Server::fillOutLocations(void)
 }
 
 /* Getters */
-int	Server::getListen() const
+int	ServerConfig::getListen() const
 {
 	return listen_;
 }
 
-std::vector<std::string>	Server::getMethods() const
+std::vector<std::string>	ServerConfig::getMethods() const
 {
 	return methods_;
 }
 
-std::string	Server::getRoot() const
+std::string	ServerConfig::getRoot() const
 {
 	return root_;
 }
 
-std::string	Server::getHostname() const
+std::string	ServerConfig::getHostname() const
 {
 	return hostname_;
 }
 
-std::string	Server::getUploadPath() const
+std::string	ServerConfig::getUploadPath() const
 {
 	return upload_path_;
 }
 
-std::string	Server::getIndex() const
+std::string	ServerConfig::getIndex() const
 {
 	return index_;
 }
 
-long long	Server::getClientMaxBodySize() const
+long long	ServerConfig::getClientMaxBodySize() const
 {
 	return client_max_body_size_;
 }
 
-bool	Server::getAutoindex() const
+bool	ServerConfig::getAutoindex() const
 {
 	return autoindex_;
 }
 
-std::map<int, std::string>	Server::getErrorPages() const
+std::map<int, std::string>	ServerConfig::getErrorPages() const
 {
 	return error_pages_;
 }
 
 /** Debug function to print server content. */
-void	Server::printServer(void)
+void	ServerConfig::printServer(void)
 {
 	std::cout << "LISTEN: " << listen_ << "\n"
 	   << "HOSTNAME: " << hostname_ << "\n"

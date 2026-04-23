@@ -1,14 +1,14 @@
-#ifndef LOCATION_HPP
-# define LOCATION_HPP
+#ifndef LOCATION_CONFIG_HPP
+# define LOCATION_CONFIG_HPP
 
 # include <iostream>
 # include <vector>
 # include <map>
-# include "config_parsing.hpp" // for directive enum -> maybe move around
+# include "config_parsing.hpp"
 
-class Server;
+class ServerConfig;
 
-class Location
+class LocationConfig
 {
 	private:
 		std::string 				name_; // url leading to this location
@@ -56,15 +56,15 @@ class Location
 		int 		parseReturn(std::string str, std::pair<int, std::string> &objReturn);
 
 		// parsing round 2
-		int		completeFromServer(Server server);
-		int		copyServerData(Server server, ELocationDirectives dirIndex);
+		int		completeFromServer(ServerConfig server);
+		int		copyServerData(ServerConfig server, ELocationDirectives dirIndex);
 
 		// debugging
 		void	printLocation(void);
 
 		// constructor
-		Location(void);
+		LocationConfig(void);
 
 };
 
-#endif /* LOCATION_HPP */
+#endif /* LOCATION_CONFIG_HPP */
