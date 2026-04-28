@@ -18,10 +18,10 @@ const std::string toString(EHTTPStatusCode code) noexcept
 		case EHTTPStatusCode::URI_TOO_LONG: return "414 URI Too Long"s;
 		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE: return "415 Unsupported Media Type"s;
 		case EHTTPStatusCode::IM_A_TEAPOT: return "418 I'm A Teapot"s;
+		case EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE: return "431 Request Header Fields Too Large"s;
 		case EHTTPStatusCode::INTERNAL_SERVER_ERROR: return "500 Internal Server Error"s;
 		case EHTTPStatusCode::NOT_IMPLEMENTED: return "501 Not Implemented"s;
 		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED: return "505 HTTP Version Not Supported"s;
-
 		default: break;
 	}
 	return "How did we get here?"s;
@@ -41,6 +41,7 @@ const std::string toString(EMethod code) noexcept
 		case EMethod::CONNECT: return "CONNECT"s; // unused
 		case EMethod::OPTIONS: return "OPTIONS"s; // unused
 		case EMethod::TRACE: return "TRACE"s; // unused
+		case EMethod::PATCH: return "PATCH"s; // unused
 		default: break;
 	}
 	return "Unknown Method (This shouldn't happen)"s;
