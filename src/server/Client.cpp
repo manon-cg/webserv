@@ -2,7 +2,7 @@
 #include <iostream>
 //#include "colors.hpp"
 
-Client::Client(const int fd): fd_(fd)
+Client::Client(int serverFD, const int fd): serverFD_(serverFD), fd_(fd)
 {
 	//std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
 }
@@ -30,6 +30,11 @@ std::string	Client::getResponse(void) const
 int	Client::getResponseLength(void) const
 {
 	return(response_.length());
+}
+
+int	Client::setServerFD(int newserverfd)
+{
+	serverFD_ = newserverfd;
 }
 
 int	Client::addInputToRequest(const std::string input)

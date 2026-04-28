@@ -11,6 +11,8 @@
 #include "Client.hpp"
 #include "utils_owen.hpp"
 #include "Config.hpp"
+#include "Server.hpp"
+#include <expected>
 
 // Replace std::vector<pollfd> with epoll file descriptor
 // Use epoll_create() to initialize
@@ -18,7 +20,6 @@
 // Use epoll_ctl() to add/remove file descriptors
 // Update the event handling loop
 
-/* NEEDS TO BE REFACTORED TO WORK WITH EPOLL */
 int	addClient(int epoll_fd, std::map<int, Client> *clientData, int active_fd)
 {
 	struct sockaddr_in client_addr;
@@ -51,14 +52,8 @@ int	addClient(int epoll_fd, std::map<int, Client> *clientData, int active_fd)
 	return 0;
 }
 
-std::expected<int, EReturnValues> addnewserver(int epoll_fd, Config ConfigData, int index)
+std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& configData)
 {
-	auto	serverConfig = ConfigData.getServerOnIndex(index);
-	if (!serverConfig)
-	{
-		std::cerr << "Error creating server\n";
-		return std::unexpected (EReturnValues::FAILURE_FATAL);
-	}
 	int	server_fd;
 
 	/* ===== SOCKET CREATION =====
@@ -71,7 +66,6 @@ std::expected<int, EReturnValues> addnewserver(int epoll_fd, Config ConfigData, 
 		std::cerr << "socket creation failed" << std::endl;
 		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
-
 	/* ===== NON-BLOCKING MODE =====
 	* Make socket non-blocking so read/write/accept return immediately.
 	* This is essential for poll(), as we don't want operations to hang.
@@ -102,7 +96,7 @@ std::expected<int, EReturnValues> addnewserver(int epoll_fd, Config ConfigData, 
 	struct sockaddr_in	server_addr;
 	server_addr.sin_family = AF_INET;
 	server_addr.sin_addr.s_addr = INADDR_ANY;
-	server_addr.sin_port = htons(serverConfig->getListen()); // swap with config.getListen
+	server_addr.sin_port = htons(configData.getListen());
 
 	epoll_event ev;
 	ev.events = EPOLLIN;
@@ -114,42 +108,58 @@ std::expected<int, EReturnValues> addnewserver(int epoll_fd, Config ConfigData, 
 	}
 
 	/* ===== BIND =====
-	* Assign the configured address to the socket.
-	* After this, the socket "owns" this IP:port combination.
-	*/
+// // 	* Assign the configured address to the socket.
+// // 	* After this, the socket "owns" this IP:port combination.
+// // 	*/
 	if (bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1)
 	{
 		std::cerr << "bind failed\n";
 		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
+	Server newServer(server_fd, configData);
 	listen(server_fd, 10);
-	return int(server_fd);
+	return newServer;
 }
 
-int	placeholder_start_server(Config config)
+const Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
 {
-	std::map<int, Client>	clientData;
-	std::vector<int>		server_sock;
-	//int						server_sock[config.getServerCount()]; // deprecated, laptop is fine, system is not
+	for (auto& [serverFD, server] : serverList)
+	{
+		const Client* activeClient = server.getClient(targetfd);
+		if (activeClient != nullptr)
+			return activeClient;
+	}
+	return nullptr;
+}
+
+int	start_server(Config configData)
+{
+	std::map<int, Server>	serverList;
+	std::map<int, Client>	clientData; // to be replaced, is held internally by serverList members
 	int						epoll_fd;
 	epoll_event				events[128];
 
 	std::cout << "Starting server loop\n";
 	epoll_fd = epoll_create1(0); // no flags just yet
-	server_sock.reserve(config.getServerCount());
-	for (int i = 0; i < config.getServerCount(); i++)
+	//server_sock.reserve(config.getServerCount());
+	//serverList.reserve(config.getServerCount());
+	for (int i = 0; i < configData.getServerCount(); i++)
 	{
-		//splitting server creation into its own function
-		auto newserverfd = addnewserver(epoll_fd, config, i);
-		if (!newserverfd.has_value())
-		//	cry again
+		auto	serverConfig = configData.getServerOnIndex(i);
+		if (!serverConfig)
+		{
+			std::cerr << "Error creating server\n";
+			return std::unexpected (EReturnValues::FAILURE_FATAL);
+		}
+		auto newserver = addnewserver(epoll_fd, *serverConfig);
+		if (!newserver.has_value())
 			return 1;
-		server_sock[i] = newserverfd.value();
+		serverList.emplace(newserverfd.value().getServerFD(), newserver.value());
 	}
 	while (true)
 	{
 		std::cout << "______debug info______\n";
-		std::cout << "monitored fds: " << clientData.size() + config.getServerCount() << std::endl;
+		std::cout << "monitored fds: " << clientData.size() + configData.getServerCount() << std::endl;
 
 		int nfds = epoll_wait(epoll_fd, events, 128, -1);
 		if (nfds == -1)
@@ -157,11 +167,11 @@ int	placeholder_start_server(Config config)
 			std::cerr << "epoll_wait failed\n";
 			break ;
 		}
-		for (int i = 0; i < config.getServerCount(); i++)
+		for (int i = 0; i < configData.getServerCount(); i++)
 		{
 			int	active_fd = events[i].data.fd;
 			bool is_server = false;
-			for (int j = 0; j < config.getServerCount(); j++)
+			for (int j = 0; j < configData.getServerCount(); j++)
 			{
 				if (active_fd == server_sock[j])
 				{
@@ -181,7 +191,8 @@ int	placeholder_start_server(Config config)
 			else
 			{
 				//split this into client_fd_parsing or something?
-				auto	active_client = clientData.find(active_fd);
+				//auto	active_client = clientData.find(active_fd);
+				auto	active_client = findActiveClient(active_fd, &serverList) 
 				if (active_client == clientData.end())
 				{
 					// I..don't get how this would happen but better safe than sorry
@@ -212,7 +223,7 @@ int	placeholder_start_server(Config config)
 							epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
 							clientData.erase(active_fd);
 							close(active_fd);
-							std::cout << "Client disconnected (server ended connection\n)";
+							std::cout << "Client disconnected (server ended connection)\n";
 						}
 						else
 						{

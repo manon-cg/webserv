@@ -1,5 +1,4 @@
 #include "Config.hpp"
-#include "Server.hpp"
 #include "utils_manon.hpp"
 #include "config_parsing.hpp"
 
@@ -37,7 +36,7 @@ int	Config::parseConfig(std::ifstream &configFile)
 		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	// go into parsing servers
-	Server serverInfo;
+	ServerConfig serverInfo;
 	std::string remainder {};
 	if (serverInfo.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
 		return (int)EReturnValues::FAILURE_FATAL;
@@ -54,7 +53,7 @@ int	Config::parseConfig(std::ifstream &configFile)
 		remainder.erase(0, 1);
 	while (remainder.length() > 0)
 	{
-		Server nextServer;
+		ServerConfig nextServer;
 		if (nextServer.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
 			return (int)EReturnValues::FAILURE_FATAL;
 	
@@ -119,7 +118,7 @@ int		Config::getServerCount() const
 	return serverVec_.size();
 }
 
-std::expected<Server, EReturnValues>	Config::getServerOnIndex(int index) const
+std::expected<ServerConfig, EReturnValues>	Config::getServerOnIndex(int index) const
 {
 	if (index >= getServerCount())
 	{
@@ -132,7 +131,7 @@ std::expected<Server, EReturnValues>	Config::getServerOnIndex(int index) const
 
 /** Function to return the int variable of the server at index idx. (only used
  * for listen so we might shorten it). */
-std::expected<int, EReturnValues>	Config::getServerInt(int idx, Server::EServerDirectives directive) const
+std::expected<int, EReturnValues>	Config::getServerInt(int idx, ServerConfig::EServerDirectives directive) const
 {
 	if (idx >= getServerCount())
 	{
@@ -143,7 +142,7 @@ std::expected<int, EReturnValues>	Config::getServerInt(int idx, Server::EServerD
 
 	switch (directive)
 	{
-		case Server::EServerDirectives::LISTEN:
+		case ServerConfig::EServerDirectives::LISTEN:
 			return serverVec_[idx].getListen();
 			break ;
 		default:
@@ -155,7 +154,7 @@ std::expected<int, EReturnValues>	Config::getServerInt(int idx, Server::EServerD
 
 /** Function to return the int variable of the server at index idx. (only used
  * for autoindex so we might shorten it). */
-std::expected<bool, EReturnValues>	Config::getServerBool(int idx, Server::EServerDirectives directive) const
+std::expected<bool, EReturnValues>	Config::getServerBool(int idx, ServerConfig::EServerDirectives directive) const
 {
 	if (idx >= getServerCount())
 	{
@@ -166,7 +165,7 @@ std::expected<bool, EReturnValues>	Config::getServerBool(int idx, Server::EServe
 
 	switch (directive)
 	{
-		case Server::EServerDirectives::AUTOINDEX:
+		case ServerConfig::EServerDirectives::AUTOINDEX:
 			return serverVec_[idx].getAutoindex();
 			break ;
 		default:
@@ -179,7 +178,7 @@ std::expected<bool, EReturnValues>	Config::getServerBool(int idx, Server::EServe
 /** Function to return the string variable of the server at index idx. Used for
  * hostname, index, root and upload path.
  */
-std::expected<std::string, EReturnValues>	Config::getServerStr(int idx, Server::EServerDirectives directive) const
+std::expected<std::string, EReturnValues>	Config::getServerStr(int idx, ServerConfig::EServerDirectives directive) const
 {
 	if (idx >= getServerCount())
 	{
@@ -190,16 +189,16 @@ std::expected<std::string, EReturnValues>	Config::getServerStr(int idx, Server::
 
 	switch (directive)
 	{
-		case Server::EServerDirectives::HOSTNAME:
+		case ServerConfig::EServerDirectives::HOSTNAME:
 			return serverVec_[idx].getHostname();
 			break ;
-		case Server::EServerDirectives::INDEX:
+		case ServerConfig::EServerDirectives::INDEX:
 			return serverVec_[idx].getIndex();
 			break ;
-		case Server::EServerDirectives::ROOT:
+		case ServerConfig::EServerDirectives::ROOT:
 			return serverVec_[idx].getRoot();
 			break ;
-		case Server::EServerDirectives::UPLOAD_PATH:
+		case ServerConfig::EServerDirectives::UPLOAD_PATH:
 			return serverVec_[idx].getUploadPath();	
 			break ;
 		default:
@@ -218,19 +217,5 @@ void	Config::printConfig()
 		std::cout << "\nServer " << i << ":\n";
 		serverVec_[i].printServer();
 	}
-
-}
-
-/** Config file that adds a default server. */
-Config::Config(int defaultSetting)
-{
-	(void)defaultSetting;
-	Server server;
-	serverVec_.push_back(server);
-}
-
-/** Config file that is empty. */
-Config::Config()
-{
 
 }
