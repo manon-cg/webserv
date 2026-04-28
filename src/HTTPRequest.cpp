@@ -534,6 +534,7 @@ void HTTPRequest::handleGET()
 			char childContent[100];
 			read(fds[0], childContent, 100);
 			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
+			// child content should be stored in response -> can contain headers & a body
 
 			return;
 		}
@@ -541,12 +542,22 @@ void HTTPRequest::handleGET()
 	/** CGI TEST DONE, REAL CODE BELOW */
 
 	std::ifstream infile((std::string)request_target_);
-	// check if target is a folder
-	// check if target is CGI?
+	/** check if target is a folder -> if so:
+	 * 1) if there's a file called index.html or index.htm, grab that content
+	 * 1b) should those be the names? or should the name be whatever is
+	 * 		stored in index_ for that location/server?
+	 * 2) check if autoindex is on, if yes run generateAutoIndex(foldername);
+	 * 		if not, 403 makes sense, or we can be secretive and do 404
+	*/
+
+	/** 
+	 * check if target is CGI? 
+	 * if so: check type (by using extension?) to determine what program to put in execve
+	 * then use forking part above
+	 */
 
 	if (!infile)
 	{
-		// std::cout << "Failed to open! This is where I would change the status code!\n";
 		// std::cerr << "Error: " << std::strerror(errno) << "\n";
 		if (errno == EACCES)
 			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
@@ -558,12 +569,12 @@ void HTTPRequest::handleGET()
 	}
 
 	// do something with the file content? just storing it as the response body now
-	// if the type is an image we need to do something different
+	// if the type is an image we need to do something different bc it looks Bad
 	std::string line;
 	while (std::getline(infile, line))
 		response_body_ += line += "\n";
 
-	// check success? in case we need to change the status code from SUCCESS
+	// check success of creating body? in case we need to change the status code from SUCCESS
 
 	infile.close();
 }

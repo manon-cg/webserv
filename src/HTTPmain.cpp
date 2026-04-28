@@ -7,8 +7,15 @@
 #include <unistd.h> // for cgi test
 #include <wait.h> // for cgi test
 
+#include "utils_manon.hpp" // for autoindex tester
+
 int main(int argc, char *argv[], char *envp[])
 {
+	/** autoindex tester */
+	generateAutoIndex("src");
+	/** autoindex tester done */
+
+	
 	// a string that would be send by the client
 
 		// compulsory fields, make sure these are in the request
