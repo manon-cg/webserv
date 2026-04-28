@@ -154,6 +154,10 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::extractRequestTarget() noexcep
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
 	// TODO: Check length of the request target and throw an error if it's too long.
+	/*
+	if (request_target > URILimit_)
+		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+	*/
 	return true;
 }
 
@@ -171,6 +175,12 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::extractHTTPVersion() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 {
+	// TODO: Check field length
+	/*
+	if (field_line_.length() > fieldlineLimit_)
+		return std::unexpected(EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE);
+	*/
+
 	// Reserve memory in advance.
 	const std::size_t crlf_count = ft::countOccurrences(field_line_, "\r\n");
 	field_line_map_.reserve(crlf_count);
@@ -281,9 +291,14 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::validateFieldLines() noexcept
 	}
 
 	auto host_header = field_line_map_.find("Host");
-	// TODO: check if hostname is valid.
 	if (host_header->second.size() != 1)
 		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
+	// TODO: check if hostname is valid.
+	/*
+	if (host_header->second.at(0) != hostname_)
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	*/
 
 	// Figure out what the message body is
 	// Transfer-Encoding takes precedence over Content-Length if both are provided.
@@ -371,6 +386,11 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseContentLengthBody() noexc
 {
 	std::size_t message_body_len = message_body_.length();
 
+	// TODO: Check body limit
+	/*
+	if (message_body_len > bodyLimit_)
+		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
+	*/
 
 	if (message_body_len < content_length_)
 	{

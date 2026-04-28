@@ -57,7 +57,15 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isHTTPMessage(std::string_view s
  */
 std::expected<bool, EHTTPStatusCode> HTTPRules::isStartLine(std::string_view strv) noexcept
 {
-	return isRequestLine(strv) || isStatusLine(strv);
+	auto ret = isRequestLine(strv);
+	if (ret.has_value() && ret.value())
+		return true;
+
+	ret = isStatusLine(strv);
+	if (ret.has_value() && ret.value())
+		return true;
+
+	return ret;
 }
 
 /**
@@ -793,48 +801,48 @@ bool HTTPRules::isChunkExt(std::string_view strv) noexcept
 		idx = skipBWS(strv, idx);
 
 		unsigned char chr = static_cast<unsigned char>(strv[idx]);
-		if (chr == '=')
+
+		if (chr != '=') continue;
+
+		idx += 1;
+		idx = skipBWS(strv, idx);
+		if (idx == len) return false;
+
+		const std::size_t val_ext_start = idx;
+		std::size_t val_ext_len;
+		chr = static_cast<unsigned char>(strv[idx]);
+		if (isDQUOTE(chr))
 		{
-			idx += 1;
-
-			idx = skipBWS(strv, idx);
-			if (idx == len) return false;
-
-			const std::size_t val_ext_start = idx;
-			std::size_t val_ext_len;
-			if (isDQUOTE(static_cast<unsigned char>(strv[idx])))
+			std::size_t closed_quote_pos = val_ext_start + 1;
+			while (closed_quote_pos < len)
 			{
-				std::size_t closed_quote_pos = val_ext_start + 1;
-				while (closed_quote_pos < len)
+				const unsigned char quoted_chr = static_cast<unsigned char>(strv[closed_quote_pos]);
+				const unsigned char prev_chr = static_cast<unsigned char>(strv[closed_quote_pos - 1]);
+				if (isDQUOTE(quoted_chr) && prev_chr != '\\')
 				{
-					const unsigned char quoted_chr = static_cast<unsigned char>(strv[closed_quote_pos]);
-					const unsigned char prev_chr = static_cast<unsigned char>(strv[closed_quote_pos - 1]);
-					if (isDQUOTE(quoted_chr) && prev_chr != '\\')
-					{
-						val_ext_len = closed_quote_pos - val_ext_start + 1;
-						break;
-					}
-					closed_quote_pos += 1;
+					val_ext_len = closed_quote_pos - val_ext_start + 1;
+					break;
 				}
-				if (closed_quote_pos == len) return false;
+				closed_quote_pos += 1;
+			}
+			if (closed_quote_pos == len) return false;
+		}
+		else
+		{
+			const std::size_t semicolon_pos = strv.find(';', val_ext_start);
+			if (semicolon_pos == std::string_view::npos)
+			{
+				val_ext_len = len - val_ext_start;
 			}
 			else
 			{
-				const std::size_t semicolon_pos = strv.find(';', val_ext_start);
-				if (semicolon_pos == std::string_view::npos)
-				{
-					val_ext_len = len - val_ext_start;
-				}
-				else
-				{
-					val_ext_len = semicolon_pos - val_ext_start;
-				}
+				val_ext_len = semicolon_pos - val_ext_start;
 			}
-			const std::string_view val_ext = strv.substr(val_ext_start, val_ext_len);
-			const std::string_view val_ext_trimmed = trim(val_ext, " \t");
-			if (!isChunkExtVal(val_ext_trimmed)) return false;
-			idx += val_ext_len;
 		}
+		const std::string_view val_ext = strv.substr(val_ext_start, val_ext_len);
+		const std::string_view val_ext_trimmed = trim(val_ext, " \t");
+		if (!isChunkExtVal(val_ext_trimmed)) return false;
+		idx += val_ext_len;
 	}
 	return true;
 }
