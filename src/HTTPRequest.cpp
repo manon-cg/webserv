@@ -496,16 +496,28 @@ void HTTPRequest::handleGET()
 {
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
-	/** TEST FOR EXECUTING A CGI */
+	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
 	if (request_target_ == "hello.py")
 	{
 		// presumably we have to set pipes so the output from the CGI can be grabbed again
+		int fds[2];
+		if (pipe(fds) == -1)
+		{
+			std::cerr << "Error: pipe() failed in GET handler.\n";
+			// return error
+			return ;
+		}
+
 		// also we need to pass env somehow
 		pid_t pid = fork();
 
 		if (pid == 0)
 		{
 			std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
+
+			// set pipes
+			dup2(fds[0], STDIN_FILENO);
+			dup2(fds[1], STDOUT_FILENO);
 
 			// find another way to make the inputs so we don't malloc stuff
 			char *cmds[3];
@@ -518,6 +530,11 @@ void HTTPRequest::handleGET()
 		else
 		{
 			wait(NULL);
+			// print what was put in stdout by the child process
+			char childContent[100];
+			read(fds[0], childContent, 100);
+			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
+
 			return;
 		}
 	}
@@ -550,3 +567,4 @@ void HTTPRequest::handleGET()
 
 	infile.close();
 }
+
