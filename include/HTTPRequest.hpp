@@ -88,6 +88,7 @@ class HTTPRequest : public HTTPRules
 		EMessageBody e_message_body_type_;
 
 		// Data obtained from the message-body
+		// It is stored seperately from request_ as it may need to be expanded.
 		std::string message_body_;
 
 		void handlePOST() noexcept;

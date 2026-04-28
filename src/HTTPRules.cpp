@@ -519,6 +519,415 @@ bool HTTPRules::isParameterValue(std::string_view strv) noexcept
 	return isToken(strv) || isQuotedString(strv);
 }
 
+/**
+ * ABNF: `HTTP-date = IMF-fixdate / obs-date`
+ */
+bool HTTPRules::isHTTPDate(std::string_view strv) noexcept
+{
+	return isIMFFixdate(strv) || isOBSDate(strv);
+}
+
+/**
+ * ABNF: `IMF-fixdate = day-name "," SP date1 SP time-of-day SP GMT`
+ */
+bool HTTPRules::isIMFFixdate(std::string_view strv) noexcept
+{
+	std::size_t comma_pos = strv.find(',');
+	if (comma_pos == std::string_view::npos) return false;
+
+	std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	// Technically the 4th since there's two more in date1, but we skip those for now.
+	std::size_t second_space_pos = ft::findnth(strv, ' ', 3);
+	if (second_space_pos == std::string_view::npos) return false;
+
+	std::size_t third_space_pos = ft::findnth(strv, ' ', 4);
+	if (third_space_pos == std::string_view::npos) return false;
+
+	std::size_t day_name_start = 0;
+	std::size_t day_name_len = first_space_pos - day_name_start;
+	std::string_view day_name_sv = strv.substr(day_name_start, day_name_len);
+	if (!isDayName(day_name_sv)) return false;
+
+	std::size_t date1_start = first_space_pos + 1;
+	std::size_t date1_len = second_space_pos - date1_start;
+	std::string_view date1_sv = strv.substr(date1_start, date1_len);
+	if (!isDate1(date1_sv)) return false;
+
+	std::size_t time_of_day_start = second_space_pos + 1;
+	std::size_t time_of_day_len = third_space_pos - time_of_day_start;
+	std::string_view time_of_day_sv = strv.substr(time_of_day_start, time_of_day_len);
+	if (!isTimeOfDay(time_of_day_sv)) return false;
+
+	std::size_t gmt_start = third_space_pos + 1;
+	std::size_t gmt_len = strv.length() - gmt_start;
+	std::string_view gmt_sv = strv.substr(gmt_start, gmt_len);
+	if (!isGMT(gmt_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `obs-date = rfc850-date / asctime-date`
+ */
+bool HTTPRules::isOBSDate(std::string_view strv) noexcept
+{
+	return isRfc850Date(strv) || isAsctimeDate(strv);
+}
+
+/**
+ * ABNF: `day-name = %s"Mon" / %s"Tue" / %s"Wed" / %s"Thu" / %s"Fri" / %s"Sat" / %s"Sun"`
+ */
+bool HTTPRules::isDayName(std::string_view strv) noexcept
+{
+	return strv == "Mon" || strv == "Tue" || strv == "Wed"
+		|| strv == "Thu" || strv == "Fri" || strv == "Sat"
+		|| strv == "Sun";
+}
+
+/**
+ * ABNF: `date1 = day SP month SP year`
+ */
+bool HTTPRules::isDate1(std::string_view strv) noexcept
+{
+	std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	std::size_t second_space_pos = ft::findnth(strv, ' ', 1);
+	if (second_space_pos == std::string_view::npos) return false;
+
+	std::size_t day_start = 0;
+	std::size_t day_len = first_space_pos - day_start;
+	std::string_view day_sv = strv.substr(day_start, day_len);
+	if (!isDay(day_sv)) return false;
+
+	std::size_t month_start = first_space_pos + 1;
+	std::size_t month_len = second_space_pos - month_start;
+	std::string_view month_sv = strv.substr(month_start, month_len);
+	if (!isMonth(month_sv)) return false;
+
+	std::size_t year_start = second_space_pos + 1;
+	std::size_t year_len = strv.length() - year_start;
+	std::string_view year_sv = strv.substr(year_start, year_len);
+	if (!isYear(year_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `day = 2DIGIT`
+ */
+bool HTTPRules::isDay(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `month = %s"Jan" / %s"Feb" / %s"Mar" / %s"Apr" / %s"May" / %s"Jun" / %s"Jul" / %s"Aug" / %s"Sep" / %s"Oct" / %s"Nov" / %s"Dec"`
+ */
+bool HTTPRules::isMonth(std::string_view strv) noexcept
+{
+	return strv == "Jan" || strv == "Feb" || strv == "Mar"
+		|| strv == "Apr" || strv == "May" || strv == "Jun"
+		|| strv == "Jul" || strv == "Aug" || strv == "Sep"
+		|| strv == "Oct" || strv == "Nov" || strv == "Dec";
+}
+
+/**
+ * ABNF: `year = 4DIGIT`
+ */
+bool HTTPRules::isYear(std::string_view strv) noexcept
+{
+	if (strv.length() != 4) return false;
+
+	for (const char chr : strv)
+	{
+		unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `GMT = %s"GMT"`
+ */
+bool HTTPRules::isGMT(std::string_view strv) noexcept
+{
+	return strv == "GMT";
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wtype-limits"
+
+/**
+ * ABNF: `time-of-day = hour ":" minute ":" second`
+ */
+bool HTTPRules::isTimeOfDay(std::string_view strv) noexcept
+{
+	std::size_t first_colon_pos = ft::findnth(strv, ':', 0);
+	if (first_colon_pos == std::string_view::npos) return false;
+
+	std::size_t second_colon_pos = ft::findnth(strv, ':', 1);
+	if (second_colon_pos == std::string_view::npos) return false;
+
+	std::size_t time_range;
+
+	std::size_t hour_start = 0;
+	std::size_t hour_len = first_colon_pos - hour_start;
+	std::string_view hour_sv = strv.substr(hour_start, hour_len);
+	if (!isHour(hour_sv)) return false;
+	auto [hour_ptr, hour_error_code] = std::from_chars(hour_sv.data(), hour_sv.data() + hour_sv.size(), time_range);
+	if (hour_error_code != std::errc() || hour_ptr != hour_sv.data() + hour_sv.size())
+		return false;
+	if (!(time_range >= 0 && time_range <= 23))
+		return false;
+
+	std::size_t minute_start = first_colon_pos + 1;
+	std::size_t minute_len = second_colon_pos - minute_start;
+	std::string_view minute_sv = strv.substr(minute_start, minute_len);
+	if (!isMinute(minute_sv)) return false;
+	auto [minute_ptr, minute_error_code] = std::from_chars(minute_sv.data(), minute_sv.data() + minute_sv.size(), time_range);
+	if (minute_error_code != std::errc() || minute_ptr != minute_sv.data() + minute_sv.size())
+		return false;
+	if (!(time_range >= 0 && time_range <= 59))
+		return false;
+
+	std::size_t second_start = second_colon_pos + 1;
+	std::size_t second_len = strv.length() - second_start;
+	std::string_view second_sv = strv.substr(second_start, second_len);
+	if (!isSecond(second_sv)) return false;
+	auto [second_ptr, second_error_code] = std::from_chars(second_sv.data(), second_sv.data() + second_sv.size(), time_range);
+	if (second_error_code != std::errc() || second_ptr != second_sv.data() + second_sv.size())
+		return false;
+	if (!(time_range >= 0 && time_range <= 60))
+		return false;
+
+	return true;
+}
+
+#pragma GCC diagnostic pop
+
+/**
+ * ABNF: `hour = 2DIGIT`
+ */
+bool HTTPRules::isHour(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `minute = 2DIGIT`
+ */
+bool HTTPRules::isMinute(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `second = 2DIGIT`
+ */
+bool HTTPRules::isSecond(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `rfc850-date = day-name-l "," SP date2 SP time-of-day SP GMT`
+ */
+bool HTTPRules::isRfc850Date(std::string_view strv) noexcept
+{
+	std::size_t comma_pos = strv.find(',');
+	if (comma_pos == std::string_view::npos) return false;
+
+	std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	std::size_t second_space_pos = ft::findnth(strv, ' ', 1);
+	if (second_space_pos == std::string_view::npos) return false;
+
+	std::size_t third_space_pos = ft::findnth(strv, ' ', 2);
+	if (third_space_pos == std::string_view::npos) return false;
+
+	std::size_t day_name_start = 0;
+	std::size_t day_name_len = first_space_pos - day_name_start;
+	std::string_view day_name_sv = strv.substr(day_name_start, day_name_len);
+	if (!isDayNameL(day_name_sv)) return false;
+
+	std::size_t date2_start = first_space_pos + 1;
+	std::size_t date2_len = second_space_pos - date2_start;
+	std::string_view date2_sv = strv.substr(date2_start, date2_len);
+	if (!isDate2(date2_sv)) return false;
+
+	std::size_t time_of_day_start = second_space_pos + 1;
+	std::size_t time_of_day_len = third_space_pos - time_of_day_start;
+	std::string_view time_of_day_sv = strv.substr(time_of_day_start, time_of_day_len);
+	if (!isTimeOfDay(time_of_day_sv)) return false;
+
+	std::size_t gmt_start = third_space_pos + 1;
+	std::size_t gmt_len = strv.length() - gmt_start;
+	std::string_view gmt_sv = strv.substr(gmt_start, gmt_len);
+	if (!isGMT(gmt_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `asctime-date = day-name SP date3 SP time-of-day SP year`
+ */
+bool HTTPRules::isAsctimeDate(std::string_view strv) noexcept
+{
+	std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	std::size_t day_name_start = 0;
+	std::size_t day_name_len = first_space_pos - day_name_start;
+	std::string_view day_name_sv = strv.substr(day_name_start, day_name_len);
+	if (!isDayName(day_name_sv)) return false;
+
+	bool four_sp = true;
+	std::size_t third_space_pos = ft::findnth(strv, ' ', 3);
+	if (third_space_pos == std::string_view::npos)
+	{
+		four_sp = false;
+		third_space_pos = ft::findnth(strv, ' ', 2);
+		if (third_space_pos == std::string_view::npos) return false;
+	}
+	std::size_t second_space_pos;
+	if (four_sp)
+	{
+		second_space_pos = ft::findnth(strv, ' ', 2);
+		if (second_space_pos == std::string_view::npos) return false;
+	}
+	else
+	{
+		second_space_pos = ft::findnth(strv, ' ', 1);
+		if (second_space_pos == std::string_view::npos) return false;
+	}
+
+	std::size_t date1_start = first_space_pos + 1;
+	std::size_t date1_len = second_space_pos - date1_start;
+	std::string_view date1_sv = strv.substr(date1_start, date1_len);
+	if (!isDate1(date1_sv)) return false;
+
+	std::size_t time_of_day_start = second_space_pos + 1;
+	std::size_t time_of_day_len = third_space_pos - time_of_day_start;
+	std::string_view time_of_day_sv = strv.substr(time_of_day_start, time_of_day_len);
+	if (!isTimeOfDay(time_of_day_sv)) return false;
+
+	std::size_t year_start = third_space_pos + 1;
+	std::size_t year_len = strv.length() - year_start;
+	std::string_view year_sv = strv.substr(year_start, year_len);
+	if (!isYear(year_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `date2 = day "-" month "-" 2DIGIT`
+ */
+bool HTTPRules::isDate2(std::string_view strv) noexcept
+{
+	std::size_t first_hyphen_pos = ft::findnth(strv, '-', 0);
+	if (first_hyphen_pos == std::string_view::npos) return false;
+
+	std::size_t second_hyphen_pos = ft::findnth(strv, '-', 1);
+	if (second_hyphen_pos == std::string_view::npos) return false;
+
+	std::size_t day_start = 0;
+	std::size_t day_len = first_hyphen_pos - day_start;
+	std::string_view day_sv = strv.substr(day_start, day_len);
+	if (!isDay(day_sv)) return false;
+
+	std::size_t month_start = first_hyphen_pos + 1;
+	std::size_t month_len = second_hyphen_pos - month_start;
+	std::string_view month_sv = strv.substr(month_start, month_len);
+	if (!isMonth(month_sv)) return false;
+
+	std::size_t short_year_start = second_hyphen_pos + 1;
+	std::size_t short_year_len = strv.length() - short_year_start;
+	if (short_year_len != 2) return false;
+	const unsigned char chr0 = static_cast<unsigned char>(day_sv[0]);
+	const unsigned char chr1 = static_cast<unsigned char>(day_sv[1]);
+	if (!(isDIGIT(chr0) && isDIGIT(chr1)))
+		return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `day-name-l = %s"Monday" / %s"Tuesday" / %s"Wednesday" / %s"Thursday" / %s"Friday" / %s"Saturday" / %s"Sunday"`
+ */
+bool HTTPRules::isDayNameL(std::string_view strv) noexcept
+{
+	return strv == "Monday" || strv == "Tuesday" || strv == "Wednesday"
+		|| strv == "Thursday" || strv == "Friday" || strv == "Saturday"
+		|| strv == "Sunday";
+}
+
+/**
+ * ABNF: `date3 = month SP ( 2DIGIT / ( SP 1DIGIT ))`
+ */
+bool HTTPRules::isDate3(std::string_view strv) noexcept
+{
+	std::size_t space_pos = strv.find(' ');
+	if (space_pos == std::string_view::npos) return false;
+
+	std::size_t month_start = 0;
+	std::size_t month_len = space_pos - month_start;
+	std::string_view month_sv = strv.substr(month_start, month_len);
+	if (!isMonth(month_sv)) return false;
+
+	std::size_t day_start = space_pos + 1;
+	std::size_t day_len = strv.length() - day_start;
+	if (day_len != 2) return false;
+	std::string_view day_sv = strv.substr(day_start, day_len);
+	const unsigned char chr0 = static_cast<unsigned char>(day_sv[0]);
+	const unsigned char chr1 = static_cast<unsigned char>(day_sv[1]);
+	if (!((isSP(chr0) || isDIGIT(chr0)) && isDIGIT(chr1)))
+		return false;
+
+	return true;
+}
+
 
 /**
  * ABNF: `query = *( pchar / "/" / "?" )`

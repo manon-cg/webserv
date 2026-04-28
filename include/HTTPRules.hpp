@@ -52,6 +52,26 @@ class HTTPRules
 		static bool isParameterName(std::string_view strv) noexcept;
 		static bool isParameterValue(std::string_view strv) noexcept;
 
+		// Date/Time Formats
+		static bool isHTTPDate(std::string_view strv) noexcept;
+		static bool isIMFFixdate(std::string_view strv) noexcept;
+		static bool isOBSDate(std::string_view strv) noexcept;
+		static bool isDayName(std::string_view strv) noexcept;
+		static bool isDate1(std::string_view strv) noexcept;
+		static bool isDay(std::string_view strv) noexcept;
+		static bool isMonth(std::string_view strv) noexcept;
+		static bool isYear(std::string_view strv) noexcept;
+		static bool isGMT(std::string_view strv) noexcept;
+		static bool isTimeOfDay(std::string_view strv) noexcept;
+		static bool isHour(std::string_view strv) noexcept;
+		static bool isMinute(std::string_view strv) noexcept;
+		static bool isSecond(std::string_view strv) noexcept;
+		static bool isRfc850Date(std::string_view strv) noexcept;
+		static bool isAsctimeDate(std::string_view strv) noexcept;
+		static bool isDate2(std::string_view strv) noexcept;
+		static bool isDayNameL(std::string_view strv) noexcept;
+		static bool isDate3(std::string_view strv) noexcept;
+
 		// URI Components (RFC 3986)
 		static bool isQuery(std::string_view strv) noexcept;
 		static bool isFragment(std::string_view strv) noexcept;

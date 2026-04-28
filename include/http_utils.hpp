@@ -6,6 +6,7 @@
 # include <unordered_map>
 # include <unordered_set>
 # include <algorithm>
+# include <ctime>
 
 namespace http
 {
@@ -68,6 +69,15 @@ namespace http
 					ft::tolower(static_cast<unsigned char>(b));
 		});
 	};
+
+	inline std::string generateIMFFixdate()
+	{
+		std::time_t time = std::time(nullptr);
+		std::string time_string = "Www, Dd Mmm Yyyy Hh:Mm:Ss GMT";
+		std::strftime(time_string.data(), time_string.size(),
+					"%a, %d %b %Y %H:%M:%S GMT", std::gmtime(&time));
+		return time_string;
+	}
 }
 
 #endif /* HTTP_UTILS_HPP */
