@@ -1,0 +1,137 @@
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <fcntl.h>
+#include <sys/epoll.h>
+#include "Server.hpp"
+
+Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort_(port)
+{
+	hostname_ = Config.getHostname();
+	root_ = Config.getRoot();
+	uploadPath_ = Config.getUploadPath();
+	locations_ = Config.getLocations();
+	bodyLimit_ = Config.getClientMaxBodySize();
+}
+
+int Server::addClient(int fd, Client& newClient)
+{
+	clients_.emplace(fd, newClient);
+	return 0;
+}
+
+int	Server::acceptClient(int epoll_fd, int active_fd)
+{
+	struct sockaddr_in client_addr;
+	socklen_t client_addr_len = sizeof(client_addr);
+
+	int new_client= accept(active_fd, (struct sockaddr *)&client_addr, &client_addr_len);
+	if (new_client < 0)
+	{
+		std::cerr << "Accept failed\n";
+		return 1;
+	}
+	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
+	{
+		std::cerr << "fcntl failed\n";
+		return 1;
+	}
+	epoll_event ev;
+	ev.events = EPOLLIN;
+	ev.data.fd = new_client;
+	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, new_client, &ev) == -1)
+	{
+		std::cerr << "epoll_ctl failed\n";
+		return 1;
+	}
+	Client newClient(new_client, getServerFD());
+	this->addClient(new_client, newClient);
+	return 0;
+}
+
+int Server::removeClient(int fd)
+{
+	clients_.erase(fd);
+	return 0;
+}
+
+Client* Server::getClient(int fd)
+{
+	auto target = clients_.find(fd);
+	if (target == clients_.end())
+	{
+		std::cerr << "This should not be possible?\n";
+		return nullptr;
+	}
+	return &target->second;
+}
+
+const Client* Server::getClient(int fd) const
+{
+	auto target = clients_.find(fd);
+	if (target == clients_.end())
+	{
+		std::cerr << "This should not be possible?\n";
+		return nullptr;
+	}
+	return &target->second;
+}
+
+int Server::getServerFD() const
+{
+	return serverFd_;
+}
+
+int Server::getPort() const
+{
+	return serverPort_;
+}
+
+std::string Server::getHostname() const
+{
+	return hostname_;
+}
+
+std::string Server::getRoot() const
+{
+	return root_;
+}
+
+std::string Server::getUploadPath() const
+{
+	return uploadPath_;
+}
+
+std::vector<LocationConfig> Server::getLocations() const
+{
+	return locations_;
+}
+
+// LocationConfig Server::getLocationOnIndex(int index) const
+// {
+//		Leaving this empty for now, as I am not sure this is the right approach	
+// }
+
+std::map<int, Client> Server::getClients() const
+{
+	return clients_;
+}
+
+int Server::getClientCount() const
+{
+	return clients_.size();
+}
+
+int Server::getBodyLimit() const
+{
+	return bodyLimit_;
+}
+
+int Server::getURILimit() const
+{
+	return URILimit_;
+}
+
+int Server::getFieldlineLimit() const
+{
+	return fieldlineLimit_;
+}

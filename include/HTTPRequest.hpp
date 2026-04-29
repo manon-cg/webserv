@@ -16,6 +16,7 @@ class HTTPRequest : public HTTPRules
 		struct CaseInsensitiveEqual;
 
 	public:
+		HTTPRequest();
 		HTTPRequest(std::string_view request);
 
 		HTTPResponse generateHTTPResponse();

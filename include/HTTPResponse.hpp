@@ -16,11 +16,15 @@ class HTTPRequest;
 class HTTPResponse
 {
 	public:
+		HTTPResponse();
 		HTTPResponse(HTTPRequest request); // constructor input: should be HTTP request object
 		int	buildResponse(); // return an error code or something just in case?
 
 		/* getters */
 		std::string getResponse() const;
+
+		/* debugging */
+		void printResponse();
 
 	private:
 		// std::string response_ {"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\nThis is a response!\n"};

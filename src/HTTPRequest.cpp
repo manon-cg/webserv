@@ -5,6 +5,11 @@
 #include <array>
 #include <charconv>
 
+HTTPRequest::HTTPRequest()
+{
+	
+}
+
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
 
