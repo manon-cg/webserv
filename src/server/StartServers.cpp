@@ -20,38 +20,6 @@
 // Use epoll_ctl() to add/remove file descriptors
 // Update the event handling loop
 
-int	addClient(int epoll_fd, std::map<int, Client> *clientData, int active_fd)
-{
-	struct sockaddr_in client_addr;
-	socklen_t client_addr_len = sizeof(client_addr);
-
-	/* ===== ACCEPT NEW CONNECTION =====
-	* Creates a new socket for this client connection.
-	* Returns new fd on success, 1 on failure.
-	*/
-	int new_client= accept(active_fd, (struct sockaddr *)&client_addr, &client_addr_len);
-	if (new_client < 0)
-	{
-		std::cerr << "Accept failed\n";
-		return 1;
-	}
-	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
-	{
-		std::cerr << "fcntl failed\n";
-		return 1;
-	}
-	epoll_event ev;
-	ev.events = EPOLLIN;
-	ev.data.fd = new_client;
-	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, new_client, &ev) == -1)
-	{
-		std::cerr << "epoll_ctl failed\n";
-		return 1;
-	}
-	(*clientData).emplace(new_client, new_client);
-	return 0;
-}
-
 std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& configData)
 {
 	int	server_fd;
@@ -116,135 +84,161 @@ std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& co
 		std::cerr << "bind failed\n";
 		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
-	Server newServer(server_fd, configData);
+	Server newServer(server_fd, configData.getListen(), configData);
 	listen(server_fd, 10);
 	return newServer;
 }
 
-const Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
+Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
 {
 	for (auto& [serverFD, server] : serverList)
 	{
-		const Client* activeClient = server.getClient(targetfd);
+		Client* activeClient = server.getClient(targetfd);
 		if (activeClient != nullptr)
 			return activeClient;
 	}
 	return nullptr;
 }
 
+void printClientDebug(const Client* client, int active_fd)
+{
+    if (client == nullptr)
+    {
+        std::cerr << "Client pointer is NULL\n";
+        return;
+    }
+    std::cout << "=== CLIENT DEBUG ===\n";
+    std::cout << "Active FD: " << active_fd << "\n";
+    std::cout << "Client FD: " << client->getFD() << "\n";
+    std::cout << "Server FD: " << client->getServerFD() << "\n";
+    std::cout << "Request length: " << client->getRequest().length() << "\n";
+    std::cout << "===================\n";
+}
+
 int	start_server(Config configData)
 {
 	std::map<int, Server>	serverList;
-	std::map<int, Client>	clientData; // to be replaced, is held internally by serverList members
 	int						epoll_fd;
 	epoll_event				events[128];
 
 	std::cout << "Starting server loop\n";
 	epoll_fd = epoll_create1(0); // no flags just yet
-	//server_sock.reserve(config.getServerCount());
-	//serverList.reserve(config.getServerCount());
 	for (int i = 0; i < configData.getServerCount(); i++)
 	{
 		auto	serverConfig = configData.getServerOnIndex(i);
 		if (!serverConfig)
 		{
 			std::cerr << "Error creating server\n";
-			return std::unexpected (EReturnValues::FAILURE_FATAL);
+			return static_cast<int>(EReturnValues::FAILURE_FATAL);
 		}
 		auto newserver = addnewserver(epoll_fd, *serverConfig);
 		if (!newserver.has_value())
 			return 1;
-		serverList.emplace(newserverfd.value().getServerFD(), newserver.value());
+		serverList.emplace(newserver.value().getServerFD(), newserver.value());
 	}
 	while (true)
 	{
 		std::cout << "______debug info______\n";
-		std::cout << "monitored fds: " << clientData.size() + configData.getServerCount() << std::endl;
-
+		std::cout << "monitored fds:\n";
+		for (auto& [serverFD, server] : serverList)
+		{
+			std::cout << server.getHostname() << " : " << server.getClientCount() << std::endl;
+		}
 		int nfds = epoll_wait(epoll_fd, events, 128, -1);
 		if (nfds == -1)
 		{
 			std::cerr << "epoll_wait failed\n";
 			break ;
 		}
-		for (int i = 0; i < configData.getServerCount(); i++)
+		// for (auto& [serverFD, server] : serverList)
+		// {
+		// 	for (auto& [clientFD, client] : server.getClients())
+		// 	{
+		// 		printClientDebug(&client, clientFD);
+		// 	}
+		// }
+		for (int i = 0; i < nfds; i++)
 		{
 			int	active_fd = events[i].data.fd;
-			bool is_server = false;
-			for (int j = 0; j < configData.getServerCount(); j++)
+			auto server_it = serverList.find(active_fd);
+			if (server_it != serverList.end() && (events[i].events & EPOLLIN))
 			{
-				if (active_fd == server_sock[j])
-				{
-					is_server = true;
-					break ;
-				}
-			}
-			if (is_server == true && (events[i].events & EPOLLIN))
-			{
-				std::cout << "Client connected\n";
-				if (addClient(epoll_fd, &clientData, active_fd) == 1)
+				if (server_it->second.acceptClient(epoll_fd, active_fd) == 1)
 				{
 					std::cerr << "error adding client.\n";
 					break ;
 				}
 			}
-			else
+			else if (events[i].events & (EPOLLIN | EPOLLOUT))
 			{
 				//split this into client_fd_parsing or something?
-				//auto	active_client = clientData.find(active_fd);
-				auto	active_client = findActiveClient(active_fd, &serverList) 
-				if (active_client == clientData.end())
+				auto active_client = findActiveClient(active_fd, serverList);
+				if (active_client == nullptr)
 				{
 					// I..don't get how this would happen but better safe than sorry
 					std::cerr << "Requested client not found\n";
 					continue;
 				}
+				auto matching_server = serverList.find(active_client->getServerFD());
+				if (matching_server == serverList.end())
+				{
+					// this is just here for show, tbh.
+					std::cerr << "Server not found for client\n";
+					continue;
+				}
 				if (events[i].events & EPOLLIN)
 				{
-					std::cout << "EPOLLIN recieved\n";
 					char buffer[2048];
 					ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
 					if (bytesread == 0)
 					{
-						// client disconnected
 						epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
-						clientData.erase(active_fd);
+						matching_server->second.removeClient(active_fd);
 						close(active_fd);
 					}
 					else if (bytesread > 0)
 					{
 						buffer[bytesread] = '\0';
-						active_client->second.addInputToRequest(buffer); // add step to check for completion
-						if (active_client->second.isRequestComplete() == true)
+						active_client->addInputToRequest(buffer);
+						if (active_client->isRequestComplete() == true)
 						{
-						// assuming it is complete here
-							active_client->second.addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-							write(active_fd, active_client->second.getResponse().c_str(), active_client->second.getResponseLength());
-							epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
-							clientData.erase(active_fd);
-							close(active_fd);
-							std::cout << "Client disconnected (server ended connection)\n";
-						}
-						else
-						{
-							std::cout << "Incomplete request\n";
+							active_client->setRequestStatus(ERequestStatus::COMPLETE);
+							active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							//write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
+							//switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
+
+							epoll_event	ev;
+							ev.events = EPOLLOUT;
+							ev.data.fd = active_fd;
+							epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
 						}
 					}
 					//else if (errno != EAGAIN)
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
-					// do pollout stuff if this is even relevant?
 					std::cout << "EPOLLOUT recieved\n";
+					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
+					{
+						write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
+						active_client->resetRequest();
+						active_client->resetResponse();
+
+						epoll_event	ev;
+						ev.events = EPOLLIN;
+						ev.data.fd = active_fd;
+						epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+					}
 				}
 			}
 		}
 	}
 	close(epoll_fd);
-	for (int i = 0; i < config.getServerCount(); i++)
+	for (auto& [serverFD, server] : serverList)
 	{
-		close(server_sock[i]);
+		close(serverFD);
 	}
+	serverList.clear();
 	return 0;
 }
 

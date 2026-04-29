@@ -26,7 +26,9 @@ class	Server
 
 		//Client management
 		int				addClient(int fd, Client& newClient);
+		int				acceptClient(int epoll_fd, int active_fd);
 		int				removeClient(int fd);
+		Client			*getClient(int fd);
 		const Client	*getClient(int fd) const;
 
 		//Getters, Setters and other Utils

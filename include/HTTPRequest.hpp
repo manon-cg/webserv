@@ -18,6 +18,7 @@ class HTTPRequest : public HTTPRules
 		enum class EMessageBody;
 
 	public:
+		HTTPRequest();
 		HTTPRequest(std::string_view request);
 
 		std::expected<void, EHTTPStatusCode> parseHTTPRequest() noexcept;

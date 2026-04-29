@@ -3,6 +3,6 @@
 
 # include "Config.hpp"
 
-int	placeholder_start_server(Config config);
+int	start_server(Config config);
 
 #endif

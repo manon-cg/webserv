@@ -18,6 +18,7 @@ int main(int argc, char *argv[])
 	{
 		std::cout << "Going to use default config.\n";
 		Config config; // should set everything to default already
+		start_server(config);
 		return 0;
 	}
 	if (argc > 2)
@@ -51,7 +52,7 @@ int main(int argc, char *argv[])
 	}
 
 	// TEMPORARY, while I figure it out
-	placeholder_start_server(config);
+	start_server(config);
 	configFile.close();
 
 	// testing the config getter

@@ -1,3 +1,7 @@
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <fcntl.h>
+#include <sys/epoll.h>
 #include "Server.hpp"
 
 Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort_(port)
@@ -15,10 +19,50 @@ int Server::addClient(int fd, Client& newClient)
 	return 0;
 }
 
+int	Server::acceptClient(int epoll_fd, int active_fd)
+{
+	struct sockaddr_in client_addr;
+	socklen_t client_addr_len = sizeof(client_addr);
+
+	int new_client= accept(active_fd, (struct sockaddr *)&client_addr, &client_addr_len);
+	if (new_client < 0)
+	{
+		std::cerr << "Accept failed\n";
+		return 1;
+	}
+	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
+	{
+		std::cerr << "fcntl failed\n";
+		return 1;
+	}
+	epoll_event ev;
+	ev.events = EPOLLIN;
+	ev.data.fd = new_client;
+	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, new_client, &ev) == -1)
+	{
+		std::cerr << "epoll_ctl failed\n";
+		return 1;
+	}
+	Client newClient(new_client, getServerFD());
+	this->addClient(new_client, newClient);
+	return 0;
+}
+
 int Server::removeClient(int fd)
 {
 	clients_.erase(fd);
 	return 0;
+}
+
+Client* Server::getClient(int fd)
+{
+	auto target = clients_.find(fd);
+	if (target == clients_.end())
+	{
+		std::cerr << "This should not be possible?\n";
+		return nullptr;
+	}
+	return &target->second;
 }
 
 const Client* Server::getClient(int fd) const
