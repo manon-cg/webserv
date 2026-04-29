@@ -17,7 +17,6 @@ enum class ERequestStatus
 
 class Client
 {
-	/* to do: change this to hold both request and response classes*/
 	private:
 		int						serverFD_; /*the fd linking to the correct server*/
 		const int				fd_; /*the file descriptor associated with the client*/

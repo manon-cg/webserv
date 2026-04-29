@@ -122,7 +122,7 @@ int	start_server(Config configData)
 	epoll_event				events[128];
 
 	std::cout << "Starting server loop\n";
-	epoll_fd = epoll_create1(0); // no flags just yet
+	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
 	for (int i = 0; i < configData.getServerCount(); i++)
 	{
 		auto	serverConfig = configData.getServerOnIndex(i);
@@ -198,6 +198,7 @@ int	start_server(Config configData)
 					}
 					else if (bytesread > 0)
 					{
+						//turns this into a client thing?
 						buffer[bytesread] = '\0';
 						active_client->addInputToRequest(buffer);
 						if (active_client->isRequestComplete() == true)
@@ -217,6 +218,7 @@ int	start_server(Config configData)
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
+					//turn this into a client thing as well?
 					std::cout << "EPOLLOUT recieved\n";
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
 					{
