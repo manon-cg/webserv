@@ -205,6 +205,7 @@ int	start_server(Config configData)
 						{
 							active_client->setRequestStatus(ERequestStatus::COMPLETE);
 							active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							active_client->setResponseStatus(ERequestStatus::COMPLETE);
 							//write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
 							//switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
 
@@ -218,18 +219,30 @@ int	start_server(Config configData)
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
+					if (active_client->getResponseStatus() == ERequestStatus::INCOMPLETE)
+					{
+						continue;
+					}
 					//turn this into a client thing as well?
 					std::cout << "EPOLLOUT recieved\n";
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
 					{
-						write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
-						active_client->resetRequest();
-						active_client->resetResponse();
+						ssize_t written = write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
+						if (written == 0)
+						{
+							std::cerr << "No data written to fd\n";
+							continue ;
+						}
+						else if (written > 0)
+						{
+							active_client->resetRequest();
+							active_client->resetResponse();
 
-						epoll_event	ev;
-						ev.events = EPOLLIN;
-						ev.data.fd = active_fd;
-						epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+							epoll_event	ev;
+							ev.events = EPOLLIN;
+							ev.data.fd = active_fd;
+							epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+						}
 					}
 				}
 			}
