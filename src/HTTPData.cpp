@@ -1,7 +1,7 @@
 #include "HTTPData.hpp"
 
 
-HTTPData::HTTPData(Client clientData, std::vector<Location> locationVec): clientData_(clientData), locationVec_(locationVec)
+HTTPData::HTTPData(Client clientData, std::vector<LocationConfig> locationVec): clientData_(clientData), locationVec_(locationVec)
 {
 
 }
@@ -23,7 +23,7 @@ std::string	HTTPData::getRoot() const
 
 std::string	HTTPData::getUploadPath() const
 {
-	return uploadPath_
+	return uploadPath_;
 }
 
 ERequestStatus	HTTPData::getStatus() const
@@ -46,14 +46,14 @@ int	HTTPData::getBodyLimit() const
 	return bodyLimit_;
 }
 
-std::vector<Location>	HTTPData::getLocations() const
+std::vector<LocationConfig>	HTTPData::getLocations() const
 {
 	return locationVec_;
 }
 
-Location	HTTPData::getLocationOnIndex(int index) const
+LocationConfig	HTTPData::getLocationOnIndex(int index) const
 {
-	if (index < locationVec_.size())
+	if (static_cast<unsigned long>(index) < locationVec_.size())
 		// this should never even happen lmao
 		return locationVec_[0];
 	return locationVec_[index];

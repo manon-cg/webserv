@@ -16,6 +16,7 @@ class HTTPRequest;
 class HTTPResponse
 {
 	public:
+		HTTPResponse();
 		HTTPResponse(HTTPRequest request); // constructor input: should be HTTP request object
 		int	buildResponse(); // return an error code or something just in case?
 

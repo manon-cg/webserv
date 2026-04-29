@@ -13,7 +13,7 @@
  *	more to be added
 */
 
-int HTTPmain(Client clientData, std::vector<Location> locationVec_)
+int HTTPmain(Client clientData, std::vector<LocationConfig> locationVec_)
 {
 	// a string that would be send by the client
 

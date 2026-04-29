@@ -4,6 +4,11 @@
 
 #include "colors.hpp"
 
+HTTPResponse::HTTPResponse()
+{
+	
+}
+
 /** Construct a HTTPResponse object out of a HTTPRequest object. */
 HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod()),
 												request_target_(request.getRequestTarget()),

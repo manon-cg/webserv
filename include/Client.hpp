@@ -7,12 +7,12 @@
 # include "HTTPResponse.hpp"
 
 // enum class
-enum class ERequestStatus
-{
-	COMPLETE,
-	INCOMPLETE,
-	TIMEOUT,
-};
+// enum class ERequestStatus
+// {
+// 	COMPLETE,
+// 	INCOMPLETE,
+// 	TIMEOUT,
+// };
 
 
 class Client

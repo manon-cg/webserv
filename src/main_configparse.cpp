@@ -57,17 +57,6 @@ int main(int argc, char *argv[])
 
 	// testing the config getter
 	std::cout << "Autoindex for server at index 2 is: "
-<<<<<<< HEAD
-		      << config.getServerBool(2, Server::EServerDirectives::AUTOINDEX).value()
-			  << "\n";
-
-	std::cout << "Listen for server at index 1 is: "
-	          << config.getServerInt(1, Server::EServerDirectives::LISTEN).value()
-			  << "\n";
-
-	std::cout << "Hostname for server at index 0 is: "
-	          << config.getServerStr(0, Server::EServerDirectives::HOSTNAME).value()
-=======
 		      << config.getServerBool(2, ServerConfig::EServerDirectives::AUTOINDEX).value()
 			  << "\n";
 
@@ -77,7 +66,6 @@ int main(int argc, char *argv[])
 
 	std::cout << "Hostname for server at index 0 is: "
 	          << config.getServerStr(0, ServerConfig::EServerDirectives::HOSTNAME).value()
->>>>>>> feature-basic_server
 			  << "\n";
 
 

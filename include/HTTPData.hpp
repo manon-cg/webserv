@@ -6,8 +6,10 @@
 # include <expected>
 # include "Client.hpp"
 # include "enum_utils.hpp"
-# include "Location.hpp"
+# include "LocationConfig.hpp"
 
+
+//deprecated. Kept around for now, in case we need it
 class HTTPData
 {
 	private:
@@ -20,9 +22,9 @@ class HTTPData
 		int						URILimit_ {2048};
 		int						fieldlineLimit_ {120};
 		int						bodyLimit_ {1000};
-		std::vector<Location>	locationVec_;
+		std::vector<LocationConfig>	locationVec_;
 	public:
-		HTTPData(Client clientData, std::vector<Location> locationVec);
+		HTTPData(Client clientData, std::vector<LocationConfig> locationVec);
 		std::string				getRequest() const;
 		std::string				getHostname() const;
 		std::string				getRoot() const;
@@ -31,8 +33,8 @@ class HTTPData
 		int						getURILimit() const;
 		int						getFieldlineLimit() const;
 		int						getBodyLimit() const;
-		std::vector<Location>	getLocations() const;
-		Location				getLocationOnIndex(int index) const;
+		std::vector<LocationConfig>	getLocations() const;
+		LocationConfig				getLocationOnIndex(int index) const;
 
 };
 
