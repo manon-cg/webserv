@@ -25,7 +25,7 @@ class HTTPRules
 
 		// Status Line (RFC 9112)
 		static std::expected<bool, EHTTPStatusCode> isStatusLine(std::string_view strv) noexcept;
-		static bool isStatusCode(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isStatusCode(std::string_view strv) noexcept;
 		static bool isReasonPhrase(std::string_view strv) noexcept;
 
 		// HTTP Version (RFC 9112)
@@ -39,6 +39,50 @@ class HTTPRules
 		static std::expected<bool, EHTTPStatusCode> isFieldContent(std::string_view strv) noexcept;
 		static bool isFieldVChar(unsigned char chr) noexcept;
 		static bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
+
+		// CGI Response (RFC 3875)
+		static bool isDocumentResponse(std::string_view strv) noexcept;
+		static bool isStatus(std::string_view strv) noexcept;
+		static bool isExtensionCode(std::string_view strv) noexcept;
+		static bool isReasonPhraseCGI(std::string_view strv) noexcept;
+		static bool isOtherField(std::string_view strv) noexcept;
+		static bool isProtocolField(std::string_view strv) noexcept;
+		static bool isExtensionField(std::string_view strv) noexcept;
+		static bool isGenericField(std::string_view strv) noexcept;
+		static bool isResponseBody(std::string_view strv) noexcept;
+		static bool isTEXT(unsigned char chr) noexcept;
+
+		// Content Type (RFC 9110)
+		static bool isContentType(std::string_view strv) noexcept;
+		static bool isMediaType(std::string_view strv) noexcept;
+		static bool isType(std::string_view strv) noexcept;
+		static bool isSubtype(std::string_view strv) noexcept;
+
+		// Parameter (RFC 9110)
+		static bool isParameters(std::string_view strv) noexcept;
+		static bool isParameter(std::string_view strv) noexcept;
+		static bool isParameterName(std::string_view strv) noexcept;
+		static bool isParameterValue(std::string_view strv) noexcept;
+
+		// Date/Time Formats (RFC 9110)
+		static bool isHTTPDate(std::string_view strv) noexcept;
+		static bool isIMFFixdate(std::string_view strv) noexcept;
+		static bool isOBSDate(std::string_view strv) noexcept;
+		static bool isDayName(std::string_view strv) noexcept;
+		static bool isDate1(std::string_view strv) noexcept;
+		static bool isDay(std::string_view strv) noexcept;
+		static bool isMonth(std::string_view strv) noexcept;
+		static bool isYear(std::string_view strv) noexcept;
+		static bool isGMT(std::string_view strv) noexcept;
+		static bool isTimeOfDay(std::string_view strv) noexcept;
+		static bool isHour(std::string_view strv) noexcept;
+		static bool isMinute(std::string_view strv) noexcept;
+		static bool isSecond(std::string_view strv) noexcept;
+		static bool isRfc850Date(std::string_view strv) noexcept;
+		static bool isAsctimeDate(std::string_view strv) noexcept;
+		static bool isDate2(std::string_view strv) noexcept;
+		static bool isDayNameL(std::string_view strv) noexcept;
+		static bool isDate3(std::string_view strv) noexcept;
 
 		// URI Components (RFC 3986)
 		static bool isQuery(std::string_view strv) noexcept;

@@ -1,5 +1,5 @@
 #include "HTTPRules.hpp"
-#include "ft.hpp"
+#include "http_utils.hpp"
 #include <charconv>
 
 /**
@@ -44,7 +44,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isHTTPMessage(std::string_view s
 	if (idx != len)
 	{
 		const std::size_t message_body_start = idx;
-		const std::size_t message_body_len = strv.length() - message_body_start;
+		const std::size_t message_body_len = len - message_body_start;
 		const std::string_view message_body = strv.substr(message_body_start, message_body_len);
 		if (!isMessageBody(message_body)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
@@ -57,7 +57,15 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isHTTPMessage(std::string_view s
  */
 std::expected<bool, EHTTPStatusCode> HTTPRules::isStartLine(std::string_view strv) noexcept
 {
-	return isRequestLine(strv) || isStatusLine(strv);
+	auto ret = isRequestLine(strv);
+	if (ret.has_value() && ret.value())
+		return true;
+
+	ret = isStatusLine(strv);
+	if (ret.has_value() && ret.value())
+		return true;
+
+	return ret;
 }
 
 /**
@@ -208,7 +216,9 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isStatusLine(std::string_view st
 	const std::size_t status_code_start = first_space_pos + 1;
 	const std::size_t status_code_len = second_space_pos - status_code_start - 1;
 	const std::string_view status_code = strv.substr(status_code_start, status_code_len);
-	if (isStatusCode(status_code)) return false;
+	auto ret = isStatusCode(status_code);
+	if (!ret.has_value()) return std::unexpected(ret.error());
+	if (!ret.value()) return false;
 
 	if (second_space_pos + 1 != strv.length())
 	{
@@ -224,18 +234,23 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isStatusLine(std::string_view st
 /**
  * ABNF: `status-code = 3DIGIT`
  */
-bool HTTPRules::isStatusCode(std::string_view strv) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRules::isStatusCode(std::string_view strv) noexcept
 {
 	if (strv.length() != 3) return false;
 
-	for (const char chr : strv)
-	{
-		const unsigned char uchr = static_cast<unsigned char>(chr);
-		if (!isDIGIT(uchr))
-		{
-			return false;
-		}
-	}
+	// Commented it out as it is unnecessary, but mimics the rfc definition.
+	// for (const char chr : strv)
+	// {
+	// 	const unsigned char uchr = static_cast<unsigned char>(chr);
+	// 	if (!isDIGIT(uchr))
+	// 	{
+	// 		return false;
+	// 	}
+	// }
+
+	if (!http::supported_status_codes.count(strv))
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
 	return true;
 }
 
@@ -380,6 +395,744 @@ bool HTTPRules::isOBSText(unsigned char chr) noexcept
 #pragma GCC diagnostic pop
 
 /**
+ * ABNF: `document-response = Content-Type [ Status ] *other-field NL response-body`
+ */
+bool HTTPRules::isDocumentResponse(std::string_view strv) noexcept
+{
+	std::size_t crlf_pos = strv.find("\r\n");
+	if (crlf_pos == std::string_view::npos) return false;
+
+	const std::size_t content_type_start = 0;
+	const std::size_t content_type_len = crlf_pos - content_type_start;
+	const std::string_view content_type_sv = strv.substr(content_type_start, content_type_len);
+	if (!isContentType(content_type_sv))
+		return false;
+
+	std::size_t idx = content_type_len + CRLF_LEN;
+
+	crlf_pos = strv.find("\r\n", idx);
+	if (crlf_pos == std::string_view::npos) return false;
+
+	const std::size_t status_start = idx;
+	const std::size_t status_len = crlf_pos - status_start;
+	const std::string_view status_sv = strv.substr(status_start, status_len);
+	if (isStatus(status_sv))
+		idx += status_len + CRLF_LEN;
+	else if (!isOtherField(status_sv))
+		return false;
+
+	while (true)
+	{
+		std::size_t crlf_pos = strv.find("\r\n", idx);
+		if (crlf_pos == std::string_view::npos) return false;
+
+		const std::size_t other_field_start = idx;
+		const std::size_t other_field_len = crlf_pos - other_field_start;
+		if (other_field_len == 0) break;
+
+		const std::string_view field_line = strv.substr(other_field_start, other_field_len);
+		if (!isOtherField(field_line))
+			return false;
+
+		idx = other_field_start + other_field_len + CRLF_LEN;
+	}
+
+	idx += CRLF_LEN;
+	const std::size_t len = strv.length();
+
+	if (idx != len)
+	{
+		const std::size_t message_body_start = idx;
+		const std::size_t message_body_len = len - message_body_start;
+		const std::string_view message_body = strv.substr(message_body_start, message_body_len);
+		if (!isMessageBody(message_body)) return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `Status = "Status:" status-code SP reason-phrase NL`
+ */
+bool HTTPRules::isStatus(std::string_view strv) noexcept
+{
+	const std::size_t colon_pos = strv.find(':');
+	if (colon_pos == std::string_view::npos) return false;
+
+	const std::size_t status_str_start = 0;
+	const std::size_t status_str_len = colon_pos + 1;
+	const std::string_view status_str_sv = strv.substr(status_str_start, status_str_len);
+	if (status_str_sv != "Status:")
+		return false;
+
+	const std::size_t space_pos = strv.find(' ', status_str_start + status_str_len);
+	if (space_pos == std::string_view::npos) return false;
+
+	const std::size_t status_code_start = colon_pos + 1;
+	const std::size_t status_code_len = space_pos- status_code_start;
+	const std::string_view status_code_sv = strv.substr(status_code_start, status_code_len);
+	auto ret = isStatusCode(status_code_sv);
+	if (!(ret.has_value() && ret.value()))
+		return false;
+
+	const std::size_t crlf_pos = strv.find(' ', status_code_start + status_code_len);
+	if (crlf_pos == std::string_view::npos) return false;
+
+	const std::size_t reason_phrase_start = space_pos + 1;
+	const std::size_t reason_phrase_len = crlf_pos - reason_phrase_start;
+	const std::string_view reason_phrase_sv = strv.substr(reason_phrase_start, reason_phrase_len);
+	if (!isReasonPhrase(reason_phrase_sv))
+		return false;
+
+	const std::string_view crlf = strv.substr(reason_phrase_start + reason_phrase_len, CRLF_LEN);
+	if (!isCRLF(crlf)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `extension-code = 3digit`
+ *
+ * It additionally checks if the status code is supported by us, so it can't be any 3 digit string.
+ */
+bool HTTPRules::isExtensionCode(std::string_view strv) noexcept
+{
+	// Kinda pointless to have those checks since only the last if check is enough.
+	if (strv.length() != 3) return false;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	if (!http::supported_status_codes.count(strv))
+		return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `reason-phrase = *TEXT`
+ */
+bool HTTPRules::isReasonPhraseCGI(std::string_view strv) noexcept
+{
+	if (strv.empty()) return true;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isTEXT(uchr))
+			return false;
+	}
+	return true;
+}
+
+/**
+ * ABNF: `other-field = protocol-field | extension-field`
+ */
+bool HTTPRules::isOtherField(std::string_view strv) noexcept
+{
+	return isProtocolField(strv) || isExtensionField(strv);
+}
+
+/**
+ * ABNF: `protocol-field protocol-field  = generic-field= generic-field`
+ */
+bool HTTPRules::isProtocolField(std::string_view strv) noexcept
+{
+	return isGenericField(strv);
+}
+
+/**
+ * ABNF: `extension-field = generic-field`
+ */
+bool HTTPRules::isExtensionField(std::string_view strv) noexcept
+{
+	return isGenericField(strv);
+}
+
+/**
+ * ABNF: `generic-field = field-name ":" [ field-value ] NL`
+ */
+bool HTTPRules::isGenericField(std::string_view strv) noexcept
+{
+	const auto ret = isFieldLine(strv);
+	if (!(ret.has_value() && ret.value())) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `response-body = *OCTET`
+ */
+bool HTTPRules::isResponseBody(std::string_view strv) noexcept
+{
+	if (strv.empty()) return true;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isOCTET(uchr))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * ABNF: `TEXT = <any printable character>`
+ */
+bool HTTPRules::isTEXT(unsigned char chr) noexcept
+{
+	return chr >= 0x20 && chr <= 0x7E;
+}
+
+
+/**
+ * ABNF: `Content-Type = media-type`
+ */
+bool HTTPRules::isContentType(std::string_view strv) noexcept
+{
+	return isMediaType(strv);
+}
+
+/**
+ * ABNF: `media-type = type "/" subtype parameters`
+ */
+bool HTTPRules::isMediaType(std::string_view strv) noexcept
+{
+	const std::size_t slash_pos = strv.find('/');
+	if (slash_pos == std::string_view::npos) return false;
+
+	const std::size_t type_start = 0;
+	const std::size_t type_len = slash_pos;
+	const std::string_view type_sv = strv.substr(type_start, type_len);
+	if (!isType(type_sv)) return false;
+
+	const std::size_t subtype_start = slash_pos + 1;
+	std::size_t idx = slash_pos + 1;
+	while (isTChar(static_cast<unsigned char>(strv[idx])))
+		idx += 1;
+	const std::size_t subtype_len = idx - subtype_start;
+	const std::string_view subtype_sv = strv.substr(subtype_start, subtype_len);
+	if (!isSubtype(subtype_sv)) return false;
+
+	if (idx == strv.length()) return true;
+
+	const std::size_t parameters_start = idx + 1;
+	const std::size_t parameters_len = strv.length() - parameters_start;
+	const std::string_view parameters_sv = strv.substr(parameters_start, parameters_len);
+	if (!isParameters(parameters_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `type = token`
+ */
+bool HTTPRules::isType(std::string_view strv) noexcept
+{
+	return isToken(strv);
+}
+
+/**
+ * ABNF: `subtype = token`
+ */
+bool HTTPRules::isSubtype(std::string_view strv) noexcept
+{
+	return isToken(strv);
+}
+
+
+/**
+ * ABNF: `parameters = *( OWS ";" OWS [ parameter ] )`
+ */
+bool HTTPRules::isParameters(std::string_view strv) noexcept
+{
+	if (strv.empty()) return true;
+
+	std::size_t idx = 0;
+	const std::size_t len = strv.length();
+
+	while (idx < len)
+	{
+		std::size_t semicolon_pos = strv.find(";", idx);
+		if (semicolon_pos == std::string_view::npos) return false;
+
+		std::size_t parameter_start = semicolon_pos + 1;
+		std::size_t parameter_len;
+		semicolon_pos = strv.find(";", idx);
+		if (semicolon_pos == std::string_view::npos)
+		{
+			parameter_len = len - parameter_start;
+		}
+		else
+		{
+			parameter_len = semicolon_pos - parameter_start;
+		}
+		std::string_view parameter_sv = strv.substr(parameter_start, parameter_len);
+		std::string_view parameter_trimmed = trim(parameter_sv, " \t");
+		idx += parameter_start + parameter_len;
+		if (parameter_trimmed.empty())
+			continue;
+
+		if (!isParameter(parameter_trimmed)) return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `parameter = parameter-name "=" parameter-value`
+ */
+bool HTTPRules::isParameter(std::string_view strv) noexcept
+{
+	const std::size_t equal_pos = strv.find('=');
+	if (equal_pos == std::string_view::npos) return false;
+
+	const std::size_t parameter_name_start = 0;
+	const std::size_t parameter_name_len = equal_pos;
+	const std::string_view parameter_name_sv = strv.substr(parameter_name_start, parameter_name_len);
+	if (!isParameterName(parameter_name_sv)) return false;
+
+	const std::size_t parameter_value_start = equal_pos + 1;
+	const std::size_t parameter_value_len = strv.length() - parameter_value_start;
+	const std::string_view parameter_value_sv = strv.substr(parameter_value_start, parameter_value_len);
+	if (!isParameterValue(parameter_value_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `parameter-name = token`
+ */
+bool HTTPRules::isParameterName(std::string_view strv) noexcept
+{
+	return isToken(strv);
+}
+
+/**
+ * ABNF: `parameter-value = ( token / quoted-string )`
+ */
+bool HTTPRules::isParameterValue(std::string_view strv) noexcept
+{
+	return isToken(strv) || isQuotedString(strv);
+}
+
+/**
+ * ABNF: `HTTP-date = IMF-fixdate / obs-date`
+ */
+bool HTTPRules::isHTTPDate(std::string_view strv) noexcept
+{
+	return isIMFFixdate(strv) || isOBSDate(strv);
+}
+
+/**
+ * ABNF: `IMF-fixdate = day-name "," SP date1 SP time-of-day SP GMT`
+ */
+bool HTTPRules::isIMFFixdate(std::string_view strv) noexcept
+{
+	const std::size_t comma_pos = strv.find(',');
+	if (comma_pos == std::string_view::npos) return false;
+
+	const std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	// Technically the 4th since there's two more in date1, but we skip those for now.
+	const std::size_t second_space_pos = ft::findnth(strv, ' ', 3);
+	if (second_space_pos == std::string_view::npos) return false;
+
+	const std::size_t third_space_pos = ft::findnth(strv, ' ', 4);
+	if (third_space_pos == std::string_view::npos) return false;
+
+	const std::size_t day_name_start = 0;
+	const std::size_t day_name_len = first_space_pos - day_name_start;
+	const std::string_view day_name_sv = strv.substr(day_name_start, day_name_len);
+	if (!isDayName(day_name_sv)) return false;
+
+	const std::size_t date1_start = first_space_pos + 1;
+	const std::size_t date1_len = second_space_pos - date1_start;
+	const std::string_view date1_sv = strv.substr(date1_start, date1_len);
+	if (!isDate1(date1_sv)) return false;
+
+	const std::size_t time_of_day_start = second_space_pos + 1;
+	const std::size_t time_of_day_len = third_space_pos - time_of_day_start;
+	const std::string_view time_of_day_sv = strv.substr(time_of_day_start, time_of_day_len);
+	if (!isTimeOfDay(time_of_day_sv)) return false;
+
+	const std::size_t gmt_start = third_space_pos + 1;
+	const std::size_t gmt_len = strv.length() - gmt_start;
+	const std::string_view gmt_sv = strv.substr(gmt_start, gmt_len);
+	if (!isGMT(gmt_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `obs-date = rfc850-date / asctime-date`
+ */
+bool HTTPRules::isOBSDate(std::string_view strv) noexcept
+{
+	return isRfc850Date(strv) || isAsctimeDate(strv);
+}
+
+/**
+ * ABNF: `day-name = %s"Mon" / %s"Tue" / %s"Wed" / %s"Thu" / %s"Fri" / %s"Sat" / %s"Sun"`
+ */
+bool HTTPRules::isDayName(std::string_view strv) noexcept
+{
+	return strv == "Mon" || strv == "Tue" || strv == "Wed"
+		|| strv == "Thu" || strv == "Fri" || strv == "Sat"
+		|| strv == "Sun";
+}
+
+/**
+ * ABNF: `date1 = day SP month SP year`
+ */
+bool HTTPRules::isDate1(std::string_view strv) noexcept
+{
+	const std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	const std::size_t second_space_pos = ft::findnth(strv, ' ', 1);
+	if (second_space_pos == std::string_view::npos) return false;
+
+	const std::size_t day_start = 0;
+	const std::size_t day_len = first_space_pos - day_start;
+	const std::string_view day_sv = strv.substr(day_start, day_len);
+	if (!isDay(day_sv)) return false;
+
+	const std::size_t month_start = first_space_pos + 1;
+	const std::size_t month_len = second_space_pos - month_start;
+	const std::string_view month_sv = strv.substr(month_start, month_len);
+	if (!isMonth(month_sv)) return false;
+
+	const std::size_t year_start = second_space_pos + 1;
+	const std::size_t year_len = strv.length() - year_start;
+	const std::string_view year_sv = strv.substr(year_start, year_len);
+	if (!isYear(year_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `day = 2DIGIT`
+ */
+bool HTTPRules::isDay(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `month = %s"Jan" / %s"Feb" / %s"Mar" / %s"Apr" / %s"May" / %s"Jun" / %s"Jul" / %s"Aug" / %s"Sep" / %s"Oct" / %s"Nov" / %s"Dec"`
+ */
+bool HTTPRules::isMonth(std::string_view strv) noexcept
+{
+	return strv == "Jan" || strv == "Feb" || strv == "Mar"
+		|| strv == "Apr" || strv == "May" || strv == "Jun"
+		|| strv == "Jul" || strv == "Aug" || strv == "Sep"
+		|| strv == "Oct" || strv == "Nov" || strv == "Dec";
+}
+
+/**
+ * ABNF: `year = 4DIGIT`
+ */
+bool HTTPRules::isYear(std::string_view strv) noexcept
+{
+	if (strv.length() != 4) return false;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `GMT = %s"GMT"`
+ */
+bool HTTPRules::isGMT(std::string_view strv) noexcept
+{
+	return strv == "GMT";
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wtype-limits"
+
+/**
+ * ABNF: `time-of-day = hour ":" minute ":" second`
+ */
+bool HTTPRules::isTimeOfDay(std::string_view strv) noexcept
+{
+	const std::size_t first_colon_pos = ft::findnth(strv, ':', 0);
+	if (first_colon_pos == std::string_view::npos) return false;
+
+	const std::size_t second_colon_pos = ft::findnth(strv, ':', 1);
+	if (second_colon_pos == std::string_view::npos) return false;
+
+	std::size_t time_range;
+
+	const std::size_t hour_start = 0;
+	const std::size_t hour_len = first_colon_pos - hour_start;
+	const std::string_view hour_sv = strv.substr(hour_start, hour_len);
+	if (!isHour(hour_sv)) return false;
+	const auto [hour_ptr, hour_error_code] = std::from_chars(hour_sv.data(), hour_sv.data() + hour_sv.size(), time_range);
+	if (hour_error_code != std::errc() || hour_ptr != hour_sv.data() + hour_sv.size())
+		return false;
+	if (!(time_range >= 0 && time_range <= 23))
+		return false;
+
+	const std::size_t minute_start = first_colon_pos + 1;
+	const std::size_t minute_len = second_colon_pos - minute_start;
+	const std::string_view minute_sv = strv.substr(minute_start, minute_len);
+	if (!isMinute(minute_sv)) return false;
+	const auto [minute_ptr, minute_error_code] = std::from_chars(minute_sv.data(), minute_sv.data() + minute_sv.size(), time_range);
+	if (minute_error_code != std::errc() || minute_ptr != minute_sv.data() + minute_sv.size())
+		return false;
+	if (!(time_range >= 0 && time_range <= 59))
+		return false;
+
+	const std::size_t second_start = second_colon_pos + 1;
+	const std::size_t second_len = strv.length() - second_start;
+	const std::string_view second_sv = strv.substr(second_start, second_len);
+	if (!isSecond(second_sv)) return false;
+	const auto [second_ptr, second_error_code] = std::from_chars(second_sv.data(), second_sv.data() + second_sv.size(), time_range);
+	if (second_error_code != std::errc() || second_ptr != second_sv.data() + second_sv.size())
+		return false;
+	if (!(time_range >= 0 && time_range <= 60))
+		return false;
+
+	return true;
+}
+
+#pragma GCC diagnostic pop
+
+/**
+ * ABNF: `hour = 2DIGIT`
+ */
+bool HTTPRules::isHour(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `minute = 2DIGIT`
+ */
+bool HTTPRules::isMinute(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `second = 2DIGIT`
+ */
+bool HTTPRules::isSecond(std::string_view strv) noexcept
+{
+	if (strv.length() != 2) return false;
+
+	for (const char chr : strv)
+	{
+		const unsigned char uchr = static_cast<unsigned char>(chr);
+		if (!isDIGIT(uchr))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * ABNF: `rfc850-date = day-name-l "," SP date2 SP time-of-day SP GMT`
+ */
+bool HTTPRules::isRfc850Date(std::string_view strv) noexcept
+{
+	const std::size_t comma_pos = strv.find(',');
+	if (comma_pos == std::string_view::npos) return false;
+
+	const std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	const std::size_t second_space_pos = ft::findnth(strv, ' ', 1);
+	if (second_space_pos == std::string_view::npos) return false;
+
+	const std::size_t third_space_pos = ft::findnth(strv, ' ', 2);
+	if (third_space_pos == std::string_view::npos) return false;
+
+	const std::size_t day_name_start = 0;
+	const std::size_t day_name_len = first_space_pos - day_name_start;
+	const std::string_view day_name_sv = strv.substr(day_name_start, day_name_len);
+	if (!isDayNameL(day_name_sv)) return false;
+
+	const std::size_t date2_start = first_space_pos + 1;
+	const std::size_t date2_len = second_space_pos - date2_start;
+	const std::string_view date2_sv = strv.substr(date2_start, date2_len);
+	if (!isDate2(date2_sv)) return false;
+
+	const std::size_t time_of_day_start = second_space_pos + 1;
+	const std::size_t time_of_day_len = third_space_pos - time_of_day_start;
+	const std::string_view time_of_day_sv = strv.substr(time_of_day_start, time_of_day_len);
+	if (!isTimeOfDay(time_of_day_sv)) return false;
+
+	const std::size_t gmt_start = third_space_pos + 1;
+	const std::size_t gmt_len = strv.length() - gmt_start;
+	const std::string_view gmt_sv = strv.substr(gmt_start, gmt_len);
+	if (!isGMT(gmt_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `asctime-date = day-name SP date3 SP time-of-day SP year`
+ */
+bool HTTPRules::isAsctimeDate(std::string_view strv) noexcept
+{
+	const std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
+	if (first_space_pos == std::string_view::npos) return false;
+
+	const std::size_t day_name_start = 0;
+	const std::size_t day_name_len = first_space_pos - day_name_start;
+	const std::string_view day_name_sv = strv.substr(day_name_start, day_name_len);
+	if (!isDayName(day_name_sv)) return false;
+
+	bool four_sp = true;
+	std::size_t third_space_pos = ft::findnth(strv, ' ', 3);
+	if (third_space_pos == std::string_view::npos)
+	{
+		four_sp = false;
+		third_space_pos = ft::findnth(strv, ' ', 2);
+		if (third_space_pos == std::string_view::npos) return false;
+	}
+	std::size_t second_space_pos;
+	if (four_sp)
+	{
+		second_space_pos = ft::findnth(strv, ' ', 2);
+		if (second_space_pos == std::string_view::npos) return false;
+	}
+	else
+	{
+		second_space_pos = ft::findnth(strv, ' ', 1);
+		if (second_space_pos == std::string_view::npos) return false;
+	}
+
+	const std::size_t date1_start = first_space_pos + 1;
+	const std::size_t date1_len = second_space_pos - date1_start;
+	const std::string_view date1_sv = strv.substr(date1_start, date1_len);
+	if (!isDate1(date1_sv)) return false;
+
+	const std::size_t time_of_day_start = second_space_pos + 1;
+	const std::size_t time_of_day_len = third_space_pos - time_of_day_start;
+	const std::string_view time_of_day_sv = strv.substr(time_of_day_start, time_of_day_len);
+	if (!isTimeOfDay(time_of_day_sv)) return false;
+
+	const std::size_t year_start = third_space_pos + 1;
+	const std::size_t year_len = strv.length() - year_start;
+	const std::string_view year_sv = strv.substr(year_start, year_len);
+	if (!isYear(year_sv)) return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `date2 = day "-" month "-" 2DIGIT`
+ */
+bool HTTPRules::isDate2(std::string_view strv) noexcept
+{
+	const std::size_t first_hyphen_pos = ft::findnth(strv, '-', 0);
+	if (first_hyphen_pos == std::string_view::npos) return false;
+
+	const std::size_t second_hyphen_pos = ft::findnth(strv, '-', 1);
+	if (second_hyphen_pos == std::string_view::npos) return false;
+
+	const std::size_t day_start = 0;
+	const std::size_t day_len = first_hyphen_pos - day_start;
+	const std::string_view day_sv = strv.substr(day_start, day_len);
+	if (!isDay(day_sv)) return false;
+
+	const std::size_t month_start = first_hyphen_pos + 1;
+	const std::size_t month_len = second_hyphen_pos - month_start;
+	const std::string_view month_sv = strv.substr(month_start, month_len);
+	if (!isMonth(month_sv)) return false;
+
+	const std::size_t short_year_start = second_hyphen_pos + 1;
+	const std::size_t short_year_len = strv.length() - short_year_start;
+	if (short_year_len != 2) return false;
+	const unsigned char chr0 = static_cast<unsigned char>(day_sv[0]);
+	const unsigned char chr1 = static_cast<unsigned char>(day_sv[1]);
+	if (!(isDIGIT(chr0) && isDIGIT(chr1)))
+		return false;
+
+	return true;
+}
+
+/**
+ * ABNF: `day-name-l = %s"Monday" / %s"Tuesday" / %s"Wednesday" / %s"Thursday" / %s"Friday" / %s"Saturday" / %s"Sunday"`
+ */
+bool HTTPRules::isDayNameL(std::string_view strv) noexcept
+{
+	return strv == "Monday" || strv == "Tuesday" || strv == "Wednesday"
+		|| strv == "Thursday" || strv == "Friday" || strv == "Saturday"
+		|| strv == "Sunday";
+}
+
+/**
+ * ABNF: `date3 = month SP ( 2DIGIT / ( SP 1DIGIT ))`
+ */
+bool HTTPRules::isDate3(std::string_view strv) noexcept
+{
+	const std::size_t space_pos = strv.find(' ');
+	if (space_pos == std::string_view::npos) return false;
+
+	const std::size_t month_start = 0;
+	const std::size_t month_len = space_pos - month_start;
+	const std::string_view month_sv = strv.substr(month_start, month_len);
+	if (!isMonth(month_sv)) return false;
+
+	const std::size_t day_start = space_pos + 1;
+	const std::size_t day_len = strv.length() - day_start;
+	if (day_len != 2) return false;
+	const std::string_view day_sv = strv.substr(day_start, day_len);
+	const unsigned char chr0 = static_cast<unsigned char>(day_sv[0]);
+	const unsigned char chr1 = static_cast<unsigned char>(day_sv[1]);
+	if (!((isSP(chr0) || isDIGIT(chr0)) && isDIGIT(chr1)))
+		return false;
+
+	return true;
+}
+
+
+/**
  * ABNF: `query = *( pchar / "/" / "?" )`
  */
 bool HTTPRules::isQuery(std::string_view strv) noexcept
@@ -419,7 +1172,7 @@ bool HTTPRules::isSegment(std::string_view strv) noexcept
 
 	for (std::size_t idx = 0; idx < strv.length(); idx += 1)
 	{
-		unsigned char uchr = static_cast<unsigned char>(strv[idx]);
+		const unsigned char uchr = static_cast<unsigned char>(strv[idx]);
 		if (uchr == '%')
 		{
 			const std::size_t pct_start = idx;
@@ -660,48 +1413,48 @@ bool HTTPRules::isChunkExt(std::string_view strv) noexcept
 		idx = skipBWS(strv, idx);
 
 		unsigned char chr = static_cast<unsigned char>(strv[idx]);
-		if (chr == '=')
+
+		if (chr != '=') continue;
+
+		idx += 1;
+		idx = skipBWS(strv, idx);
+		if (idx == len) return false;
+
+		const std::size_t val_ext_start = idx;
+		std::size_t val_ext_len;
+		chr = static_cast<unsigned char>(strv[idx]);
+		if (isDQUOTE(chr))
 		{
-			idx += 1;
-
-			idx = skipBWS(strv, idx);
-			if (idx == len) return false;
-
-			const std::size_t val_ext_start = idx;
-			std::size_t val_ext_len;
-			if (isDQUOTE(static_cast<unsigned char>(strv[idx])))
+			std::size_t closed_quote_pos = val_ext_start + 1;
+			while (closed_quote_pos < len)
 			{
-				std::size_t closed_quote_pos = val_ext_start + 1;
-				while (closed_quote_pos < len)
+				const unsigned char quoted_chr = static_cast<unsigned char>(strv[closed_quote_pos]);
+				const unsigned char prev_chr = static_cast<unsigned char>(strv[closed_quote_pos - 1]);
+				if (isDQUOTE(quoted_chr) && prev_chr != '\\')
 				{
-					const unsigned char quoted_chr = static_cast<unsigned char>(strv[closed_quote_pos]);
-					const unsigned char prev_chr = static_cast<unsigned char>(strv[closed_quote_pos - 1]);
-					if (isDQUOTE(quoted_chr) && prev_chr != '\\')
-					{
-						val_ext_len = closed_quote_pos - val_ext_start + 1;
-						break;
-					}
-					closed_quote_pos += 1;
+					val_ext_len = closed_quote_pos - val_ext_start + 1;
+					break;
 				}
-				if (closed_quote_pos == len) return false;
+				closed_quote_pos += 1;
+			}
+			if (closed_quote_pos == len) return false;
+		}
+		else
+		{
+			const std::size_t semicolon_pos = strv.find(';', val_ext_start);
+			if (semicolon_pos == std::string_view::npos)
+			{
+				val_ext_len = len - val_ext_start;
 			}
 			else
 			{
-				const std::size_t semicolon_pos = strv.find(';', val_ext_start);
-				if (semicolon_pos == std::string_view::npos)
-				{
-					val_ext_len = len - val_ext_start;
-				}
-				else
-				{
-					val_ext_len = semicolon_pos - val_ext_start;
-				}
+				val_ext_len = semicolon_pos - val_ext_start;
 			}
-			const std::string_view val_ext = strv.substr(val_ext_start, val_ext_len);
-			const std::string_view val_ext_trimmed = trim(val_ext, " \t");
-			if (!isChunkExtVal(val_ext_trimmed)) return false;
-			idx += val_ext_len;
 		}
+		const std::string_view val_ext = strv.substr(val_ext_start, val_ext_len);
+		const std::string_view val_ext_trimmed = trim(val_ext, " \t");
+		if (!isChunkExtVal(val_ext_trimmed)) return false;
+		idx += val_ext_len;
 	}
 	return true;
 }

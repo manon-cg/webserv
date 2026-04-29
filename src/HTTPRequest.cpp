@@ -1,13 +1,12 @@
 #include "HTTPRequest.hpp"
 #include "ft.hpp"
+#include "http_utils.hpp"
 #include "colors.hpp"
-#include <algorithm>
-#include <array>
 #include <charconv>
 
 HTTPRequest::HTTPRequest()
 {
-	
+
 }
 
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
@@ -17,6 +16,16 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 
 void HTTPRequest::executeRequest()
 {
+	switch (e_method_)
+	{
+		case EMethod::GET: break;
+		case EMethod::HEAD: break;
+		case EMethod::POST: break;
+		case EMethod::DELETE: break;
+		default:
+			break;
+	}
+
 	// Does whatever executeRequest is supposed to do.
 }
 
@@ -43,6 +52,8 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parse(ERequestStatus e_request
 {
 	e_request_status_ = e_request_status;
 	std::expected<bool, EHTTPStatusCode> request_ret;
+
+	// No need to check twice if request_ is an invalid http message when we're at the message body.
 	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
 		request_ret = isHTTPMessage(request_);
@@ -50,6 +61,9 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parse(ERequestStatus e_request
 		if (!request_ret.value()) return false;
 	}
 
+	// A finite state machine.
+	// This switch case functions like a checkpoint system to continue where it left off.
+	// Prevents redundant checks.
 	switch (e_request_state_)
 	{
 		case ERequestState::START_LINE:
@@ -87,6 +101,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parse(ERequestStatus e_request
 			if (!request_ret.value() && e_request_status_ == ERequestStatus::TIMEOUT) return (std::unexpected(EHTTPStatusCode::BAD_REQUEST));
 			if (!request_ret.value()) return false;
 			e_request_state_ = ERequestState::END;
+
 			break;
 		}
 		default:
@@ -115,33 +130,25 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseRequestLine() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::extractMethod() noexcept
 {
-	static const std::unordered_map<std::string_view, EMethod> method_map =
-	{
-		{"GET", EMethod::GET},
-		{"HEAD", EMethod::HEAD},
-		{"POST", EMethod::POST},
-		{"DELETE", EMethod::DELETE},
-	};
 	const std::size_t space_pos = request_line_.find(' ');
 	const std::string_view method_str = request_line_.substr(0, space_pos);
-	auto method_map_it = method_map.find(method_str);
-	if (method_map_it != method_map.end())
+	auto supported_methods_it = http::supported_methods.find(method_str);
+	if (supported_methods_it != http::supported_methods.end())
 	{
-		e_method_ = method_map_it->second;
+		e_method_ = supported_methods_it->second;
+	}
+	else if (http::unsupported_methods.count(method_str))
+	{
+		return std::unexpected(EHTTPStatusCode::METHOD_NOT_ALLOWED);
 	}
 	else
 	{
-		return std::unexpected(EHTTPStatusCode::METHOD_NOT_ALLOWED);
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
 
 	return true;
 }
 
-/**
- * Currently never returns a status code since I don't know how I should check for the target.
- * Probably should be handled by the execution.
- * TODO: Check length of the request target and throw an error if it's too long.
- */
 std::expected<bool, EHTTPStatusCode> HTTPRequest::extractRequestTarget() noexcept
 {
 	const std::size_t first_space_pos = ft::findnth(request_line_, ' ', 0);
@@ -150,36 +157,40 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::extractRequestTarget() noexcep
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
+
+	// TODO: Check length of the request target and throw an error if it's too long.
+	/*
+	if (request_target > URILimit_)
+		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+	*/
 	return true;
 }
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::extractHTTPVersion() noexcept
 {
-	using namespace std::string_view_literals;
-
-	const std::array http_versions =
-	{
-		"HTTP/1.1"sv,
-	};
 	const std::size_t second_space_pos = ft::findnth(request_line_, ' ', 1);
 	const std::size_t http_version_start = second_space_pos;
 	const std::size_t http_version_len = request_line_.length() - http_version_start;
 	http_version_ = request_line_.substr(http_version_start, http_version_len);
-	for (std::string_view http_version : http_versions)
-	{
-		if (http_version == http_version_)
-			return true;
-	}
+	if (!http::supported_http_versions.count(http_version_))
+		return std::unexpected(EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED);
 
-	return std::unexpected(EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED);
+	return true;
 }
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 {
+	// TODO: Check field length
+	/*
+	if (field_line_.length() > fieldlineLimit_)
+		return std::unexpected(EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE);
+	*/
+
+	// Reserve memory in advance.
 	const std::size_t crlf_count = ft::countOccurrences(field_line_, "\r\n");
 	field_line_map_.reserve(crlf_count);
 
-	static std::size_t idx = 0;
+	std::size_t idx = 0;
 	const std::size_t len = field_line_.length();
 
 	while (idx < len)
@@ -189,6 +200,10 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 		const std::size_t field_name_len = colon_pos - field_name_start;
 		const std::string_view field_name = field_line_.substr(field_name_start, field_name_len);
 
+		// Some field-name definitions must be unique. So we error if it's already stored.
+		if (http::unique_fields.count(field_name) && field_line_map_.count(field_name))
+			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
 		idx = colon_pos + 1;
 
 		const std::size_t crlf_pos = field_line_.find("\r\n", idx);
@@ -196,21 +211,30 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 		const std::size_t field_value_len = crlf_pos - field_value_start;
 		const std::string_view field_value = field_line_.substr(field_value_start, field_value_len);
 
-		extractFieldValueElements(field_name, field_value);
+		// Value of Content-Type gets delimited by a `;` as opposed to a `,`
+		// Using a case-insensitive string check as Content-Type can be in any case.
+		if (http::ciEqual(field_name, "Content-Type"))
+		{
+			// Value of Content-Type has special rules.
+			if (!isContentType(trim(field_value, " \t"))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			extractFieldValueElements(field_name, field_value, ';');
+		}
+		else
+		{
+			extractFieldValueElements(field_name, field_value);
+		}
 
 		idx = crlf_pos + CRLF_LEN;
 	}
 
-	auto required_field_names_ret = hasRequiredFieldNames();
+	auto required_field_names_ret = validateFieldLines();
 	if (!required_field_names_ret.has_value())
-	{
 		return std::unexpected(required_field_names_ret.error());
-	}
 
 	return true;
 }
 
-void HTTPRequest::extractFieldValueElements(std::string_view field_name, std::string_view field_value) noexcept
+void HTTPRequest::extractFieldValueElements(std::string_view field_name, std::string_view field_value, unsigned char delimiter) noexcept
 {
 	std::size_t idx = 0;
 	std::size_t field_element_start = 0;
@@ -227,7 +251,7 @@ void HTTPRequest::extractFieldValueElements(std::string_view field_name, std::st
 		{
 			idx += 1;
 		}
-		else if (chr == ',' && !in_quotes)
+		else if (chr == delimiter && !in_quotes)
 		{
 			field_element_len = idx - field_element_start;
 			const std::string_view element_raw = field_value.substr(field_element_start, field_element_len);
@@ -263,37 +287,42 @@ std::string_view HTTPRequest::stripDoubleQuotes(std::string_view quoted_string) 
 	return quoted_string;
 }
 
-std::expected<bool, EHTTPStatusCode> HTTPRequest::hasRequiredFieldNames() noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRequest::validateFieldLines() noexcept
 {
-	using namespace std::string_view_literals;
-
-	constexpr std::array required_fields =
-	{
-		"Host"sv,
-		"Content-Type"sv,
-		"User-Agent"sv,
-	};
-
-	for (const std::string_view field : required_fields)
+	for (const std::string_view field : http::required_fields)
 	{
 		if (!field_line_map_.contains(field))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
 
+	auto host_header = field_line_map_.find("Host");
+	if (host_header->second.size() != 1)
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+
+	// TODO: check if hostname is valid.
+	/*
+	if (host_header->second.at(0) != hostname_)
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	*/
+
+	// Figure out what the message body is
+	// Transfer-Encoding takes precedence over Content-Length if both are provided.
 	auto content_length = field_line_map_.find("Content-Length");
 	auto transfer_encoding = field_line_map_.find("Transfer-Encoding");
 	const bool has_content_length = content_length != field_line_map_.end();
 	const bool has_transfer_encoding = transfer_encoding != field_line_map_.end();
 	if (has_transfer_encoding)
 	{
-		if (transfer_encoding->second.size() != 1 || transfer_encoding->second.at(0) != "chunked")
+		const auto& te_value = transfer_encoding->second;
+		if (!(te_value.size() == 1 && http::ciEqual(te_value.at(0), "chunked")))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 		e_message_body_type_ = EMessageBody::CHUNKED;
 	}
 	else if (has_content_length)
 	{
-		if (content_length->second.size() != 1 || !isContentLength(content_length->second.at(0)))
+		const auto& cl_value = content_length->second;
+		if (!(cl_value.size() == 1 && isContentLength(cl_value.at(0))))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 		extractContentLength();
@@ -303,6 +332,16 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::hasRequiredFieldNames() noexce
 	{
 		e_message_body_type_ = EMessageBody::NONE;
 	}
+
+	// Keeping this here incase anything needs to be changed without overlooking an early return.
+	if (e_message_body_type_ == EMessageBody::NONE)
+		return true;
+
+	auto content_type = field_line_map_.find("Content-Type");
+	if (content_type == field_line_map_.end())
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	if (!http::supported_content_types.count(content_type->second.at(0)))
+		return std::unexpected(EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE);
 
 	return true;
 }
@@ -337,18 +376,26 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseMessageBody() noexcept
 		case EMessageBody::CHUNKED: return parseChunkedBody();
 		default: break; // HOW??
 	}
+	// TODO: Maybe change this
 	std::cerr << "You were not meant to reach this\n";
 	return std::unexpected(EHTTPStatusCode::IM_A_TEAPOT);
 }
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::parseEmptyBody() noexcept
 {
+	// I don't think there's any case where this can return anything else.
 	return true;
 }
 
 std::expected<bool, EHTTPStatusCode> HTTPRequest::parseContentLengthBody() noexcept
 {
 	std::size_t message_body_len = message_body_.length();
+
+	// TODO: Check body limit
+	/*
+	if (message_body_len > bodyLimit_)
+		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
+	*/
 
 	if (message_body_len < content_length_)
 	{
@@ -470,13 +517,7 @@ std::size_t HTTPRequest::CaseInsensitiveHash::operator()(std::string_view str) c
 
 bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
 {
-	return std::ranges::equal(lhs, rhs,
-		[](const char a, const char b)
-		{
-			const unsigned char ua = static_cast<unsigned char>(a);
-			const unsigned char ub = static_cast<unsigned char>(b);
-			return ft::tolower(ua) == ft::tolower(ub);
-		});
+	return http::ciEqual(lhs, rhs);
 }
 
 #include <fstream>
@@ -494,7 +535,7 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
  * > find a way to guess content type so we can have a content-type header in the response
  * > if request has an 'accept' header, we need to check if the response is allowed
  * > find a way to pass environmental variables to CGI
- * 
+ *
  */
 /** Function during execution if the method is GET. Add a return value later. */
 void HTTPRequest::handleGET()
@@ -555,8 +596,8 @@ void HTTPRequest::handleGET()
 	 * 		if not, 403 makes sense, or we can be secretive and do 404
 	*/
 
-	/** 
-	 * check if target is CGI? 
+	/**
+	 * check if target is CGI?
 	 * if so: check type (by using extension?) to determine what program to put in execve
 	 * then use forking part above
 	 */
