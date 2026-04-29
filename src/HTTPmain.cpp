@@ -3,7 +3,9 @@
 #include "colors.hpp"
 #include "Client.hpp"
 #include "Config.hpp"
+#include "HTTPData.hpp"
 #include "HTTPRequest.hpp"
+#include "HTTPResponse.hpp"
 
 /**	Little to do list for myself
  *	-create class to bridge the gap and combine everything needed into one
@@ -11,7 +13,7 @@
  *	more to be added
 */
 
-int main(void)
+int HTTPmain(Client clientData, std::vector<Location> locationVec_)
 {
 	// a string that would be send by the client
 
@@ -20,7 +22,8 @@ int main(void)
 		// "Content-Type"sv,
 		// "User-Agent"sv,
 
-
+	HTTPData	data(clientData, locationVec_);
+	
 	// std::string requestStr = "POST /users HTTP/1.1r\r\nHost: fakehost.com\r\n\r\nBody content here\r\n";
 	std::string requestStr = "GET /index.htmlHTTP /1.1\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 0\r\n\r\n";
 	// std::string requestStr = "GET /users HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 49\r\nUser-Agent: 1, Mozilla/5.0 (<system-information>) <platform> (<platform-details>) <extensions>, 2\r\n\r\nname=FirstName+LastName&email=bsmth%40example.com";
@@ -29,7 +32,7 @@ int main(void)
 	HTTPRequest request(requestStr);
 
 	// parse request, storing info from string in variables
-	request.parseHTTPRequest();
+	//request.parseHTTPRequest(); temporarily removed because branch not updated
 
 	// print request for testing
 	//request.print();
