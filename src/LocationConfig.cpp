@@ -1,7 +1,7 @@
-#include "Location.hpp"
+#include "LocationConfig.hpp"
 #include "config_parsing.hpp"
 #include "utils_manon.hpp"
-#include "Server.hpp"
+#include "ServerConfig.hpp"
 
 #include <iostream>
 #include <string>
@@ -13,7 +13,7 @@
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
  */
-int	Location::parseLine(std::string locationLine)
+int	LocationConfig::parseLine(std::string locationLine)
 {
 	// std::cout << "now trying to parse: " << serverLine << "\n";
 
@@ -100,7 +100,7 @@ int	Location::parseLine(std::string locationLine)
 /** Parse location context and store info in location object. serverLine variable
  * is the leftovers from reading done by the server context.
  */
-int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
+int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverLine)
 {
 	std::istringstream remainder(serverLine);
 	std::string skip;
@@ -141,7 +141,7 @@ int	Location::parseLocation(std::ifstream &configFile, std::string serverLine)
  * contains spaces, an error is returned saying only one arg is allowed.
  * The relevant directives are: hostname, index, root, upload_path.
  */
-int Location::parseSingleStringDirectiveLocation(std::string str,
+int LocationConfig::parseSingleStringDirectiveLocation(std::string str,
 	                  ELocationDirectives directive, std::string &dirContent)
 {
 	// std::cout << "examining str: '" << str << "'.\n";
@@ -158,7 +158,7 @@ int Location::parseSingleStringDirectiveLocation(std::string str,
 }
 
 /** Parse the return by storing the status code and new URL in a pair. */
-int Location::parseReturn(std::string str, std::pair<int, std::string> &objReturn)
+int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &objReturn)
 {
 	// std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
 
@@ -192,7 +192,7 @@ int Location::parseReturn(std::string str, std::pair<int, std::string> &objRetur
 }
 
 /** Check which directive is missing and copy its value from the server. */
-int		Location::copyServerData(Server server, ELocationDirectives dirIndex)
+int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dirIndex)
 {
 	switch (dirIndex)
 	{
@@ -230,7 +230,7 @@ int		Location::copyServerData(Server server, ELocationDirectives dirIndex)
  * anything in.
  * TODO: i dont' think this needs a return value? unless i;m missing possible errors
  */
-int		Location::completeFromServer(Server server)
+int		LocationConfig::completeFromServer(ServerConfig server)
 {
 	if (isDirDefined_[ELocationDirectives::RETURN])
 	{
@@ -253,7 +253,7 @@ int		Location::completeFromServer(Server server)
 }
 
 /** Constructor, for initializing the isDirDefined map. */
-Location::Location(void)
+LocationConfig::LocationConfig(void)
 {
 	for (int i = 0; i < (int)ELocationDirectives::ELOCATIONDIRECTIVES_SIZE; i++)
 	{
@@ -262,7 +262,7 @@ Location::Location(void)
 }
 
 /** Debug function for printing location content more easily. */
-void	Location::printLocation(void)
+void	LocationConfig::printLocation(void)
 {
 	std::cout << "NAME: " << name_  << "\n"
 	   << "ROOT: " << root_ << "\n"

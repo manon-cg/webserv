@@ -1,0 +1,259 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/epoll.h>
+#include <map>
+#include "Client.hpp"
+#include "utils_owen.hpp"
+#include "Config.hpp"
+#include "Server.hpp"
+#include <expected>
+
+// Replace std::vector<pollfd> with epoll file descriptor
+// Use epoll_create() to initialize
+// Replace poll() with epoll_wait()
+// Use epoll_ctl() to add/remove file descriptors
+// Update the event handling loop
+
+std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& configData)
+{
+	int	server_fd;
+
+	/* ===== SOCKET CREATION =====
+	* Create a TCP socket for IPv4 connections.
+	* Returns a file descriptor that represents this socket endpoint.
+	*/
+	server_fd = socket(AF_INET, SOCK_STREAM, 0);
+	if (server_fd == -1)
+	{
+		std::cerr << "socket creation failed" << std::endl;
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
+	}
+	/* ===== NON-BLOCKING MODE =====
+	* Make socket non-blocking so read/write/accept return immediately.
+	* This is essential for poll(), as we don't want operations to hang.
+	*/
+	if (fcntl(server_fd, F_SETFL, fcntl(server_fd, F_GETFL, 0) | O_NONBLOCK) == -1)
+	{
+		std::cerr << "fcntl failed\n";
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
+	}
+
+	/* ===== SOCKET OPTIONS =====
+	* SO_REUSEPORT: Allow multiple sockets on same port
+	* SO_REUSEADDR: Allow immediate reuse of address after restart
+	* (prevents "Address already in use" errors)
+	*/
+	int opt = 1;
+	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(int)) < 0)
+		std::cerr << "setsocketop(SO_REUSEPORT) failed\n";
+	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(int)) < 0)
+		std::cerr << "setsocketop(SO_REUSEADDR) failed\n";
+
+	/* ===== ADDRESS CONFIGURATION =====
+	* Configure where the server listens:
+	* - IPv4 (AF_INET)
+	* - Any network interface (INADDR_ANY = 0.0.0.0)
+	* - Port grabbed from config (htons converts to network byte order)
+	*/
+	struct sockaddr_in	server_addr;
+	server_addr.sin_family = AF_INET;
+	server_addr.sin_addr.s_addr = INADDR_ANY;
+	server_addr.sin_port = htons(configData.getListen());
+
+	epoll_event ev;
+	ev.events = EPOLLIN;
+	ev.data.fd = server_fd;
+	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, server_fd, &ev) == -1)
+	{
+		std::cerr << "epoll_ctl failed\n";
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
+	}
+
+	/* ===== BIND =====
+// // 	* Assign the configured address to the socket.
+// // 	* After this, the socket "owns" this IP:port combination.
+// // 	*/
+	if (bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1)
+	{
+		std::cerr << "bind failed\n";
+		return std::unexpected (EReturnValues::FAILURE_FATAL);
+	}
+	Server newServer(server_fd, configData.getListen(), configData);
+	listen(server_fd, 10);
+	return newServer;
+}
+
+Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
+{
+	for (auto& [serverFD, server] : serverList)
+	{
+		Client* activeClient = server.getClient(targetfd);
+		if (activeClient != nullptr)
+			return activeClient;
+	}
+	return nullptr;
+}
+
+void printClientDebug(const Client* client, int active_fd)
+{
+    if (client == nullptr)
+    {
+        std::cerr << "Client pointer is NULL\n";
+        return;
+    }
+    std::cout << "=== CLIENT DEBUG ===\n";
+    std::cout << "Active FD: " << active_fd << "\n";
+    std::cout << "Client FD: " << client->getFD() << "\n";
+    std::cout << "Server FD: " << client->getServerFD() << "\n";
+    std::cout << "Request length: " << client->getRequest().length() << "\n";
+    std::cout << "===================\n";
+}
+
+int	start_server(Config configData)
+{
+	std::map<int, Server>	serverList;
+	int						epoll_fd;
+	epoll_event				events[128];
+
+	std::cout << "Starting server loop\n";
+	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
+	for (int i = 0; i < configData.getServerCount(); i++)
+	{
+		auto	serverConfig = configData.getServerOnIndex(i);
+		if (!serverConfig)
+		{
+			std::cerr << "Error creating server\n";
+			return static_cast<int>(EReturnValues::FAILURE_FATAL);
+		}
+		auto newserver = addnewserver(epoll_fd, *serverConfig);
+		if (!newserver.has_value())
+			return 1;
+		serverList.emplace(newserver.value().getServerFD(), newserver.value());
+	}
+	while (true)
+	{
+		std::cout << "______debug info______\n";
+		std::cout << "monitored fds:\n";
+		for (auto& [serverFD, server] : serverList)
+		{
+			std::cout << server.getHostname() << " : " << server.getClientCount() << std::endl;
+		}
+		int nfds = epoll_wait(epoll_fd, events, 128, -1);
+		if (nfds == -1)
+		{
+			std::cerr << "epoll_wait failed\n";
+			break ;
+		}
+		// for (auto& [serverFD, server] : serverList)
+		// {
+		// 	for (auto& [clientFD, client] : server.getClients())
+		// 	{
+		// 		printClientDebug(&client, clientFD);
+		// 	}
+		// }
+		for (int i = 0; i < nfds; i++)
+		{
+			int	active_fd = events[i].data.fd;
+			auto server_it = serverList.find(active_fd);
+			if (server_it != serverList.end() && (events[i].events & EPOLLIN))
+			{
+				if (server_it->second.acceptClient(epoll_fd, active_fd) == 1)
+				{
+					std::cerr << "error adding client.\n";
+					break ;
+				}
+			}
+			else if (events[i].events & (EPOLLIN | EPOLLOUT))
+			{
+				//split this into client_fd_parsing or something?
+				auto active_client = findActiveClient(active_fd, serverList);
+				if (active_client == nullptr)
+				{
+					// I..don't get how this would happen but better safe than sorry
+					std::cerr << "Requested client not found\n";
+					continue;
+				}
+				auto matching_server = serverList.find(active_client->getServerFD());
+				if (matching_server == serverList.end())
+				{
+					// this is just here for show, tbh.
+					std::cerr << "Server not found for client\n";
+					continue;
+				}
+				if (events[i].events & EPOLLIN)
+				{
+					char buffer[2048];
+					ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
+					if (bytesread == 0)
+					{
+						epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+						matching_server->second.removeClient(active_fd);
+						close(active_fd);
+					}
+					else if (bytesread > 0)
+					{
+						//turns this into a client thing?
+						buffer[bytesread] = '\0';
+						active_client->addInputToRequest(buffer);
+						if (active_client->isRequestComplete() == true)
+						{
+							active_client->setRequestStatus(ERequestStatus::COMPLETE);
+							active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							active_client->setResponseStatus(ERequestStatus::COMPLETE);
+							//write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
+							//switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
+
+							epoll_event	ev;
+							ev.events = EPOLLOUT;
+							ev.data.fd = active_fd;
+							epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+						}
+					}
+					//else if (errno != EAGAIN)
+				}
+				else if (events[i].events & EPOLLOUT)
+				{
+					if (active_client->getResponseStatus() == ERequestStatus::INCOMPLETE)
+					{
+						continue;
+					}
+					//turn this into a client thing as well?
+					std::cout << "EPOLLOUT recieved\n";
+					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
+					{
+						ssize_t written = write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
+						if (written == 0)
+						{
+							std::cerr << "No data written to fd\n";
+							continue ;
+						}
+						else if (written > 0)
+						{
+							active_client->resetRequest();
+							active_client->resetResponse();
+
+							epoll_event	ev;
+							ev.events = EPOLLIN;
+							ev.data.fd = active_fd;
+							epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+						}
+					}
+				}
+			}
+		}
+	}
+	close(epoll_fd);
+	for (auto& [serverFD, server] : serverList)
+	{
+		close(serverFD);
+	}
+	serverList.clear();
+	return 0;
+}
+
