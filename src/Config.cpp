@@ -208,6 +208,14 @@ std::expected<std::string, EReturnValues>	Config::getServerStr(int idx, ServerCo
 	}
 }
 
+/** Adds the server passed as parameter to the end of the config object.
+ * Mostly to use to add a default server to an empty config file.
+ */
+void	Config::addServer(ServerConfig serverConfig)
+{
+	serverVec_.push_back(serverConfig);
+}
+
 /** For debugging. Print server info for every server in the config obj. */
 void	Config::printConfig()
 {

@@ -17,7 +17,9 @@ int main(int argc, char *argv[])
 	if (argc == 1)
 	{
 		std::cout << "Going to use default config.\n";
-		Config config; // should set everything to default already
+		Config config;
+		ServerConfig defaultServer; // should set everything to default already
+		config.addServer(defaultServer); // add default server to config object
 		start_server(config);
 		return 0;
 	}

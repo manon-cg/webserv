@@ -26,6 +26,9 @@ class Config
 
 		std::expected<ServerConfig, EReturnValues>	getServerOnIndex(int index) const;
 
+		// setters
+		void	addServer(ServerConfig serverConfig);
+
 		// for debugging
 		void	printConfig(void);
 		bool	debugMode_ {false}; // could be an int or something if we want multiple debug options
