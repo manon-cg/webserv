@@ -4,6 +4,7 @@
 
 #include "colors.hpp"
 
+/** Default constructor */
 HTTPResponse::HTTPResponse()
 {
 	
@@ -13,7 +14,9 @@ HTTPResponse::HTTPResponse()
 HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod()),
 												request_target_(request.getRequestTarget()),
 												http_version_(request.getHTTPVersion()),
-												field_line_(request.getFieldLine())
+												field_line_(request.getFieldLine()),
+												code_(request.getStatusCode()),
+												body_(request.getResponseBody())
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";
@@ -26,7 +29,8 @@ int	HTTPResponse::buildResponse()
 	contentLength_ = body_.length();
 
 	// compose the message
-	response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
+	// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
+	response_ = http_version_ + " " + toString(code_) + "\r\n";
 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
 	/** add each existing header, some kind of check to see which exist or just
 	add all of them and some are empty strings? */
@@ -51,9 +55,8 @@ void HTTPResponse::printResponse()
 	std::cout << "request_target_: " << request_target_ << "\n"
 			  << "http_version_: "  << http_version_ << "\n"
 			  << "field_line_: " << field_line_ << "\n"
-			  << "method: " << (int)e_method_ << "\n"
-			  << "return code: '" << code_ << "'\n"
-			  << "code message_: '" << codeMessage_ << "'\n"
+			  << "method: " << static_cast<int>(e_method_) << "\n"
+			  << "return code: '" << static_cast<int>(code_) << "'\n"
 			  << "contentType_: '" << contentType_ << "'\n"
 			  << "contentLength: '" << contentLength_ << "'\n"
 			  << "body_: '" << body_ << "'\n";

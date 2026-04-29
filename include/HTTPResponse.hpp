@@ -39,11 +39,10 @@ class HTTPResponse
 
 		/** Items that will actually end up in the response itself */
 		// std::string version_ {"HTTP/1.1"};
-		int			code_ {200};
-		std::string codeMessage_ {"OK"};
+		EHTTPStatusCode code_ {EHTTPStatusCode::OK};
 		std::string contentType_ {"text/html"};
 		int			contentLength_ {0};
-		std::string body_ {"This is a response!\n"};
+		std::string body_ {"This is a default response!\n"};
 };
 
 #endif /* HTTPResponse_HPP */

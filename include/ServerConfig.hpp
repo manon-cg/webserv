@@ -3,6 +3,9 @@
 
 # include <iostream>
 # include <vector>
+# include <map>
+# include "Client.hpp"
+# include "ServerConfig.hpp"
 # include "LocationConfig.hpp"
 
 class ServerConfig

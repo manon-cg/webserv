@@ -168,7 +168,11 @@ bool HTTPRules::isAbsolutePath(std::string_view strv) noexcept
 		if (next_slash == std::string_view::npos)
 		{
 			std::string_view segment = strv.substr(segment_start);
-			return isSegment(segment);
+			if (!isSegment(segment))
+			{
+				return false;
+			}
+			segment_start = strv.length();
 		}
 		else
 		{
@@ -188,7 +192,7 @@ bool HTTPRules::isAbsolutePath(std::string_view strv) noexcept
 /**
  * ABNF: `status-line = HTTP-version SP status-code SP [ reason-phrase ]`
  */
-bool HTTPRules::isStatusLine(std::string_view strv) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRules::isStatusLine(std::string_view strv) noexcept
 {
 	const std::size_t first_space_pos = ft::findnth(strv, ' ', 0);
 	if (first_space_pos == std::string_view::npos) return false;
@@ -413,7 +417,29 @@ bool HTTPRules::isSegment(std::string_view strv) noexcept
 {
 	if (strv.empty()) return true;
 
-	return isPchar(strv);
+	for (std::size_t idx = 0; idx < strv.length(); idx += 1)
+	{
+		unsigned char uchr = static_cast<unsigned char>(strv[idx]);
+		if (uchr == '%')
+		{
+			const std::size_t pct_start = idx;
+			constexpr std::size_t pct_len = 3;
+			std::string_view pct_sv = strv.substr(pct_start, pct_len);
+			if (!isPctEncoded(pct_sv))
+				return false;
+
+			idx += 3;
+		}
+		else
+		{
+			if (!isPcharChar(uchr))
+				return false;
+
+			idx += 1;
+		}
+	}
+
+	return true;
 }
 
 /**
@@ -421,7 +447,7 @@ bool HTTPRules::isSegment(std::string_view strv) noexcept
  */
 bool HTTPRules::isPchar(std::string_view strv) noexcept
 {
-	if (strv.length() > 2 && isPctEncoded(strv)) return true;
+	if (strv.length() != 3 && isPctEncoded(strv)) return true;
 
 	return isPcharChar(static_cast<unsigned char>(strv.front()));
 }
@@ -439,7 +465,7 @@ bool HTTPRules::isPcharChar(unsigned char chr) noexcept
  */
 bool HTTPRules::isPctEncoded(std::string_view strv) noexcept
 {
-	if (strv.length() < 3) return false;
+	if (strv.length() != 3) return false;
 
 	const unsigned char chr0 = static_cast<unsigned char>(strv[0]);
 	const unsigned char chr1 = static_cast<unsigned char>(strv[1]);

@@ -15,6 +15,11 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 
 }
 
+void HTTPRequest::executeRequest()
+{
+	// Does whatever executeRequest is supposed to do.
+}
+
 HTTPResponse HTTPRequest::generateHTTPResponse()
 {
 	HTTPResponse response(*this);
@@ -24,7 +29,7 @@ HTTPResponse HTTPRequest::generateHTTPResponse()
 	return response;
 }
 
-void HTTPRequest::appendMessageBody(std::string_view data, ERequestStatus status)
+void HTTPRequest::appendMessageBody(std::string_view data, ERequestStatus status) noexcept
 {
 	e_request_status_ = status;
 
@@ -34,18 +39,18 @@ void HTTPRequest::appendMessageBody(std::string_view data, ERequestStatus status
 	message_body_ = data.substr(message_body_start);
 }
 
-std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatus e_request_status) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPRequest::parse(ERequestStatus e_request_status) noexcept
 {
 	e_request_status_ = e_request_status;
 	std::expected<bool, EHTTPStatusCode> request_ret;
-	if (e_request_state != ERequestState::MESSAGE_BODY)
+	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
 		request_ret = isHTTPMessage(request_);
 		if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 		if (!request_ret.value()) return false;
 	}
 
-	switch (e_request_state)
+	switch (e_request_state_)
 	{
 		case ERequestState::START_LINE:
 		{
@@ -56,7 +61,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatu
 			if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 			if (!request_ret.value() && e_request_status_ == ERequestStatus::TIMEOUT) return (std::unexpected(EHTTPStatusCode::BAD_REQUEST));
 			if (!request_ret.value()) return false;
-			e_request_state = ERequestState::FIELD_LINE;
+			e_request_state_ = ERequestState::FIELD_LINE;
 
 			[[fallthrough]];
 		}
@@ -71,7 +76,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatu
 			if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 			if (!request_ret.value() && e_request_status_ == ERequestStatus::TIMEOUT) return (std::unexpected(EHTTPStatusCode::BAD_REQUEST));
 			if (!request_ret.value()) return false;
-			e_request_state = ERequestState::MESSAGE_BODY;
+			e_request_state_ = ERequestState::MESSAGE_BODY;
 
 			[[fallthrough]];
 		}
@@ -81,7 +86,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseHTTPRequest(ERequestStatu
 			if (!request_ret.has_value()) return std::unexpected(request_ret.error());
 			if (!request_ret.value() && e_request_status_ == ERequestStatus::TIMEOUT) return (std::unexpected(EHTTPStatusCode::BAD_REQUEST));
 			if (!request_ret.value()) return false;
-			e_request_state = ERequestState::END;
+			e_request_state_ = ERequestState::END;
 			break;
 		}
 		default:
@@ -313,7 +318,15 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseMessageBody() noexcept
 	if (message_body_.empty())
 	{
 		const std::size_t message_body_start = request_.find("\r\n\r\n") + CRLF_LEN * 2;
-		const std::size_t message_body_len = request_.length() - message_body_start;
+		std::size_t message_body_len;
+		if (e_message_body_type_ == EMessageBody::CONTENT_LENGTH)
+		{
+			message_body_len = content_length_;
+		}
+		else
+		{
+			message_body_len = request_.length() - message_body_start;
+		}
 		message_body_ = request_.substr(message_body_start, message_body_len);
 	}
 
@@ -389,6 +402,16 @@ void HTTPRequest::print() const
 }
 
 
+void HTTPRequest::setStatusCode(EHTTPStatusCode status_code)
+{
+	e_status_code_ = status_code;
+}
+
+EHTTPStatusCode HTTPRequest::getStatusCode() const
+{
+	return e_status_code_;
+}
+
 std::string_view HTTPRequest::getRequestLine() const
 {
 	return request_line_;
@@ -412,6 +435,11 @@ std::string_view HTTPRequest::getHTTPVersion() const
 std::string_view HTTPRequest::getFieldLine() const
 {
 	return field_line_;
+}
+
+std::string		HTTPRequest::getResponseBody() const
+{
+	return response_body_;
 }
 
 std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest::CaseInsensitiveHash, HTTPRequest::CaseInsensitiveEqual> HTTPRequest::getFieldLineMap() const
@@ -449,5 +477,110 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
 			const unsigned char ub = static_cast<unsigned char>(b);
 			return ft::tolower(ua) == ft::tolower(ub);
 		});
+}
+
+#include <fstream>
+// #include <cstring>
+// #include <errno.h>
+#include <unistd.h> // fork test
+#include <stdlib.h>
+#include <string.h>
+#include <wait.h>
+
+/**
+ * TODO: things to figure out for proper GET handling
+ * > check if the request has a field with ....?
+ * > if path listed is folder instead of file, do we check index.html & index.htm files within that folder?
+ * > find a way to guess content type so we can have a content-type header in the response
+ * > if request has an 'accept' header, we need to check if the response is allowed
+ * > find a way to pass environmental variables to CGI
+ * 
+ */
+/** Function during execution if the method is GET. Add a return value later. */
+void HTTPRequest::handleGET()
+{
+	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
+
+	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
+	if (request_target_ == "hello.py")
+	{
+		// presumably we have to set pipes so the output from the CGI can be grabbed again
+		int fds[2];
+		if (pipe(fds) == -1)
+		{
+			std::cerr << "Error: pipe() failed in GET handler.\n";
+			// return error
+			return ;
+		}
+
+		// also we need to pass env somehow
+		pid_t pid = fork();
+
+		if (pid == 0)
+		{
+			std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
+
+			// set pipes
+			dup2(fds[0], STDIN_FILENO);
+			dup2(fds[1], STDOUT_FILENO);
+
+			// find another way to make the inputs so we don't malloc stuff
+			char *cmds[3];
+			cmds[0] = strdup("/bin/python");
+			cmds[1] = strdup("cgi-bin/hello.py");
+			cmds[2] = NULL;
+			execve(cmds[0], cmds, env_); // env currently is just a copy of envp
+
+		}
+		else
+		{
+			wait(NULL);
+			// print what was put in stdout by the child process
+			char childContent[100];
+			read(fds[0], childContent, 100);
+			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
+			// child content should be stored in response -> can contain headers & a body
+
+			return;
+		}
+	}
+	/** CGI TEST DONE, REAL CODE BELOW */
+
+	std::ifstream infile((std::string)request_target_);
+	/** check if target is a folder -> if so:
+	 * 1) if there's a file called index.html or index.htm, grab that content
+	 * 1b) should those be the names? or should the name be whatever is
+	 * 		stored in index_ for that location/server?
+	 * 2) check if autoindex is on, if yes run generateAutoIndex(foldername);
+	 * 		if not, 403 makes sense, or we can be secretive and do 404
+	*/
+
+	/** 
+	 * check if target is CGI? 
+	 * if so: check type (by using extension?) to determine what program to put in execve
+	 * then use forking part above
+	 */
+
+	if (!infile)
+	{
+		// std::cerr << "Error: " << std::strerror(errno) << "\n";
+		if (errno == EACCES)
+			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+			// do we need to add a body text/html for this?
+		else
+			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+			// do we need to add a body text/html for this?
+		return ;
+	}
+
+	// do something with the file content? just storing it as the response body now
+	// if the type is an image we need to do something different bc it looks Bad
+	std::string line;
+	while (std::getline(infile, line))
+		response_body_ += line += "\n";
+
+	// check success of creating body? in case we need to change the status code from SUCCESS
+
+	infile.close();
 }
 

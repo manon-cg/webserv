@@ -24,7 +24,7 @@ class HTTPRules
 		static bool isAbsolutePath(std::string_view strv) noexcept;
 
 		// Status Line (RFC 9112)
-		static bool isStatusLine(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isStatusLine(std::string_view strv) noexcept;
 		static bool isStatusCode(std::string_view strv) noexcept;
 		static bool isReasonPhrase(std::string_view strv) noexcept;
 
