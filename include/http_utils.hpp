@@ -60,6 +60,26 @@ namespace http
 		"Transfer-Encoding"sv,
 	};
 
+	inline const std::unordered_set supported_status_codes =
+	{
+		"200"sv,
+		"201"sv,
+		"400"sv,
+		"401"sv,
+		"403"sv,
+		"404"sv,
+		"405"sv,
+		"408"sv,
+		"413"sv,
+		"414"sv,
+		"415"sv,
+		"418"sv,
+		"431"sv,
+		"500"sv,
+		"501"sv,
+		"505"sv,
+	};
+
 	inline bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept
 	{
 		return std::ranges::equal(lhs, rhs,

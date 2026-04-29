@@ -17,6 +17,16 @@ namespace ft
 	std::size_t findnth(std::string_view haystack, std::string_view needle, std::size_t nth);
 
 	/**
+	 * @brief 0-based indexing to find the `nth` match of `needle` in `haystack` starting from the end.
+	 */
+	std::size_t findrnth(std::string_view haystack, char needle, std::size_t nth);
+
+	/**
+	 * @brief 0-based indexing to find the `nth` match of `needle` in `haystack` starting from the end.
+	 */
+	std::size_t findrnth(std::string_view haystack, std::string_view needle, std::size_t nth);
+
+	/**
 	 * @brief Converts the character to lowercase.
 	 */
 	int tolower(int chr);

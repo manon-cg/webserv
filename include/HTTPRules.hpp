@@ -25,7 +25,7 @@ class HTTPRules
 
 		// Status Line (RFC 9112)
 		static std::expected<bool, EHTTPStatusCode> isStatusLine(std::string_view strv) noexcept;
-		static bool isStatusCode(std::string_view strv) noexcept;
+		static std::expected<bool, EHTTPStatusCode> isStatusCode(std::string_view strv) noexcept;
 		static bool isReasonPhrase(std::string_view strv) noexcept;
 
 		// HTTP Version (RFC 9112)
@@ -40,6 +40,18 @@ class HTTPRules
 		static bool isFieldVChar(unsigned char chr) noexcept;
 		static bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
 
+		// CGI Response (RFC 3875)
+		static bool isDocumentResponse(std::string_view strv) noexcept;
+		static bool isStatus(std::string_view strv) noexcept;
+		static bool isExtensionCode(std::string_view strv) noexcept;
+		static bool isReasonPhraseCGI(std::string_view strv) noexcept;
+		static bool isOtherField(std::string_view strv) noexcept;
+		static bool isProtocolField(std::string_view strv) noexcept;
+		static bool isExtensionField(std::string_view strv) noexcept;
+		static bool isGenericField(std::string_view strv) noexcept;
+		static bool isResponseBody(std::string_view strv) noexcept;
+		static bool isTEXT(unsigned char chr) noexcept;
+
 		// Content Type (RFC 9110)
 		static bool isContentType(std::string_view strv) noexcept;
 		static bool isMediaType(std::string_view strv) noexcept;
@@ -52,7 +64,7 @@ class HTTPRules
 		static bool isParameterName(std::string_view strv) noexcept;
 		static bool isParameterValue(std::string_view strv) noexcept;
 
-		// Date/Time Formats
+		// Date/Time Formats (RFC 9110)
 		static bool isHTTPDate(std::string_view strv) noexcept;
 		static bool isIMFFixdate(std::string_view strv) noexcept;
 		static bool isOBSDate(std::string_view strv) noexcept;
