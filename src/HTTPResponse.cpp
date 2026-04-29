@@ -31,12 +31,15 @@ int	HTTPResponse::buildResponse()
 	// compose the message
 	// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
 	response_ = http_version_ + " " + toString(code_) + "\r\n";
+	
+	// check if each header exists and otherwise don't print it
+	response_ += "Content-Type: " + getContentType() + "\r\n";
 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
 	/** add each existing header, some kind of check to see which exist or just
 	add all of them and some are empty strings? */
-	response_ += "And now the other headers, etc, etc.\r\n";
+	// response_ += "And now the other headers, etc, etc.\r\n";
 
-	/** body to be grabbed from the proper url */
+	/** body grabbed from request */
 	response_ += "\r\n" + body_ + "\r\n";
 	return 0;
 }
@@ -45,6 +48,11 @@ int	HTTPResponse::buildResponse()
 std::string HTTPResponse::getResponse() const
 {
 	return response_;
+}
+
+std::string HTTPResponse::getContentType() const
+{
+	return contentType_;
 }
 
 /* Debugging */

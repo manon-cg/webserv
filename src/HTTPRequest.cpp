@@ -11,14 +11,19 @@ HTTPRequest::HTTPRequest()
 
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
-
+	std::cout << "Request: '"
+	          << request
+			  << "'\n";
 }
 
 void HTTPRequest::executeRequest()
 {
 	switch (e_method_)
 	{
-		case EMethod::GET: break;
+		case EMethod::GET:
+		 	std::cout << "executeRequest found: GET!\n";
+			handleGET();
+			break;
 		case EMethod::HEAD: break;
 		case EMethod::POST: break;
 		case EMethod::DELETE: break;
@@ -26,7 +31,6 @@ void HTTPRequest::executeRequest()
 			break;
 	}
 
-	// Does whatever executeRequest is supposed to do.
 }
 
 HTTPResponse HTTPRequest::generateHTTPResponse()
@@ -587,7 +591,17 @@ void HTTPRequest::handleGET()
 	}
 	/** CGI TEST DONE, REAL CODE BELOW */
 
-	std::ifstream infile((std::string)request_target_);
+	std::cout << "trying to open: " << request_target_ << "\n";
+	// strip / or replace / with root directory!
+	// temp hardcoding while we figure out what to do with /
+	// if (request_target_.compare("/favicon.ico") == 0)
+	// {
+	// 	std::cout << "opening favicon\n";
+		std::ifstream infile("favicon.ico", std::ios::in | std::ios::binary);
+	// }
+	// else
+	// 	std::ifstream infile((std::string)request_target_, std::ios::in | std::ios::binary);
+
 	/** check if target is a folder -> if so:
 	 * 1) if there's a file called index.html or index.htm, grab that content
 	 * 1b) should those be the names? or should the name be whatever is
@@ -604,7 +618,7 @@ void HTTPRequest::handleGET()
 
 	if (!infile)
 	{
-		// std::cerr << "Error: " << std::strerror(errno) << "\n";
+		std::cerr << "ERROR (remove message): GET request file not opened\n";
 		if (errno == EACCES)
 			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 			// do we need to add a body text/html for this?

@@ -22,6 +22,7 @@ class HTTPResponse
 
 		/* getters */
 		std::string getResponse() const;
+		std::string getContentType() const;
 
 		/* debugging */
 		void printResponse();
@@ -39,7 +40,7 @@ class HTTPResponse
 
 		/** Items that will actually end up in the response itself */
 		EHTTPStatusCode code_ {EHTTPStatusCode::OK};
-		std::string contentType_ {"text/html"};
+		std::string contentType_ {"image/vnd.microsoft.icon"}; // normal default should probably text/html
 		int			contentLength_ {0};
 		std::string body_ {"This is a default response!\n"};
 };

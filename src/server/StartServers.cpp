@@ -204,7 +204,27 @@ int	start_server(Config configData)
 						if (active_client->isRequestComplete() == true)
 						{
 							active_client->setRequestStatus(ERequestStatus::COMPLETE);
-							active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							/** add response default for testing: */
+							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+
+							/** new stuff where i'm trying to integrate response request */
+							HTTPRequest request(buffer);
+							request.parse();
+							request.executeRequest();
+
+							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							HTTPResponse response(request);
+
+							response.buildResponse(); // check success!
+
+							std::cout << "The response we have created is: "
+							          << response.getResponse()
+									  << "\n";
+
+							active_client->addResponse(response.getResponse());
+							/** new stuff done **/ 
+
+
 							active_client->setResponseStatus(ERequestStatus::COMPLETE);
 							//write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
 							//switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
