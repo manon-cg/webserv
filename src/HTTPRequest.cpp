@@ -217,7 +217,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 
 		// Value of Content-Type gets delimited by a `;` as opposed to a `,`
 		// Using a case-insensitive string check as Content-Type can be in any case.
-		if (http::ciEqual(field_name, "Content-Type"))
+		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			// Value of Content-Type has special rules.
 			if (!isContentType(trim(field_value, " \t"))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
@@ -318,7 +318,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::validateFieldLines() noexcept
 	if (has_transfer_encoding)
 	{
 		const auto& te_value = transfer_encoding->second;
-		if (!(te_value.size() == 1 && http::ciEqual(te_value.at(0), "chunked")))
+		if (!(te_value.size() == 1 && ft::ciEqual(te_value.at(0), "chunked")))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 		e_message_body_type_ = EMessageBody::CHUNKED;
@@ -503,7 +503,7 @@ std::string		HTTPRequest::getResponseBody() const
 	return response_body_;
 }
 
-std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest::CaseInsensitiveHash, HTTPRequest::CaseInsensitiveEqual> HTTPRequest::getFieldLineMap() const
+std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash, ft::CaseInsensitiveEqual> HTTPRequest::getFieldLineMap() const
 {
 	return field_line_map_;
 }
@@ -516,22 +516,6 @@ std::string_view HTTPRequest::getMessageBody() const
 HTTPRequest::EMessageBody HTTPRequest::getMessageBodyType() const
 {
 	return e_message_body_type_;
-}
-
-std::size_t HTTPRequest::CaseInsensitiveHash::operator()(std::string_view str) const
-{
-	std::size_t hash = 0;
-	for (const char chr : str)
-	{
-		const unsigned char uchr = static_cast<unsigned char>(chr);
-		hash ^= std::hash<unsigned char>{}(ft::tolower(uchr)) + GOLDEN_RATIO + (hash << 6) + (hash >> 2);
-	}
-	return hash;
-}
-
-bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
-{
-	return http::ciEqual(lhs, rhs);
 }
 
 #include <fstream>

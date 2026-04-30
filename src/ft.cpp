@@ -1,5 +1,6 @@
 #include "ft.hpp"
 #include <vector>
+#include <algorithm>
 
 namespace ft
 {
@@ -118,5 +119,32 @@ namespace ft
 		}
 
 		return count;
+	}
+
+	bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept
+	{
+		return std::ranges::equal(lhs, rhs,
+		[](const char a, const char b)
+		{
+			return ft::tolower(static_cast<unsigned char>(a)) ==
+					ft::tolower(static_cast<unsigned char>(b));
+		});
+	};
+
+	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
+	{
+		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
+		std::size_t hash = 0;
+		for (const char chr : str)
+		{
+			const unsigned char uchr = static_cast<unsigned char>(chr);
+			hash ^= std::hash<unsigned char>{}(ft::tolower(uchr)) + GOLDEN_RATIO + (hash << 6) + (hash >> 2);
+		}
+		return hash;
+	}
+
+	bool CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
+	{
+		return ciEqual(lhs, rhs);
 	}
 }

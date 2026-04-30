@@ -3,6 +3,7 @@
 
 # include "HTTPRules.hpp"
 # include "HTTPResponse.hpp"
+# include "ft.hpp"
 # include <expected>
 # include <iostream>
 # include <vector>
@@ -12,8 +13,6 @@ class HTTPRequest : public HTTPRules
 {
 	private:
 		enum class EMessageBody;
-		struct CaseInsensitiveHash;
-		struct CaseInsensitiveEqual;
 
 	public:
 		char **env_; // for testing cgi
@@ -42,23 +41,13 @@ class HTTPRequest : public HTTPRules
 		std::string getResponseBody() const;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
-							HTTPRequest::CaseInsensitiveHash,
-							HTTPRequest::CaseInsensitiveEqual> getFieldLineMap() const;
+							ft::CaseInsensitiveHash,
+							ft::CaseInsensitiveEqual> getFieldLineMap() const;
 
 		// can be privatised when we have an execute it's run within
 		void handleGET();
 
 	private:
-		struct CaseInsensitiveHash
-		{
-			std::size_t operator()(std::string_view str) const;
-		};
-
-		struct CaseInsensitiveEqual
-		{
-			bool operator()(std::string_view lhs, std::string_view rhs) const;
-		};
-
 		enum class EMessageBody
 		{
 			NONE,
@@ -74,7 +63,6 @@ class HTTPRequest : public HTTPRules
 			END,
 		};
 
-		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 		ERequestStatus e_request_status_ {ERequestStatus::INCOMPLETE};
 		ERequestState e_request_state_ {ERequestState::START_LINE};
 
@@ -91,8 +79,8 @@ class HTTPRequest : public HTTPRules
 		std::string_view field_line_;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
-							HTTPRequest::CaseInsensitiveHash,
-							HTTPRequest::CaseInsensitiveEqual> field_line_map_;
+							ft::CaseInsensitiveHash,
+							ft::CaseInsensitiveEqual> field_line_map_;
 		std::size_t content_length_ {0};
 		EMessageBody e_message_body_type_;
 

@@ -35,6 +35,18 @@ namespace ft
 	 * @brief Count the amount of `needle` found in `haystack`.
 	 */
 	std::size_t countOccurrences(std::string_view haystack, std::string_view needle);
+
+	bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept;
+
+	struct CaseInsensitiveHash
+	{
+		std::size_t operator()(std::string_view str) const;
+	};
+
+	struct CaseInsensitiveEqual
+	{
+		bool operator()(std::string_view lhs, std::string_view rhs) const;
+	};
 }
 
 #endif /* FT_HPP */

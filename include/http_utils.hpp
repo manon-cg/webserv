@@ -80,14 +80,27 @@ namespace http
 		"505"sv,
 	};
 
-	inline bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept
+	inline const std::unordered_set<std::string_view,
+									ft::CaseInsensitiveHash,
+									ft::CaseInsensitiveEqual> meta_variable_names =
 	{
-		return std::ranges::equal(lhs, rhs,
-		[](const char a, const char b)
-		{
-			return ft::tolower(static_cast<unsigned char>(a)) ==
-					ft::tolower(static_cast<unsigned char>(b));
-		});
+		"AUTH_TYPE"sv,
+		"CONTENT_LENGTH"sv,
+		"CONTENT_TYPE"sv,
+		"GATEWAY_INTERFACE"sv,
+		"PATH_INFO"sv,
+		"PATH_TRANSLATED"sv,
+		"QUERY_STRING"sv,
+		"REMOTE_ADDR"sv,
+		"REMOTE_HOST"sv,
+		"REMOTE_IDENT"sv,
+		"REMOTE_USER"sv,
+		"REQUEST_METHOD"sv,
+		"SCRIPT_NAME"sv,
+		"SERVER_NAME"sv,
+		"SERVER_PORT"sv,
+		"SERVER_PROTOCOL"sv,
+		"SERVER_SOFTWARE"sv,
 	};
 
 	inline std::string generateIMFFixdate()
