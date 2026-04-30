@@ -614,6 +614,7 @@ void HTTPRequest::handleGET()
 	 * check if target is CGI?
 	 * if so: check type (by using extension?) to determine what program to put in execve
 	 * then use forking part above
+	 * store ENV string array according to CGI RFC -> function to save each request header?
 	 */
 
 	if (!infile)
