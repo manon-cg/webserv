@@ -454,6 +454,11 @@ void HTTPRequest::setRequest(std::string_view request)
 	request_ = request;
 }
 
+void HTTPRequest::setMessageBody(std::string_view message_body)
+{
+	message_body_ = message_body;
+}
+
 void HTTPRequest::setStatusCode(EHTTPStatusCode status_code)
 {
 	e_status_code_ = status_code;

@@ -16,9 +16,9 @@ class HTTPRequest : public HTTPRules
 		struct CaseInsensitiveEqual;
 
 	public:
-		HTTPRequest();
 		char **env_; // for testing cgi
 
+		HTTPRequest();
 		HTTPRequest(std::string_view request);
 
 		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
@@ -29,6 +29,7 @@ class HTTPRequest : public HTTPRules
 		void print() const;
 
 		void setRequest(std::string_view request);
+		void setMessageBody(std::string_view message_body);
 		void setStatusCode(EHTTPStatusCode status_code);
 		EHTTPStatusCode getStatusCode() const;
 		std::string_view getRequestLine() const;
