@@ -138,6 +138,12 @@ namespace http
 		"REMOTE_USER"sv,
 	};
 
+	inline const std::unordered_set supported_cgi_extensions =
+	{
+		"py"sv,
+		"php"sv,
+	};
+
 	inline std::string generateIMFFixdate()
 	{
 		std::time_t time = std::time(nullptr);

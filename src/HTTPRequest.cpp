@@ -2,9 +2,8 @@
 #include "ft.hpp"
 #include "http_utils.hpp"
 #include "colors.hpp"
+#include "CGI.hpp"
 #include <charconv>
-
-#define READSIZE 100 // for grabbing output from CGI
 
 HTTPRequest::HTTPRequest()
 {
@@ -361,109 +360,6 @@ void HTTPRequest::extractContentLength() noexcept
 	std::from_chars(strv.data(), strv.data() + strv.size(), content_length_);
 }
 
-void HTTPRequest::generateEnv() noexcept
-{
-	envp_.reserve(http::meta_variable_names.size());
-
-	while (meta_variable_it_ != http::meta_variable_names.end())
-	{
-		std::string_view meta_variable = *meta_variable_it_++;
-
-		std::string str(meta_variable);
-		added_meta_variables_.insert(str);
-		str += "=";
-
-		if (http::hardcoded_meta_values.count(meta_variable))
-		{
-			str += http::hardcoded_meta_values.find(meta_variable)->second;
-		}
-		else if (http::config_meta_values.count(meta_variable))
-		{
-			// TODO: Add a generateEnvConfig function
-		}
-		else if (http::request_meta_values.count(meta_variable))
-		{
-			str += generateEnvRequest(meta_variable);
-		}
-		else if (http::network_meta_values.count(meta_variable))
-		{
-			// TODO: Add a generateEnvNetwork function
-		}
-		else if (http::unsupported_meta_values.count(meta_variable))
-		{
-			; // Values of those meta variables will always be empty
-		}
-
-		envp_.push_back(str);
-	}
-
-	generateEnvRemaining();
-}
-
-void HTTPRequest::generateEnvRemaining() noexcept
-{
-	for (const auto& field_line : field_line_map_)
-	{
-		std::string env_str = "HTTP_";
-
-		std::string var_name(field_line.first);
-		std::transform(var_name.begin(), var_name.end(), var_name.begin(), ft::toupper);
-		ft::strreplace(var_name, "-", "_");
-
-		if (http::meta_variable_names.count(var_name))
-			continue;
-
-		env_str += var_name + "=";
-		env_str += field_line.second.front();
-		for (std::size_t idx = 1; idx < field_line.second.size(); idx += 1)
-		{
-			env_str += ",";
-			env_str += field_line.second[idx];
-		}
-
-		envp_.push_back(env_str);
-	}
-}
-
-std::string HTTPRequest::generateEnvRequest(std::string_view meta_variable) noexcept
-{
-	if (meta_variable == "REQUEST_METHOD")
-	{
-		return toString(e_method_);
-	}
-	else if (meta_variable == "QUERY_STRING")
-	{
-		std::size_t questionmark_pos = request_target_.find("?");
-		if (questionmark_pos == std::string_view::npos)
-			return {};
-
-		return std::string(request_target_.substr(questionmark_pos + 1));
-	}
-	else if (meta_variable == "SCRIPT_NAME")
-	{
-		std::size_t questionmark_pos = request_target_.find("?");
-		if (questionmark_pos == std::string_view::npos)
-			return {};
-
-		return std::string(request_target_.substr(0, questionmark_pos));
-	}
-	else if (meta_variable == "CONTENT_TYPE")
-	{
-		if (field_line_map_.find("Content-Type") == field_line_map_.end())
-			return {};
-
-		return std::string(http::findHeaderValue(field_line_, "Content-Type"));
-	}
-	else if (meta_variable == "CONTENT_LENGTH")
-	{
-		char buf[20];
-		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), content_length_);
-		return std::string(buf, ptr);
-	}
-
-	return {};
-}
-
 std::expected<bool, EHTTPStatusCode> HTTPRequest::parseMessageBody() noexcept
 {
 	if (message_body_.empty())
@@ -626,9 +522,9 @@ HTTPRequest::EMessageBody HTTPRequest::getMessageBodyType() const
 	return e_message_body_type_;
 }
 
-std::vector<std::string> HTTPRequest::getEnvp() const
+std::size_t HTTPRequest::getContentLength() const
 {
-	return envp_;
+	return content_length_;
 }
 
 #include <fstream>
@@ -665,6 +561,14 @@ void HTTPRequest::handleGET()
 			return ;
 		}
 
+		CGI cgi(*this);
+		cgi.generateEnv();
+		auto ret = cgi.getEnvpVec();
+		// for (auto i : ret)
+		// {
+		// 	std::cout << i << std::endl;
+		// }
+
 		// also we need to pass env somehow
 		pid_t pid = fork();
 
@@ -681,7 +585,7 @@ void HTTPRequest::handleGET()
 			cmds[0] = strdup("/bin/python");
 			cmds[1] = strdup("cgi-bin/hello.py");
 			cmds[2] = NULL;
-			execve(cmds[0], cmds, env_); // env currently is just a copy of envp
+			execve(cmds[0], cmds, const_cast<char* const*>(cgi.getEnvp().data())); // env currently is just a copy of envp
 
 		}
 		else
@@ -689,7 +593,7 @@ void HTTPRequest::handleGET()
 			wait(NULL);
 			// print what was put in stdout by the child process
 			std::string childContent;
-			if (readFromPipe(fds[0], childContent) < 0)
+			if (CGI::readFromPipe(fds[0], childContent) < 0)
 			{
 				std::cerr << "handleGET read fail!\n";
 				return ; // error code!
@@ -759,27 +663,6 @@ void HTTPRequest::handleGET()
 	infile.close();
 }
 
-/** Reads all input from pipe and stores in a string. Could be a general function? */
-int HTTPRequest::readFromPipe(int fd, std::string &content)
-{
-	char readContent[READSIZE];
-	int readAmount = 0;
-	// keep reading until no longer reaching readsize
-	int readReturn = READSIZE;
-	while (readReturn == READSIZE)
-	{
-		readReturn = read(fd, readContent, READSIZE);
-		if (readReturn < 0)
-			return -1;
-		content += readContent;
-		readAmount++;
-	}
-	// cut off the final read if incomplete
-	int actualSize = readAmount * READSIZE - (READSIZE - readReturn);
-	content = content.substr(0, actualSize);
-	return 0;
-}
-
 /** Execute POST requests - currently specifically for CGI tests, but should
  * include checks to see if we need CGI at all.
  */
@@ -803,6 +686,16 @@ void HTTPRequest::handlePOST() noexcept
 			return ; // return error
 		}
 
+
+		CGI cgi(*this);
+		cgi.generateEnv();
+		auto ret = cgi.getEnvpVec();
+		// for (auto i : ret)
+		// {
+		// 	std::cout << i << std::endl;
+		// }
+
+
 		// also we need to pass env somehow
 		pid_t pid = fork();
 
@@ -820,11 +713,12 @@ void HTTPRequest::handlePOST() noexcept
 
 			// find another way to make the inputs so we don't malloc stuff
 			char *cmds[3];
-			cmds[0] = strdup("/bin/python");
+			cmds[0] = strdup("/bin/python3");
 			cmds[1] = strdup("cgi-bin/goodbye.py");
 			cmds[2] = NULL;
 
-			execve(cmds[0], cmds, env_); // env currently is just a copy of envp
+
+			execve(cmds[0], cmds, const_cast<char* const*>(cgi.getEnvp().data())); // env currently is just a copy of envp
 
 		}
 		else
@@ -838,7 +732,7 @@ void HTTPRequest::handlePOST() noexcept
 			wait(NULL);
 
 			std::string childContent;
-			if (readFromPipe(output_pipe[0], childContent) < 0)
+			if (CGI::readFromPipe(output_pipe[0], childContent) < 0)
 			{
 				std::cerr << "handlePOST read() fail!\n";
 				return ; // error code!

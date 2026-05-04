@@ -40,13 +40,13 @@ class HTTPRequest : public HTTPRules
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
 		std::string_view getHTTPVersion() const;
+		std::size_t getContentLength() const;
 		EMessageBody getMessageBodyType() const;
 		std::string getResponseBody() const;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> getFieldLineMap() const;
-		std::vector<std::string> getEnvp() const;
 
 	private:
 		enum class EMessageBody
@@ -82,9 +82,6 @@ class HTTPRequest : public HTTPRules
 							std::vector<std::string_view>,
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> field_line_map_;
-		std::vector<std::string> envp_;
-		std::unordered_set<std::string_view> added_meta_variables_;
-		std::unordered_set<std::string_view>::const_iterator meta_variable_it_ {http::meta_variable_names.begin()};
 		std::size_t content_length_ {0};
 		EMessageBody e_message_body_type_;
 
@@ -103,9 +100,6 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> extractRequestTarget() noexcept;
 		std::expected<bool, EHTTPStatusCode> extractHTTPVersion() noexcept;
 		std::expected<bool, EHTTPStatusCode> validateFieldLines() noexcept;
-		void generateEnv() noexcept;
-		void generateEnvRemaining() noexcept;
-		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
