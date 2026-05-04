@@ -4,10 +4,12 @@
 # include "HTTPRules.hpp"
 # include "HTTPResponse.hpp"
 # include "ft.hpp"
+# include "http_utils.hpp"
 # include <expected>
 # include <iostream>
 # include <vector>
 # include <unordered_map>
+# include <unordered_set>
 
 class HTTPRequest : public HTTPRules
 {
@@ -43,6 +45,7 @@ class HTTPRequest : public HTTPRules
 							std::vector<std::string_view>,
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> getFieldLineMap() const;
+		std::vector<std::string> getEnvp() const;
 
 		// can be privatised when we have an execute it's run within
 		void handleGET();
@@ -81,6 +84,9 @@ class HTTPRequest : public HTTPRules
 							std::vector<std::string_view>,
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> field_line_map_;
+		std::vector<std::string> envp_;
+		std::unordered_set<std::string_view> added_meta_variables_;
+		std::unordered_set<std::string_view>::const_iterator meta_variable_it_ {http::meta_variable_names.begin()};
 		std::size_t content_length_ {0};
 		EMessageBody e_message_body_type_;
 
@@ -98,6 +104,9 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> extractRequestTarget() noexcept;
 		std::expected<bool, EHTTPStatusCode> extractHTTPVersion() noexcept;
 		std::expected<bool, EHTTPStatusCode> validateFieldLines() noexcept;
+		void generateEnv() noexcept;
+		std::optional<std::string> generateEnvOther() noexcept;
+		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;

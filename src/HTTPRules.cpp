@@ -622,7 +622,7 @@ bool HTTPRules::isMediaType(std::string_view strv) noexcept
 
 	if (idx == strv.length()) return true;
 
-	const std::size_t parameters_start = idx + 1;
+	const std::size_t parameters_start = idx;
 	const std::size_t parameters_len = strv.length() - parameters_start;
 	const std::string_view parameters_sv = strv.substr(parameters_start, parameters_len);
 	if (!isParameters(parameters_sv)) return false;
@@ -664,7 +664,7 @@ bool HTTPRules::isParameters(std::string_view strv) noexcept
 
 		std::size_t parameter_start = semicolon_pos + 1;
 		std::size_t parameter_len;
-		semicolon_pos = strv.find(";", idx);
+		semicolon_pos = strv.find(";", parameter_start);
 		if (semicolon_pos == std::string_view::npos)
 		{
 			parameter_len = len - parameter_start;
@@ -1145,13 +1145,15 @@ bool HTTPRules::isQuery(std::string_view strv) noexcept
 			continue;
 		}
 		unsigned char chr = static_cast<unsigned char>(strv[idx]);
-		if (isPcharChar(chr))
+		if (isPcharChar(chr) || chr == '/' || chr == '?')
 		{
 			idx += 1;
 			continue;
 		}
+
 		return false;
 	}
+
 	return true;
 }
 

@@ -80,9 +80,7 @@ namespace http
 		"505"sv,
 	};
 
-	inline const std::unordered_set<std::string_view,
-									ft::CaseInsensitiveHash,
-									ft::CaseInsensitiveEqual> meta_variable_names =
+	inline const std::unordered_set meta_variable_names =
 	{
 		"AUTH_TYPE"sv,
 		"CONTENT_LENGTH"sv,
@@ -103,6 +101,43 @@ namespace http
 		"SERVER_SOFTWARE"sv,
 	};
 
+	inline const std::unordered_map<std::string_view, std::string_view> hardcoded_meta_values =
+	{
+		{"GATEWAY_INTERFACE"sv, "CGI/1.1"sv},
+		{"SERVER_PROTOCOL"sv, "HTTP/1.1"sv},
+		{"SERVER_SOFTWARE"sv, "WebServ/1.0"sv},
+	};
+
+	inline const std::unordered_set config_meta_values =
+	{
+		"PATH_INFO"sv,
+		"PATH_TRANSLATED"sv,
+		"SERVER_NAME"sv,
+		"SERVER_PORT"sv,
+	};
+
+	inline const std::unordered_set request_meta_values =
+	{
+		"REQUEST_METHOD"sv,
+		"QUERY_STRING"sv,
+		"SCRIPT_NAME"sv,
+		"CONTENT_TYPE"sv,
+		"CONTENT_LENGTH"sv,
+	};
+
+	inline const std::unordered_set network_meta_values =
+	{
+		"REMOTE_ADDR"sv,
+		"REMOTE_HOST"sv,
+	};
+
+	inline const std::unordered_set unsupported_meta_values =
+	{
+		"AUTH_TYPE"sv,
+		"REMOTE_IDENT"sv,
+		"REMOTE_USER"sv,
+	};
+
 	inline std::string generateIMFFixdate()
 	{
 		std::time_t time = std::time(nullptr);
@@ -110,6 +145,40 @@ namespace http
 		std::strftime(time_string.data(), time_string.size(),
 					"%a, %d %b %Y %H:%M:%S GMT", std::gmtime(&time));
 		return time_string;
+	}
+
+	inline std::string_view findHeaderValue(std::string_view field_lines, std::string_view field_name)
+	{
+		std::size_t idx = 0;
+		while (idx < field_lines.length())
+		{
+			std::size_t colon_pos = field_lines.find(':', idx);
+			if (colon_pos == std::string_view::npos)
+				break;
+
+			std::string_view name = field_lines.substr(idx, colon_pos - idx);
+			if (ft::ciEqual(name, field_name))
+			{
+				std::size_t value_start = colon_pos + 1;
+				if (value_start < field_lines.length() && (field_lines[value_start] == ' ' || field_lines[value_start] == '\t'))
+					value_start += 1;
+
+				std::size_t crlf_pos = field_lines.find("\r\n", value_start);
+				std::size_t value_end = (crlf_pos == std::string_view::npos) ? field_lines.length() : crlf_pos;
+				if (value_end > value_start && (field_lines[value_end - 1] == ' ' || field_lines[value_end - 1] == '\t'))
+					value_start += 1;
+
+				return field_lines.substr(value_start, value_end - value_start);
+			}
+
+			std::size_t crlf_pos = field_lines.find("\r\n", colon_pos);
+			if (crlf_pos == std::string_view::npos)
+				break;
+
+			idx = crlf_pos + 2;
+		}
+
+		return {};
 	}
 }
 

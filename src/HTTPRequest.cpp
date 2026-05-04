@@ -356,6 +356,116 @@ void HTTPRequest::extractContentLength() noexcept
 	std::from_chars(strv.data(), strv.data() + strv.size(), content_length_);
 }
 
+void HTTPRequest::generateEnv() noexcept
+{
+	envp_.reserve(field_line_map_.size());
+
+	for (const auto& field_line : field_line_map_)
+	{
+		std::string env_str(field_line.first);
+
+		std::transform(env_str.begin(), env_str.end(), env_str.begin(), ft::toupper);
+		ft::strreplace(env_str, "-", "_");
+
+		if (!http::meta_variable_names.count(env_str))
+			env_str.insert(0, "HTTP_");
+		else
+			added_meta_variables_.insert(env_str);
+
+		env_str += "=";
+
+		for (std::size_t idx = 0; idx < field_line.second.size(); idx += 1)
+		{
+			if (idx > 0)
+				env_str += ",";
+			env_str += field_line.second.at(idx);
+		}
+
+		envp_.push_back(env_str);
+	}
+
+	while (auto env = generateEnvOther())
+		envp_.push_back(*env);
+}
+
+std::optional<std::string> HTTPRequest::generateEnvOther() noexcept
+{
+	while (meta_variable_it_ != http::meta_variable_names.end())
+	{
+		std::string_view meta_variable = *meta_variable_it_++;
+		if (added_meta_variables_.count(meta_variable))
+			continue;
+
+		std::string str(meta_variable);
+		added_meta_variables_.insert(str);
+		str += "=";
+
+		if (http::hardcoded_meta_values.count(meta_variable))
+		{
+			str += http::hardcoded_meta_values.find(meta_variable)->second;
+		}
+		else if (http::config_meta_values.count(meta_variable))
+		{
+			// TODO: Add a generateEnvConfig function
+		}
+		else if (http::request_meta_values.count(meta_variable))
+		{
+			str += generateEnvRequest(meta_variable);
+		}
+		else if (http::network_meta_values.count(meta_variable))
+		{
+			// TODO: Add a generateEnvNetwork function
+		}
+		else if (http::unsupported_meta_values.count(meta_variable))
+		{
+			; // Values of those meta variables will always be empty
+		}
+
+		return str;
+	}
+
+	return std::nullopt;
+}
+
+std::string HTTPRequest::generateEnvRequest(std::string_view meta_variable) noexcept
+{
+	if (meta_variable == "REQUEST_METHOD")
+	{
+		return toString(e_method_);
+	}
+	else if (meta_variable == "QUERY_STRING")
+	{
+		std::size_t questionmark_pos = request_target_.find("?");
+		if (questionmark_pos == std::string_view::npos)
+			return {};
+
+		return std::string(request_target_.substr(questionmark_pos + 1));
+	}
+	else if (meta_variable == "SCRIPT_NAME")
+	{
+		std::size_t questionmark_pos = request_target_.find("?");
+		if (questionmark_pos == std::string_view::npos)
+			return {};
+
+		return std::string(request_target_.substr(0, questionmark_pos));
+	}
+	else if (meta_variable == "CONTENT_TYPE")
+	{
+		if (field_line_map_.find("Content-Type") == field_line_map_.end())
+			return {};
+
+		return std::string(http::findHeaderValue(field_line_, "Content-Type"));
+	}
+	else if (meta_variable == "CONTENT_LENGTH")
+	{
+		char buf[20];
+		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), content_length_);
+		return std::string(buf, ptr);
+	}
+
+	return {};
+}
+
 std::expected<bool, EHTTPStatusCode> HTTPRequest::parseMessageBody() noexcept
 {
 	if (message_body_.empty())
@@ -516,6 +626,11 @@ std::string_view HTTPRequest::getMessageBody() const
 HTTPRequest::EMessageBody HTTPRequest::getMessageBodyType() const
 {
 	return e_message_body_type_;
+}
+
+std::vector<std::string> HTTPRequest::getEnvp() const
+{
+	return envp_;
 }
 
 #include <fstream>

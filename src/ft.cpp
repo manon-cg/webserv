@@ -1,4 +1,5 @@
 #include "ft.hpp"
+#include <string>
 #include <vector>
 #include <algorithm>
 
@@ -107,6 +108,15 @@ namespace ft
 		return chr;
 	}
 
+	int toupper(int chr)
+	{
+		if (chr >= 'a' && chr <= 'z')
+		{
+			chr -= 32;
+		}
+		return chr;
+	}
+
 	std::size_t countOccurrences(std::string_view haystack, std::string_view needle)
 	{
 		std::size_t idx = 0;
@@ -119,6 +129,18 @@ namespace ft
 		}
 
 		return count;
+	}
+
+	void strreplace(std::string& str, std::string_view search, std::string_view replace)
+	{
+		if (search.empty()) return;
+
+		std::size_t start_pos = 0;
+		while ((start_pos = str.find(search, start_pos)) != std::string::npos)
+		{
+			str.replace(start_pos, search.length(), replace);
+			start_pos += search.length();
+		}
 	}
 
 	bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept
