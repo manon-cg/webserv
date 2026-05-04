@@ -8,7 +8,7 @@
 // /** Main to take arguments from commandline and parse the config file. Should
 //  * be copied to the real final main.
 //  */
-int main(int argc, char *argv[])
+int oldmain(int argc, char *argv[])
 {
 	if (argc == 2)
 	{
@@ -69,7 +69,6 @@ int main(int argc, char *argv[])
 	std::cout << "Hostname for server at index 0 is: "
 	          << config.getServerStr(0, ServerConfig::EServerDirectives::HOSTNAME).value()
 			  << "\n";
-
 
 	return 0;
 }

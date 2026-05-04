@@ -26,6 +26,7 @@ class HTTPRequest : public HTTPRules
 		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
 		HTTPResponse generateHTTPResponse();
 		void executeRequest();
+		int readFromPipe(int fd, std::string &content);
 
 		void print() const;
 
@@ -35,7 +36,7 @@ class HTTPRequest : public HTTPRules
 		EHTTPStatusCode getStatusCode() const;
 		std::string_view getRequestLine() const;
 		std::string_view getFieldLine() const;
-		std::string_view getMessageBody() const;
+		std::string	getMessageBody() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
 		std::string_view getHTTPVersion() const;
@@ -46,9 +47,6 @@ class HTTPRequest : public HTTPRules
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> getFieldLineMap() const;
 		std::vector<std::string> getEnvp() const;
-
-		// can be privatised when we have an execute it's run within
-		void handleGET();
 
 	private:
 		enum class EMessageBody
@@ -95,6 +93,7 @@ class HTTPRequest : public HTTPRules
 		std::string message_body_;
 
 		void handlePOST() noexcept;
+		void handleGET();
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;

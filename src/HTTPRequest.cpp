@@ -4,6 +4,8 @@
 #include "colors.hpp"
 #include <charconv>
 
+#define READSIZE 100 // for grabbing output from CGI
+
 HTTPRequest::HTTPRequest()
 {
 
@@ -11,7 +13,7 @@ HTTPRequest::HTTPRequest()
 
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
-	std::cout << "Request: '"
+	std::cout << "Constructing request: '"
 			  << request
 			  << "'\n";
 }
@@ -25,7 +27,10 @@ void HTTPRequest::executeRequest()
 			handleGET();
 			break;
 		case EMethod::HEAD: break;
-		case EMethod::POST: break;
+		case EMethod::POST:
+			std::cout << "executeRequest found: POST!\n";
+			handlePOST();
+			break;
 		case EMethod::DELETE: break;
 		default:
 			break;
@@ -611,7 +616,7 @@ std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInse
 	return field_line_map_;
 }
 
-std::string_view HTTPRequest::getMessageBody() const
+std::string HTTPRequest::getMessageBody() const
 {
 	return message_body_;
 }
@@ -649,7 +654,7 @@ void HTTPRequest::handleGET()
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
 	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
-	if (request_target_ == "hello.py")
+	if (request_target_ == "/hello.py")
 	{
 		// presumably we have to set pipes so the output from the CGI can be grabbed again
 		int fds[2];
@@ -683,10 +688,22 @@ void HTTPRequest::handleGET()
 		{
 			wait(NULL);
 			// print what was put in stdout by the child process
-			char childContent[100];
-			read(fds[0], childContent, 100);
+			std::string childContent;
+			if (readFromPipe(fds[0], childContent) < 0)
+			{
+				std::cerr << "handleGET read fail!\n";
+				return ; // error code!
+			}
 			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
 			// child content should be stored in response -> can contain headers & a body
+
+			/**
+			from subj "If no content_length is returned from the CGI,
+			EOF will mark the end of the returned data."
+
+			i think we should probably read the entire thing since we don't know
+			when body starts? and then figure it out on parsing
+			*/
 
 			return;
 		}
@@ -740,5 +757,98 @@ void HTTPRequest::handleGET()
 	// check success of creating body? in case we need to change the status code from SUCCESS
 
 	infile.close();
+}
+
+/** Reads all input from pipe and stores in a string. Could be a general function? */
+int HTTPRequest::readFromPipe(int fd, std::string &content)
+{
+	char readContent[READSIZE];
+	int readAmount = 0;
+	// keep reading until no longer reaching readsize
+	int readReturn = READSIZE;
+	while (readReturn == READSIZE)
+	{
+		readReturn = read(fd, readContent, READSIZE);
+		if (readReturn < 0)
+			return -1;
+		content += readContent;
+		readAmount++;
+	}
+	// cut off the final read if incomplete
+	int actualSize = readAmount * READSIZE - (READSIZE - readReturn);
+	content = content.substr(0, actualSize);
+	return 0;
+}
+
+/** Execute POST requests - currently specifically for CGI tests, but should
+ * include checks to see if we need CGI at all.
+ */
+void HTTPRequest::handlePOST() noexcept
+{
+	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
+
+	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
+	if (request_target_ == "/goodbye.py")
+	{
+		int input_pipe[2];
+		int output_pipe[2];
+		if (pipe(input_pipe) == -1)
+		{
+			std::cerr << "Error: pipe() failed in GET handler.\n";
+			return ; // return error
+		}
+		if (pipe(output_pipe) == -1)
+		{
+			std::cerr << "Error: pipe() failed in GET handler.\n";
+			return ; // return error
+		}
+
+		// also we need to pass env somehow
+		pid_t pid = fork();
+
+		if (pid == 0)
+		{
+			// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
+			std::cout << "\n\nIn handlePOST child process!\n\n";
+
+			// set pipes
+			dup2(input_pipe[0], STDIN_FILENO);
+			close(input_pipe[1]);
+			// dup2(output_pipe[0], STDIN_FILENO);
+			dup2(output_pipe[1], STDOUT_FILENO);
+			close(output_pipe[0]);
+
+			// find another way to make the inputs so we don't malloc stuff
+			char *cmds[3];
+			cmds[0] = strdup("/bin/python");
+			cmds[1] = strdup("cgi-bin/goodbye.py");
+			cmds[2] = NULL;
+
+			execve(cmds[0], cmds, env_); // env currently is just a copy of envp
+
+		}
+		else
+		{
+			close(input_pipe[0]);
+			// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
+			write(input_pipe[1], getMessageBody().c_str(), getMessageBody().length());
+			// write(input_pipe[1], "hello", 5);
+			close(input_pipe[1]);
+
+			wait(NULL);
+
+			std::string childContent;
+			if (readFromPipe(output_pipe[0], childContent) < 0)
+			{
+				std::cerr << "handlePOST read() fail!\n";
+				return ; // error code!
+			}
+			std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
+			// child content should be stored in response -> can contain headers & a body
+
+			return;
+		}
+	}
+	std::cout << "handlePOST currently being used to test goodbye.py, edit code to test others\n";
 }
 
