@@ -52,6 +52,12 @@ int	LocationConfig::parseLine(std::string locationLine)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
 			break ;
+		case ELocationDirectives::CGI_TYPES:
+			// std::cout << "cgi types found !\n";
+			if (parseCGI(directiveContent, cgi_types_) != (int)EReturnValues::SUCCESS)
+				return (int)EReturnValues::FAILURE_NONFATAL;
+			isDirDefined_[ELocationDirectives::CGI_TYPES] = true;
+			break ;
 		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
 			// std::cout << "maxbody found !\n";
 			if (parseMaxSize(directiveContent, client_max_body_size_) != (int)EReturnValues::SUCCESS)
@@ -205,6 +211,9 @@ int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dir
 		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
 			client_max_body_size_ = server.getClientMaxBodySize();
 			break ;
+		case ELocationDirectives::CGI_TYPES:
+			cgi_types_ = server.getCgiTypes();
+			break ;
 		case ELocationDirectives::ERROR_PAGE:
 			error_pages_ = server.getErrorPages();
 			break ;
@@ -273,6 +282,12 @@ void	LocationConfig::printLocation(void)
 	   << "METHODS: ";
 	for (unsigned int i = 0; i < methods_.size(); i++)
 		std::cout << methods_[i] << " ";
+	std::cout << "\n\n";
+	std::cout << "CGI TYPES: ";
+	for (unsigned int i = 0; i < cgi_types_.size(); i++)
+		std::cout << cgi_types_[i] << " ";
+	std::cout << "\n\n";
+
 	std::cout << "\n";
 	std::cout << "RETURN: " << return_.first << " with URL: " << return_.second << "\n";
 

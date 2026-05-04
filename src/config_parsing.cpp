@@ -97,6 +97,36 @@ int parseAllowMethods(std::string str, std::vector<std::string> &objMethods)
 	return (int)EReturnValues::SUCCESS;
 }
 
+/** Parse the content string attached to the allow_methods directive. Adds each
+ * valid method string to a vector, and returns that vector. If an invalid
+ * method is included, the function returns an error.
+ */
+int parseCGI(std::string str, std::vector<std::string> &objCgiTypes)
+{
+	std::vector<std::string> cgiTypes;
+
+	// std::cout << "examining method str: '" << str << "'.\n";
+	std::istringstream strStream(str);
+
+	std::string currentCgi;
+	while (strStream >> currentCgi)
+	{
+		// if the method is valid, it is added to the vector
+		// if not, throw an error -> currently destroys all valid methods as well
+		// also currently allows duplicates; would be an easy check to add, 
+		// but idk if we need to since it probably also doesn't hurt us
+		if (!currentCgi.compare(".py") || !currentCgi.compare(".php"))
+			cgiTypes.push_back(currentCgi);
+		else
+		{
+			std::cerr << currentCgi << " is not an allowed CGI type.";
+			return (int)EReturnValues::FAILURE_NONFATAL;		
+		}
+	}
+	objCgiTypes = cgiTypes;
+	return (int)EReturnValues::SUCCESS;
+}
+
 /** Parse error pages. Should be in a format of one or multiple error codes
  * (int), followed by a single string with the page location. Will be stored
  * with each error code as a key in the map and the location as the value.

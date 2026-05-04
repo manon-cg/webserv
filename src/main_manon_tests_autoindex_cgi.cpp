@@ -7,7 +7,7 @@
 
 #include "utils_manon.hpp" // for autoindex tester
 
-int main(int argc, char *argv[], char *envp[])
+int oldmain(int argc, char *argv[], char *envp[])
 {
 	/** autoindex tester */
 	// generateAutoIndex("src");

@@ -14,6 +14,7 @@ class LocationConfig
 		std::string 				name_; // url leading to this location
 		std::vector<std::string> 	methods_;
 		bool						autoindex_;
+		std::vector<std::string> 	cgi_types_ {".py"}; // maybe default should be all options we go with?
 		long long					client_max_body_size_;
 		std::map<int, std::string>	error_pages_;
 		std::string					index_;
@@ -26,7 +27,7 @@ class LocationConfig
 		 * and allowing return. Is a vector to allow both find() and [index].
 		 */
 		const std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
-			"client_max_body_size", "error_page", "index", "return", "root",
+			"cgi", "client_max_body_size", "error_page", "index", "return", "root",
 			"upload_path"};
 		
 		/** Location directives. Make sure these are in the same order as directivesLoc! */
@@ -34,6 +35,7 @@ class LocationConfig
 		{
 			ALLOW_METHODS,
 			AUTOINDEX,
+			CGI_TYPES,
 			CLIENT_MAX_BODY_SIZE,
 			ERROR_PAGE,
 			INDEX,
