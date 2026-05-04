@@ -587,9 +587,21 @@ void HTTPRequest::handleGET()
 			wait(NULL);
 			// print what was put in stdout by the child process
 			std::string childContent;
-			childContent = readFromPipe(fds[0]);
+			if (readFromPipe(fds[0], childContent) < 0)
+			{
+				std::cerr << "handleGET read fail!\n";
+				return ; // error code!
+			}
 			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
 			// child content should be stored in response -> can contain headers & a body
+
+			/**
+			from subj "If no content_length is returned from the CGI,
+			EOF will mark the end of the returned data."
+			
+			i think we should probably read the entire thing since we don't know
+			when body starts? and then figure it out on parsing
+			*/
 
 			return;
 		}
@@ -645,9 +657,8 @@ void HTTPRequest::handleGET()
 }
 
 /** Reads all input from pipe and stores in a string. Could be a general function? */
-std::string HTTPRequest::readFromPipe(int fd)
+int HTTPRequest::readFromPipe(int fd, std::string &content)
 {
-	std::string childContent;
 	char readContent[READSIZE];
 	int readAmount = 0;
 	// keep reading until no longer reaching readsize
@@ -656,14 +667,14 @@ std::string HTTPRequest::readFromPipe(int fd)
 	{
 		readReturn = read(fd, readContent, READSIZE);
 		if (readReturn < 0)
-			return ""; // change to error code
-		childContent += readContent;
+			return -1;
+		content += readContent;
 		readAmount++;
 	}
 	// cut off the final read if incomplete
 	int actualSize = readAmount * READSIZE - (READSIZE - readReturn);
-	childContent = childContent.substr(0, actualSize);
-	return childContent;
+	content = content.substr(0, actualSize);
+	return 0;
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should
@@ -720,14 +731,16 @@ void HTTPRequest::handlePOST() noexcept
 			write(input_pipe[1], getMessageBody().c_str(), getMessageBody().length());
 			// write(input_pipe[1], "hello", 5);
 			close(input_pipe[1]);
-	
+
 			wait(NULL);
 
 			std::string childContent;
-			childContent = readFromPipe(output_pipe[0]);
+			if (readFromPipe(output_pipe[0], childContent) < 0)
+			{
+				std::cerr << "handlePOST read() fail!\n";
+				return ; // error code!
+			}
 			std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
-			// std::cout << "size should be: " << actualSize << "\n";
-			
 			// child content should be stored in response -> can contain headers & a body
 
 			return;

@@ -25,7 +25,7 @@ class HTTPRequest : public HTTPRules
 		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
 		HTTPResponse generateHTTPResponse();
 		void executeRequest();
-		std::string readFromPipe(int fd); // change to expected return for error handling
+		int readFromPipe(int fd, std::string &content);
 
 		void print() const;
 

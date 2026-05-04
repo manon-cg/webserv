@@ -70,6 +70,5 @@ int oldmain(int argc, char *argv[])
 	          << config.getServerStr(0, ServerConfig::EServerDirectives::HOSTNAME).value()
 			  << "\n";
 
-
 	return 0;
 }
