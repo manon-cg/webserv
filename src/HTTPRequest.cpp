@@ -12,7 +12,7 @@ HTTPRequest::HTTPRequest()
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
 	std::cout << "Request: '"
-	          << request
+			  << request
 			  << "'\n";
 }
 
@@ -358,43 +358,11 @@ void HTTPRequest::extractContentLength() noexcept
 
 void HTTPRequest::generateEnv() noexcept
 {
-	envp_.reserve(field_line_map_.size());
+	envp_.reserve(http::meta_variable_names.size());
 
-	for (const auto& field_line : field_line_map_)
-	{
-		std::string env_str(field_line.first);
-
-		std::transform(env_str.begin(), env_str.end(), env_str.begin(), ft::toupper);
-		ft::strreplace(env_str, "-", "_");
-
-		if (!http::meta_variable_names.count(env_str))
-			env_str.insert(0, "HTTP_");
-		else
-			added_meta_variables_.insert(env_str);
-
-		env_str += "=";
-
-		for (std::size_t idx = 0; idx < field_line.second.size(); idx += 1)
-		{
-			if (idx > 0)
-				env_str += ",";
-			env_str += field_line.second.at(idx);
-		}
-
-		envp_.push_back(env_str);
-	}
-
-	while (auto env = generateEnvOther())
-		envp_.push_back(*env);
-}
-
-std::optional<std::string> HTTPRequest::generateEnvOther() noexcept
-{
 	while (meta_variable_it_ != http::meta_variable_names.end())
 	{
 		std::string_view meta_variable = *meta_variable_it_++;
-		if (added_meta_variables_.count(meta_variable))
-			continue;
 
 		std::string str(meta_variable);
 		added_meta_variables_.insert(str);
@@ -421,10 +389,35 @@ std::optional<std::string> HTTPRequest::generateEnvOther() noexcept
 			; // Values of those meta variables will always be empty
 		}
 
-		return str;
+		envp_.push_back(str);
 	}
 
-	return std::nullopt;
+	generateEnvRemaining();
+}
+
+void HTTPRequest::generateEnvRemaining() noexcept
+{
+	for (const auto& field_line : field_line_map_)
+	{
+		std::string env_str = "HTTP_";
+
+		std::string var_name(field_line.first);
+		std::transform(var_name.begin(), var_name.end(), var_name.begin(), ft::toupper);
+		ft::strreplace(var_name, "-", "_");
+
+		if (http::meta_variable_names.count(var_name))
+			continue;
+
+		env_str += var_name + "=";
+		env_str += field_line.second.front();
+		for (std::size_t idx = 1; idx < field_line.second.size(); idx += 1)
+		{
+			env_str += ",";
+			env_str += field_line.second[idx];
+		}
+
+		envp_.push_back(env_str);
+	}
 }
 
 std::string HTTPRequest::generateEnvRequest(std::string_view meta_variable) noexcept

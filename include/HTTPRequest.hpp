@@ -105,7 +105,7 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> extractHTTPVersion() noexcept;
 		std::expected<bool, EHTTPStatusCode> validateFieldLines() noexcept;
 		void generateEnv() noexcept;
-		std::optional<std::string> generateEnvOther() noexcept;
+		void generateEnvRemaining() noexcept;
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
