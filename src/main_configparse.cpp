@@ -8,7 +8,7 @@
 // /** Main to take arguments from commandline and parse the config file. Should
 //  * be copied to the real final main.
 //  */
-int main(int argc, char *argv[])
+int oldmain(int argc, char *argv[])
 {
 	if (argc == 2)
 	{

@@ -7,10 +7,10 @@
 
 #include "utils_manon.hpp" // for autoindex tester
 
-int cgi_auto_test_main(int argc, char *argv[], char *envp[])
+int main(int argc, char *argv[], char *envp[])
 {
 	/** autoindex tester */
-	generateAutoIndex("src");
+	// generateAutoIndex("src");
 	/** autoindex tester done */
 
 	
@@ -26,7 +26,7 @@ int cgi_auto_test_main(int argc, char *argv[], char *envp[])
 	// std::string requestStr = "GET /users HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 49\r\nUser-Agent: 1, Mozilla/5.0 (<system-information>) <platform> (<platform-details>) <extensions>, 2\r\n\r\nname=FirstName+LastName&email=bsmth%40example.com";
 	// std::string requestStr = "GET file.txt HTTP/1.1\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";
 	// std::string requestStr = "GET eend.jpg HTTP/1.1\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";
-	std::string requestStr = "GET hello.py HTTP/1.1\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";
+	std::string requestStr = "POST /goodbye.py HTTP/1.1\r\nHost: fakehost.com\r\nContent-type: text/html\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 13\r\n\r\nmessage body!";
 
 	// create a request object from the input string
 	HTTPRequest request(requestStr);
@@ -39,6 +39,9 @@ int cgi_auto_test_main(int argc, char *argv[], char *envp[])
 	// envp[17] = PATH
 
 	request.env_ = envp;
+
+	// std::cout << "now going to parse.\n";
+	// request.parse();
 
 	// parse request, storing info from string in variables
 	do
@@ -65,16 +68,20 @@ int cgi_auto_test_main(int argc, char *argv[], char *envp[])
 	} while (true);
 
 	// print request for testing
+	std::cout << "now going to print.\n";
 	request.print();
 
-	// option 1: request.executeRequest() or something along those lines, updating the obj
-	request.handleGET(); // this would normally be inside execute()
+	std::cout << "now going to execute.\n";
+	request.executeRequest();
 
+	std::cout << "now going to generate response.\n";
 	HTTPResponse response = request.generateHTTPResponse();
 
+	std::cout << "now going to print resopnse.\n";
 	response.printResponse();
 
 	// add a string containing the actual response to the response object
+	std::cout << "now going to build rrsponse.\n";
 	response.buildResponse();
 
 	// print the response string we just built for testing

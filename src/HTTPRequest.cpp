@@ -11,7 +11,7 @@ HTTPRequest::HTTPRequest()
 
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
-	std::cout << "Request: '"
+	std::cout << "Constructing request: '"
 	          << request
 			  << "'\n";
 }
@@ -25,7 +25,10 @@ void HTTPRequest::executeRequest()
 			handleGET();
 			break;
 		case EMethod::HEAD: break;
-		case EMethod::POST: break;
+		case EMethod::POST: 
+			std::cout << "executeRequest found: POST!\n";
+			handlePOST();
+			break;
 		case EMethod::DELETE: break;
 		default:
 			break;
@@ -498,7 +501,7 @@ std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest:
 	return field_line_map_;
 }
 
-std::string_view HTTPRequest::getMessageBody() const
+std::string HTTPRequest::getMessageBody() const
 {
 	return message_body_;
 }
@@ -637,5 +640,73 @@ void HTTPRequest::handleGET()
 	// check success of creating body? in case we need to change the status code from SUCCESS
 
 	infile.close();
+}
+
+/** Execute POST requests. */
+void HTTPRequest::handlePOST() noexcept
+{
+	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
+	
+	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
+	if (request_target_ == "/goodbye.py")
+	{
+		int fds[2];
+		if (pipe(fds) == -1)
+		{
+			std::cerr << "Error: pipe() failed in GET handler.\n";
+			// return error
+			return ;
+		}
+
+		// write(fds[1], "HELLO\n", 6);
+
+		// also we need to pass env somehow
+		pid_t pid = fork();
+
+		if (pid == 0)
+		{
+			// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
+			std::cout << "\n\nIn handlePOST child process!\n\n";
+
+			// set pipes
+			dup2(fds[0], STDIN_FILENO);
+			close(fds[1]);
+			// dup2(fds[1], STDOUT_FILENO);
+
+			// write(1, "HELLO\n", 6);
+			// write(fds[1], "HELLO\nhow are you\n", 19);
+			// close(fds[1]);
+			// close(fds[0]);
+
+			// find another way to make the inputs so we don't malloc stuff
+			char *cmds[3];
+			cmds[0] = strdup("/bin/python");
+			cmds[1] = strdup("cgi-bin/goodbye.py");
+			cmds[2] = NULL;
+
+			execve(cmds[0], cmds, env_); // env currently is just a copy of envp
+
+		}
+		else
+		{
+			
+			close(fds[0]);
+
+			// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
+
+			// write(fds[1], getMessageBody().c_str(), getMessageBody().length());
+			write(fds[1], "hello", 5);
+			close(fds[1]);
+	
+			wait(NULL);
+			// print what was put in stdout by the child process
+			// char childContent[100];
+			// read(fds[0], childContent, 100);
+			// std::cout << "CHILD CONTENT: '" << childContent << "'\n";
+			// child content should be stored in response -> can contain headers & a body
+
+			return;
+		}
+	}
 }
 
