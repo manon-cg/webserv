@@ -2,6 +2,7 @@
 #include "ft.hpp"
 #include "http_utils.hpp"
 #include "colors.hpp"
+#include "CGI.hpp"
 #include <charconv>
 
 HTTPRequest::HTTPRequest()
@@ -11,22 +12,29 @@ HTTPRequest::HTTPRequest()
 
 HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 {
-
+	std::cout << "Constructing request: '"
+			  << request
+			  << "'\n";
 }
 
-void HTTPRequest::executeRequest()
+void HTTPRequest::executeRequest(std::string activeDirectory)
 {
 	switch (e_method_)
 	{
-		case EMethod::GET: break;
+		case EMethod::GET:
+		 	std::cout << "executeRequest found: GET!\n";
+			handleGET(activeDirectory);
+			break;
 		case EMethod::HEAD: break;
-		case EMethod::POST: break;
+		case EMethod::POST:
+			std::cout << "executeRequest found: POST!\n";
+			handlePOST();
+			break;
 		case EMethod::DELETE: break;
 		default:
 			break;
 	}
 
-	// Does whatever executeRequest is supposed to do.
 }
 
 HTTPResponse HTTPRequest::generateHTTPResponse()
@@ -213,7 +221,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::parseFieldLine() noexcept
 
 		// Value of Content-Type gets delimited by a `;` as opposed to a `,`
 		// Using a case-insensitive string check as Content-Type can be in any case.
-		if (http::ciEqual(field_name, "Content-Type"))
+		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			// Value of Content-Type has special rules.
 			if (!isContentType(trim(field_value, " \t"))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
@@ -314,7 +322,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRequest::validateFieldLines() noexcept
 	if (has_transfer_encoding)
 	{
 		const auto& te_value = transfer_encoding->second;
-		if (!(te_value.size() == 1 && http::ciEqual(te_value.at(0), "chunked")))
+		if (!(te_value.size() == 1 && ft::ciEqual(te_value.at(0), "chunked")))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 		e_message_body_type_ = EMessageBody::CHUNKED;
@@ -499,14 +507,19 @@ std::string		HTTPRequest::getResponseBody() const
 	return response_body_;
 }
 
-std::unordered_map<std::string_view, std::vector<std::string_view>, HTTPRequest::CaseInsensitiveHash, HTTPRequest::CaseInsensitiveEqual> HTTPRequest::getFieldLineMap() const
+std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash, ft::CaseInsensitiveEqual> HTTPRequest::getFieldLineMap() const
 {
 	return field_line_map_;
 }
 
-std::string_view HTTPRequest::getMessageBody() const
+std::string HTTPRequest::getMessageBody() const
 {
 	return message_body_;
+}
+
+std::filesystem::path	HTTPRequest::getTargetPath() const
+{
+	return target_path_;
 }
 
 HTTPRequest::EMessageBody HTTPRequest::getMessageBodyType() const
@@ -514,20 +527,9 @@ HTTPRequest::EMessageBody HTTPRequest::getMessageBodyType() const
 	return e_message_body_type_;
 }
 
-std::size_t HTTPRequest::CaseInsensitiveHash::operator()(std::string_view str) const
+std::size_t HTTPRequest::getContentLength() const
 {
-	std::size_t hash = 0;
-	for (const char chr : str)
-	{
-		const unsigned char uchr = static_cast<unsigned char>(chr);
-		hash ^= std::hash<unsigned char>{}(ft::tolower(uchr)) + GOLDEN_RATIO + (hash << 6) + (hash >> 2);
-	}
-	return hash;
-}
-
-bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
-{
-	return http::ciEqual(lhs, rhs);
+	return content_length_;
 }
 
 #include <fstream>
@@ -548,12 +550,40 @@ bool HTTPRequest::CaseInsensitiveEqual::operator()(std::string_view lhs, std::st
  *
  */
 /** Function during execution if the method is GET. Add a return value later. */
-void HTTPRequest::handleGET()
+
+// static void	handleFile()
+
+// static void	handleDirectory(std::string activeDirectory)
+// {
+// 	std::filesystem::path fullDir;
+// 	if (std::string(request_target_) != "/")
+// 		fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(std::string(request_target_));
+// 	else
+// 		fullDir = std::filesystem::path(activeDirectory);
+// 	if (!std::filesystem::exists(fullDir))
+// 		target_path_ = "www/defaulterror.html";
+// 	else
+// 	{
+// 		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
+// 		for (const auto& index : index_files)
+// 		{
+// 			std::filesystem::path fullPath = fullDir / index;
+// 			if (std::filesystem::exists(fullPath))
+// 			{
+// 				//handleFile(fullPath);
+// 				target_path_ = fullPath.string();
+// 				break ;
+// 			}
+// 		}
+// 	}
+// }
+
+void HTTPRequest::handleGET(std::string activeDirectory)
 {
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
 	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
-	if (request_target_ == "hello.py")
+	if (request_target_ == "/hello.py")
 	{
 		// presumably we have to set pipes so the output from the CGI can be grabbed again
 		int fds[2];
@@ -563,6 +593,14 @@ void HTTPRequest::handleGET()
 			// return error
 			return ;
 		}
+
+		CGI cgi(*this);
+		cgi.generateEnv();
+		auto ret = cgi.getEnvpVec();
+		// for (auto i : ret)
+		// {
+		// 	std::cout << i << std::endl;
+		// }
 
 		// also we need to pass env somehow
 		pid_t pid = fork();
@@ -580,24 +618,74 @@ void HTTPRequest::handleGET()
 			cmds[0] = strdup("/bin/python");
 			cmds[1] = strdup("cgi-bin/hello.py");
 			cmds[2] = NULL;
-			execve(cmds[0], cmds, env_); // env currently is just a copy of envp
+			execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
 
 		}
 		else
 		{
 			wait(NULL);
 			// print what was put in stdout by the child process
-			char childContent[100];
-			read(fds[0], childContent, 100);
+			std::string childContent;
+			if (CGI::readFromPipe(fds[0], childContent) < 0)
+			{
+				std::cerr << "handleGET read fail!\n";
+				return ; // error code!
+			}
 			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
 			// child content should be stored in response -> can contain headers & a body
+
+			/**
+			from subj "If no content_length is returned from the CGI,
+			EOF will mark the end of the returned data."
+
+			i think we should probably read the entire thing since we don't know
+			when body starts? and then figure it out on parsing
+			*/
 
 			return;
 		}
 	}
 	/** CGI TEST DONE, REAL CODE BELOW */
+	else if (request_target_.back() == '/') // requested resource is a directory
+	{
+		//handleDirectory(request_target_);
+		std::filesystem::path fullDir;
+		if (std::string(request_target_) != "/")
+			fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(std::string(request_target_));
+		else
+			fullDir = std::filesystem::path(activeDirectory);
+		if (!std::filesystem::exists(fullDir))
+			target_path_ = "www/defaulterror.html";
+		else
+		{
+			std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
+			for (const auto& index : index_files)
+			{
+				std::filesystem::path fullPath = fullDir / index;
+				if (std::filesystem::exists(fullPath))
+				{
+					//handleFile(fullPath);
+					target_path_ = fullPath.string();
+					break ;
+				}
+			}
+		}
+	}
+	else
+		//handleFile(request_target_);
+		target_path_ = activeDirectory + std::string(request_target_); // replace this with the index file if present, tis just a placeholder for now
+	//std::cout << "trying to open: " << target_path_ << "\n";
+	std::ifstream infile;
+	// strip / or replace / with root directory!
+	// temp hardcoding while we figure out what to do with /
+	if (request_target_.compare("/favicon.ico") == 0)
+	{
+		std::cout << "opening favicon\n";
+		infile.open("favicon.ico", std::ios::in | std::ios::binary);
+	}
+	else
+		infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
 
-	std::ifstream infile((std::string)request_target_);
 	/** check if target is a folder -> if so:
 	 * 1) if there's a file called index.html or index.htm, grab that content
 	 * 1b) should those be the names? or should the name be whatever is
@@ -610,11 +698,12 @@ void HTTPRequest::handleGET()
 	 * check if target is CGI?
 	 * if so: check type (by using extension?) to determine what program to put in execve
 	 * then use forking part above
+	 * store ENV string array according to CGI RFC -> function to save each request header?
 	 */
 
 	if (!infile)
 	{
-		// std::cerr << "Error: " << std::strerror(errno) << "\n";
+		std::cerr << "ERROR (remove message): GET request file not opened\n";
 		if (errno == EACCES)
 			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 			// do we need to add a body text/html for this?
@@ -623,7 +712,6 @@ void HTTPRequest::handleGET()
 			// do we need to add a body text/html for this?
 		return ;
 	}
-
 	// do something with the file content? just storing it as the response body now
 	// if the type is an image we need to do something different bc it looks Bad
 	std::string line;
@@ -631,7 +719,89 @@ void HTTPRequest::handleGET()
 		response_body_ += line += "\n";
 
 	// check success of creating body? in case we need to change the status code from SUCCESS
-
 	infile.close();
+}
+
+/** Execute POST requests - currently specifically for CGI tests, but should
+ * include checks to see if we need CGI at all.
+ */
+void HTTPRequest::handlePOST() noexcept
+{
+	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
+
+	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
+	if (request_target_ == "/goodbye.py")
+	{
+		int input_pipe[2];
+		int output_pipe[2];
+		if (pipe(input_pipe) == -1)
+		{
+			std::cerr << "Error: pipe() failed in GET handler.\n";
+			return ; // return error
+		}
+		if (pipe(output_pipe) == -1)
+		{
+			std::cerr << "Error: pipe() failed in GET handler.\n";
+			return ; // return error
+		}
+
+
+		CGI cgi(*this);
+		cgi.generateEnv();
+		auto ret = cgi.getEnvpVec();
+		// for (auto i : ret)
+		// {
+		// 	std::cout << i << "\n";
+		// }
+
+		// also we need to pass env somehow
+		pid_t pid = fork();
+
+		if (pid == 0)
+		{
+			// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
+			std::cout << "\n\nIn handlePOST child process!\n\n";
+
+			// set pipes
+			dup2(input_pipe[0], STDIN_FILENO);
+			close(input_pipe[1]);
+			// dup2(output_pipe[0], STDIN_FILENO);
+			dup2(output_pipe[1], STDOUT_FILENO);
+			close(output_pipe[0]);
+
+			// find another way to make the inputs so we don't malloc stuff
+			char *cmds[3];
+			cmds[0] = strdup("/bin/python3");
+			cmds[1] = strdup("cgi-bin/goodbye.py");
+			cmds[2] = NULL;
+
+
+
+			execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
+
+		}
+		else
+		{
+			close(input_pipe[0]);
+			// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
+			write(input_pipe[1], getMessageBody().c_str(), getMessageBody().length());
+			// write(input_pipe[1], "hello", 5);
+			close(input_pipe[1]);
+
+			wait(NULL);
+
+			std::string childContent;
+			if (CGI::readFromPipe(output_pipe[0], childContent) < 0)
+			{
+				std::cerr << "handlePOST read() fail!\n";
+				return ; // error code!
+			}
+			std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
+			// child content should be stored in response -> can contain headers & a body
+
+			return;
+		}
+	}
+	std::cout << "handlePOST currently being used to test goodbye.py, edit code to test others\n";
 }
 

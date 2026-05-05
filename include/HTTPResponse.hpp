@@ -3,6 +3,7 @@
 
 #include "enum_utils.hpp"
 #include <string>
+#include <filesystem>
 // #include "HTTPRequest.hpp"
 
 class HTTPRequest;
@@ -22,11 +23,18 @@ class HTTPResponse
 
 		/* getters */
 		std::string getResponse() const;
+		std::string getContentType() const;
+
+		/* setters */
+		void		setContentType(std::string type);
 
 		/* debugging */
 		void printResponse();
 
 	private:
+		//the current directory that the client is looking through
+		std::string	filepath_{"/"};
+
 		// std::string response_ {"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\nThis is a response!\n"};
 		std::string response_ {""};
 
@@ -39,7 +47,7 @@ class HTTPResponse
 
 		/** Items that will actually end up in the response itself */
 		EHTTPStatusCode code_ {EHTTPStatusCode::OK};
-		std::string contentType_ {"text/html"};
+		std::string contentType_ {"image/vnd.microsoft.icon"}; // normal default should probably text/html
 		int			contentLength_ {0};
 		std::string body_ {"This is a default response!\n"};
 };

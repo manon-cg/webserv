@@ -3,17 +3,20 @@
 
 # include "HTTPRules.hpp"
 # include "HTTPResponse.hpp"
+# include "ft.hpp"
+# include "http_utils.hpp"
 # include <expected>
 # include <iostream>
 # include <vector>
 # include <unordered_map>
+# include <unordered_set>
+# include <filesystem>
+# include <array>
 
 class HTTPRequest : public HTTPRules
 {
 	private:
 		enum class EMessageBody;
-		struct CaseInsensitiveHash;
-		struct CaseInsensitiveEqual;
 
 	public:
 		char **env_; // for testing cgi
@@ -24,7 +27,7 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
 		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
 		HTTPResponse generateHTTPResponse();
-		void executeRequest();
+		void executeRequest(std::string activeDirectory);
 
 		void print() const;
 
@@ -34,31 +37,20 @@ class HTTPRequest : public HTTPRules
 		EHTTPStatusCode getStatusCode() const;
 		std::string_view getRequestLine() const;
 		std::string_view getFieldLine() const;
-		std::string_view getMessageBody() const;
+		std::string	getMessageBody() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
 		std::string_view getHTTPVersion() const;
+		std::size_t getContentLength() const;
 		EMessageBody getMessageBodyType() const;
 		std::string getResponseBody() const;
+		std::filesystem::path		getTargetPath() const;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
-							HTTPRequest::CaseInsensitiveHash,
-							HTTPRequest::CaseInsensitiveEqual> getFieldLineMap() const;
-
-		// can be privatised when we have an execute it's run within
-		void handleGET();
+							ft::CaseInsensitiveHash,
+							ft::CaseInsensitiveEqual> getFieldLineMap() const;
 
 	private:
-		struct CaseInsensitiveHash
-		{
-			std::size_t operator()(std::string_view str) const;
-		};
-
-		struct CaseInsensitiveEqual
-		{
-			bool operator()(std::string_view lhs, std::string_view rhs) const;
-		};
-
 		enum class EMessageBody
 		{
 			NONE,
@@ -74,7 +66,6 @@ class HTTPRequest : public HTTPRules
 			END,
 		};
 
-		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
 		ERequestStatus e_request_status_ {ERequestStatus::INCOMPLETE};
 		ERequestState e_request_state_ {ERequestState::START_LINE};
 
@@ -91,16 +82,18 @@ class HTTPRequest : public HTTPRules
 		std::string_view field_line_;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
-							HTTPRequest::CaseInsensitiveHash,
-							HTTPRequest::CaseInsensitiveEqual> field_line_map_;
+							ft::CaseInsensitiveHash,
+							ft::CaseInsensitiveEqual> field_line_map_;
 		std::size_t content_length_ {0};
 		EMessageBody e_message_body_type_;
 
 		// Data obtained from the message-body
 		// It is stored seperately from request_ as it may need to be expanded.
 		std::string message_body_;
+		std::filesystem::path target_path_;
 
 		void handlePOST() noexcept;
+		void handleGET(std::string activeDirectory);
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;

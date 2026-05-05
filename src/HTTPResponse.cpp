@@ -11,7 +11,8 @@ HTTPResponse::HTTPResponse()
 }
 
 /** Construct a HTTPResponse object out of a HTTPRequest object. */
-HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod()),
+HTTPResponse::HTTPResponse(HTTPRequest request) : filepath_(request.getTargetPath()),
+												e_method_(request.getMethod()),
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
 												field_line_(request.getFieldLine()),
@@ -31,13 +32,17 @@ int	HTTPResponse::buildResponse()
 	// compose the message
 	// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
 	response_ = http_version_ + " " + toString(code_) + "\r\n";
+	
+	// check if each header exists and otherwise don't print it
+	response_ += "Content-Type: " + getContentType() + "\r\n";
 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
 	/** add each existing header, some kind of check to see which exist or just
 	add all of them and some are empty strings? */
-	response_ += "And now the other headers, etc, etc.\r\n";
+	// response_ += "And now the other headers, etc, etc.\r\n";
 
-	/** body to be grabbed from the proper url */
+	/** body grabbed from request */
 	response_ += "\r\n" + body_ + "\r\n";
+	//printResponse();
 	return 0;
 }
 
@@ -45,6 +50,35 @@ int	HTTPResponse::buildResponse()
 std::string HTTPResponse::getResponse() const
 {
 	return response_;
+}
+
+std::string HTTPResponse::getContentType() const
+{
+	//return contentType_;
+	std::filesystem::path	p(filepath_);
+	std::string				ext = p.extension().string();
+	std::cout << "extension is " << ext << std::endl;
+	if (ext == ".html")
+		return "text/html";
+	if (ext == ".htm")
+		return "text/htm";
+	if (ext == ".png")
+		return "image/png";
+	if (ext == ".jpeg" || ext == "jpg")
+		return "image/jpeg";
+	if (ext == ".ico")
+		return "image/vnd.microsoft.icon";
+	if (ext == ".pdf")
+		return "application/pdf";
+	if (ext == ".txt")
+		return "text/plain";
+	return ("text/html");
+}
+
+/* Setters */
+void	HTTPResponse::setContentType(std::string type)
+{
+	contentType_ = type;
 }
 
 /* Debugging */
