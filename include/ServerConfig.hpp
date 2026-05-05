@@ -16,12 +16,11 @@ class ServerConfig
 		 * items by [index].
 		 */
 		const std::vector<std::string> directivesServ = {"allow_methods", "autoindex",
-			"client_max_body_size", "error_page", "hostname", "index", "listen",
-			"root", "upload_path"};
+			"client_max_body_size", "error_page", "hostname", "index", "listen", "root",
+			"upload_path"};
 
 		std::vector<LocationConfig> 		locationVec_ {}; // default: empty
 		std::vector<std::string> 	methods_ {"GET"};
-		std::vector<std::string> 	cgi_types_ {".py"}; // maybe default should be all options we go with?
 		bool						autoindex_ {false}; // on/off, off by default
 		long long					client_max_body_size_ {1000};
 		std::map<int, std::string>	error_pages_; // default: empty
@@ -73,7 +72,6 @@ class ServerConfig
 		std::string					getRoot() const;
 		std::string					getUploadPath() const;
 		std::vector<LocationConfig>	getLocations() const {return locationVec_;}
-		
 };
 
 #endif /* SERVER_CONFIG_HPP */
