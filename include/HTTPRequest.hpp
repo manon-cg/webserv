@@ -28,7 +28,6 @@ class HTTPRequest : public HTTPRules
 		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
 		HTTPResponse generateHTTPResponse();
 		void executeRequest(std::string activeDirectory);
-		int readFromPipe(int fd, std::string &content);
 
 		void print() const;
 
@@ -94,7 +93,7 @@ class HTTPRequest : public HTTPRules
 		std::filesystem::path target_path_;
 
 		void handlePOST() noexcept;
-		void handleGET();
+		void handleGET(std::string activeDirectory);
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;

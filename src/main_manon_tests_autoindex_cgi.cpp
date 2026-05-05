@@ -7,7 +7,7 @@
 
 #include "utils_manon.hpp" // for autoindex tester
 
-int main(int argc, char *argv[], char *envp[])
+int oldmain(int argc, char *argv[], char *envp[])
 {
 	/** autoindex tester */
 	// generateAutoIndex("src");
@@ -73,7 +73,7 @@ int main(int argc, char *argv[], char *envp[])
 	request.print();
 
 	std::cout << "now going to execute.\n";
-	request.executeRequest();
+	request.executeRequest("www");
 
 	std::cout << "now going to generate response.\n";
 	HTTPResponse response = request.generateHTTPResponse();
