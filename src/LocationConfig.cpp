@@ -211,9 +211,9 @@ int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dir
 		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
 			client_max_body_size_ = server.getClientMaxBodySize();
 			break ;
-		case ELocationDirectives::CGI_TYPES:
-			cgi_types_ = server.getCgiTypes();
-			break ;
+		// case ELocationDirectives::CGI_TYPES:
+		// 	cgi_types_ = server.getCgiTypes();
+		// 	break ;
 		case ELocationDirectives::ERROR_PAGE:
 			error_pages_ = server.getErrorPages();
 			break ;
@@ -283,9 +283,12 @@ void	LocationConfig::printLocation(void)
 	for (unsigned int i = 0; i < methods_.size(); i++)
 		std::cout << methods_[i] << " ";
 	std::cout << "\n\n";
-	std::cout << "CGI TYPES: ";
-	for (unsigned int i = 0; i < cgi_types_.size(); i++)
-		std::cout << cgi_types_[i] << " ";
+	std::cout << "CGI TYPES:\n";
+	for (auto& p : cgi_types_)
+	{
+		std::cout << "cgi type: " << p.first << " & ";
+		std::cout << "path: " << p.second << "\n";
+	}
 	std::cout << "\n\n";
 
 	std::cout << "\n";

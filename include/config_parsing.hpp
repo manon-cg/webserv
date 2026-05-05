@@ -58,6 +58,6 @@ int 	parseAutoIndex(std::string str, bool &objAutoIndex);
 int		parseMaxSize(std::string str, long long &objMaxSize);
 int		parseAllowMethods(std::string str, std::vector<std::string> &objMethods);
 int		parseErrorPages(std::string str, std::map<int, std::string> &currentMap);
-int		parseCGI(std::string str, std::vector<std::string> &objCgiTypes);
+int		parseCGI(std::string str, std::map<std::string, std::string> &objCgiTypes);
 
 #endif /* CONFIG_PARSING_HPP */

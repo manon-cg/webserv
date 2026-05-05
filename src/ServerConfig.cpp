@@ -44,11 +44,11 @@ int	ServerConfig::parseLine(std::string serverLine)
 			if (parseAutoIndex(directiveContent, autoindex_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			break ;
-		case EServerDirectives::CGI_TYPES:
-			// std::cout << "cgi types found !\n";
-			if (parseCGI(directiveContent, cgi_types_) != (int)EReturnValues::SUCCESS)
-				return (int)EReturnValues::FAILURE_NONFATAL;
-			break ;
+		// case EServerDirectives::CGI_TYPES:
+		// 	// std::cout << "cgi types found !\n";
+		// 	if (parseCGI(directiveContent, cgi_types_) != (int)EReturnValues::SUCCESS)
+		// 		return (int)EReturnValues::FAILURE_NONFATAL;
+		// 	break ;
 		case EServerDirectives::CLIENT_MAX_BODY_SIZE:
 			// std::cout << "maxbody found !\n";
 			if (parseMaxSize(directiveContent, client_max_body_size_) != (int)EReturnValues::SUCCESS)
@@ -284,11 +284,6 @@ long long	ServerConfig::getClientMaxBodySize() const
 	return client_max_body_size_;
 }
 
-std::vector<std::string>	ServerConfig::getCgiTypes() const
-{
-	return cgi_types_;
-}
-
 bool	ServerConfig::getAutoindex() const
 {
 	return autoindex_;
@@ -316,12 +311,12 @@ void	ServerConfig::printServer(void)
 
 	std::cout << "\n\n";
 
-	std::cout << "CGI TYPES: ";
+	// std::cout << "CGI TYPES: ";
 
-	for (unsigned int i = 0; i < cgi_types_.size(); i++)
-		std::cout << cgi_types_[i] << " ";
+	// for (unsigned int i = 0; i < cgi_types_.size(); i++)
+	// 	std::cout << cgi_types_[i] << " ";
 
-	std::cout << "\n\n";
+	// std::cout << "\n\n";
 
 	std::cout << "ERROR PAGES:\n";
 	for (auto& p : error_pages_)

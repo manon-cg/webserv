@@ -66,7 +66,6 @@ class ServerConfig
 		// getters
 		std::vector<std::string>	getMethods() const;
 		bool						getAutoindex() const;
-		std::vector<std::string>	getCgiTypes() const;
 		long long					getClientMaxBodySize() const;
 		std::map<int, std::string>	getErrorPages() const;
 		std::string					getHostname() const;

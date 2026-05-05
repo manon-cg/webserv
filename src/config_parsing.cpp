@@ -97,33 +97,40 @@ int parseAllowMethods(std::string str, std::vector<std::string> &objMethods)
 	return (int)EReturnValues::SUCCESS;
 }
 
-/** Parse the content string attached to the allow_methods directive. Adds each
- * valid method string to a vector, and returns that vector. If an invalid
- * method is included, the function returns an error.
+/** Parse the content string attached to the cgi directive. Checks if cgi type 
+ * and path are both one word, if not returns an error. If someone tries to add
+ * a cgi type that already has a path, overwrites it and gives a warning.
  */
-int parseCGI(std::string str, std::vector<std::string> &objCgiTypes)
+int parseCGI(std::string str, std::map<std::string, std::string> &objCgiTypes)
 {
-	std::vector<std::string> cgiTypes;
+	// std::cout << "examining cgi str: '" << str << "'.\n";
 
-	// std::cout << "examining method str: '" << str << "'.\n";
-	std::istringstream strStream(str);
+	int spaceIndex = str.find_first_of(" \n\t\r\v\f");
+	std::string cgiPath = str.substr(spaceIndex);
+	std::string cgiType = str.substr(0, spaceIndex);
+	trimSpace(cgiType);
+	trimSpace(cgiPath);
 
-	std::string currentCgi;
-	while (strStream >> currentCgi)
+	// if the cgi is valid, it is added to the vector -> TODO: broaden this list; check if we even want a list
+	// if (!cgiType.compare(".py") || !cgiType.compare(".php"))
+	// {
+	if (cgiPath.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
-		// if the method is valid, it is added to the vector
-		// if not, throw an error -> currently destroys all valid methods as well
-		// also currently allows duplicates; would be an easy check to add, 
-		// but idk if we need to since it probably also doesn't hurt us
-		if (!currentCgi.compare(".py") || !currentCgi.compare(".php"))
-			cgiTypes.push_back(currentCgi);
-		else
-		{
-			std::cerr << currentCgi << " is not an allowed CGI type.";
-			return (int)EReturnValues::FAILURE_NONFATAL;		
-		}
+		std::cerr << "Config error: " << str << " is not a valid CGI directive.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	objCgiTypes = cgiTypes;
+
+	if (objCgiTypes.find(cgiType) != objCgiTypes.end())
+		std::cerr << "Config warning: CGI type " << cgiType
+					<< " defined multiple times in the same location and overwritten.\n";
+	objCgiTypes.emplace(cgiType, cgiPath);
+
+	// }
+	// else
+	// {
+	// 	std::cerr << "'" << str << "' is not an allowed CGI type.\n";
+	// 	return (int)EReturnValues::FAILURE_NONFATAL;
+	// }
 	return (int)EReturnValues::SUCCESS;
 }
 

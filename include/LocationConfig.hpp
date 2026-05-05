@@ -14,7 +14,7 @@ class LocationConfig
 		std::string 				name_; // url leading to this location
 		std::vector<std::string> 	methods_;
 		bool						autoindex_;
-		std::vector<std::string> 	cgi_types_ {".py"}; // maybe default should be all options we go with?
+		std::map<std::string, std::string> 	cgi_types_ {}; // default empty
 		long long					client_max_body_size_;
 		std::map<int, std::string>	error_pages_;
 		std::string					index_;
@@ -29,7 +29,7 @@ class LocationConfig
 		const std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
 			"cgi", "client_max_body_size", "error_page", "index", "return", "root",
 			"upload_path"};
-		
+
 		/** Location directives. Make sure these are in the same order as directivesLoc! */
 		enum class ELocationDirectives
 		{
@@ -66,6 +66,9 @@ class LocationConfig
 
 		// constructor
 		LocationConfig(void);
+
+		// getters - TODO: eval which we need
+		std::map<std::string, std::string>	getCgiTypes() const;
 
 };
 
