@@ -46,9 +46,9 @@ void CGI::generateEnv() noexcept
 	generateEnvRemaining();
 
 	envp_.reserve(envp_vec_.size() + 1);
-	for (const auto& env : envp_vec_)
+	for (auto& env : envp_vec_)
 	{
-		envp_.push_back(env.c_str());
+		envp_.push_back(env.data());
 	}
 	envp_.push_back(nullptr);
 }
@@ -143,7 +143,7 @@ std::vector<std::string> CGI::getEnvpVec() const
 	return envp_vec_;
 }
 
-std::vector<const char*> CGI::getEnvp() const
+std::vector<char*> CGI::getEnvp() const
 {
 	return envp_;
 }

@@ -585,7 +585,7 @@ void HTTPRequest::handleGET()
 			cmds[0] = strdup("/bin/python");
 			cmds[1] = strdup("cgi-bin/hello.py");
 			cmds[2] = NULL;
-			execve(cmds[0], cmds, const_cast<char* const*>(cgi.getEnvp().data())); // env currently is just a copy of envp
+			execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
 
 		}
 		else
@@ -692,9 +692,8 @@ void HTTPRequest::handlePOST() noexcept
 		auto ret = cgi.getEnvpVec();
 		// for (auto i : ret)
 		// {
-		// 	std::cout << i << std::endl;
+		// 	std::cout << i << "\n";
 		// }
-
 
 		// also we need to pass env somehow
 		pid_t pid = fork();
@@ -718,7 +717,8 @@ void HTTPRequest::handlePOST() noexcept
 			cmds[2] = NULL;
 
 
-			execve(cmds[0], cmds, const_cast<char* const*>(cgi.getEnvp().data())); // env currently is just a copy of envp
+
+			execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
 
 		}
 		else
