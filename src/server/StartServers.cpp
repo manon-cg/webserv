@@ -138,12 +138,12 @@ int	start_server(Config configData)
 	}
 	while (true)
 	{
-		std::cout << "______debug info______\n";
-		std::cout << "monitored fds:\n";
-		for (auto& [serverFD, server] : serverList)
-		{
-			std::cout << server.getHostname() << " : " << server.getClientCount() << std::endl;
-		}
+		// std::cout << "______debug info______\n";
+		// std::cout << "monitored fds:\n";
+		// for (auto& [serverFD, server] : serverList)
+		// {
+		// 	std::cout << server.getHostname() << " : " << server.getClientCount() << std::endl;
+		// }
 		int nfds = epoll_wait(epoll_fd, events, 128, -1);
 		if (nfds == -1)
 		{
@@ -208,9 +208,9 @@ int	start_server(Config configData)
 							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
 
 							/** new stuff where i'm trying to integrate response request */
-							HTTPRequest request(buffer);
-							request.parse();
-							request.executeRequest();
+							HTTPRequest request(active_client->getRequest());
+							request.parse(); // add check for possible errors
+							request.executeRequest(active_client->getCurrentDirectory());
 
 							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
 							HTTPResponse response(request);

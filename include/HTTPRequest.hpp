@@ -7,6 +7,8 @@
 # include <iostream>
 # include <vector>
 # include <unordered_map>
+# include <filesystem>
+# include <array>
 
 class HTTPRequest : public HTTPRules
 {
@@ -24,7 +26,7 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
 		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
 		HTTPResponse generateHTTPResponse();
-		void executeRequest();
+		void executeRequest(std::string activeDirectory);
 
 		void print() const;
 
@@ -38,13 +40,14 @@ class HTTPRequest : public HTTPRules
 		std::string_view getHTTPVersion() const;
 		EMessageBody getMessageBodyType() const;
 		std::string		getResponseBody() const;
+		std::filesystem::path		getTargetPath() const;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
 							HTTPRequest::CaseInsensitiveHash,
 							HTTPRequest::CaseInsensitiveEqual> getFieldLineMap() const;
 
 		// can be privatised when we have an execute it's run within
-		void handleGET();
+		void handleGET(std::string activeDirectory);
 
 	private:
 		struct CaseInsensitiveHash
@@ -97,6 +100,7 @@ class HTTPRequest : public HTTPRules
 		// Data obtained from the message-body
 		// It is stored seperately from request_ as it may need to be expanded.
 		std::string message_body_;
+		std::filesystem::path target_path_;
 
 		void handlePOST() noexcept;
 

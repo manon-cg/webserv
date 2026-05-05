@@ -11,7 +11,8 @@ HTTPResponse::HTTPResponse()
 }
 
 /** Construct a HTTPResponse object out of a HTTPRequest object. */
-HTTPResponse::HTTPResponse(HTTPRequest request) : e_method_(request.getMethod()),
+HTTPResponse::HTTPResponse(HTTPRequest request) : filepath_(request.getTargetPath()),
+												e_method_(request.getMethod()),
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
 												field_line_(request.getFieldLine()),
@@ -41,6 +42,7 @@ int	HTTPResponse::buildResponse()
 
 	/** body grabbed from request */
 	response_ += "\r\n" + body_ + "\r\n";
+	//printResponse();
 	return 0;
 }
 
@@ -52,7 +54,31 @@ std::string HTTPResponse::getResponse() const
 
 std::string HTTPResponse::getContentType() const
 {
-	return contentType_;
+	//return contentType_;
+	std::filesystem::path	p(filepath_);
+	std::string				ext = p.extension().string();
+	std::cout << "extension is " << ext << std::endl;
+	if (ext == ".html")
+		return "text/html";
+	if (ext == ".htm")
+		return "text/htm";
+	if (ext == ".png")
+		return "image/png";
+	if (ext == ".jpeg" || ext == "jpg")
+		return "image/jpeg";
+	if (ext == ".ico")
+		return "image/vnd.microsoft.icon";
+	if (ext == ".pdf")
+		return "application/pdf";
+	if (ext == ".txt")
+		return "text/plain";
+	return ("text/html");
+}
+
+/* Setters */
+void	HTTPResponse::setContentType(std::string type)
+{
+	contentType_ = type;
 }
 
 /* Debugging */

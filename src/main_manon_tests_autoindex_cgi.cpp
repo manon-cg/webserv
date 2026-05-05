@@ -59,7 +59,7 @@ int cgi_auto_test_main(int argc, char *argv[], char *envp[])
 		else if (ret.value() == true)
 		{
 			std::cout << "Success\n";
-			request.executeRequest();
+			request.executeRequest("www");
 			break;
 		}
 	} while (true);
@@ -68,7 +68,7 @@ int cgi_auto_test_main(int argc, char *argv[], char *envp[])
 	request.print();
 
 	// option 1: request.executeRequest() or something along those lines, updating the obj
-	request.handleGET(); // this would normally be inside execute()
+	request.handleGET("www"); // this would normally be inside execute()
 
 	HTTPResponse response = request.generateHTTPResponse();
 
