@@ -16,7 +16,7 @@ class ServerConfig
 		 * items by [index].
 		 */
 		const std::vector<std::string> directivesServ = {"allow_methods", "autoindex",
-			"cgi", "client_max_body_size", "error_page", "hostname", "index", "listen",
+			"client_max_body_size", "error_page", "hostname", "index", "listen",
 			"root", "upload_path"};
 
 		std::vector<LocationConfig> 		locationVec_ {}; // default: empty
@@ -38,7 +38,6 @@ class ServerConfig
 		{
 			ALLOW_METHODS,
 			AUTOINDEX,
-			CGI_TYPES,
 			CLIENT_MAX_BODY_SIZE,
 			ERROR_PAGE,
 			HOSTNAME,
@@ -75,7 +74,6 @@ class ServerConfig
 		std::string					getUploadPath() const;
 		std::vector<LocationConfig>	getLocations() const {return locationVec_;}
 		
-
 };
 
 #endif /* SERVER_CONFIG_HPP */

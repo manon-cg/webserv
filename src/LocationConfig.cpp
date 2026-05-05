@@ -197,6 +197,43 @@ int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &ob
 	return (int)EReturnValues::SUCCESS;
 }
 
+/** Parse the content string attached to the cgi directive. Checks if cgi type 
+ * and path are both one word, if not returns an error. If someone tries to add
+ * a cgi type that already has a path, overwrites it and gives a warning.
+ */
+int LocationConfig::parseCGI(std::string str, std::map<std::string, std::string> &objCgiTypes)
+{
+	// std::cout << "examining cgi str: '" << str << "'.\n";
+
+	int spaceIndex = str.find_first_of(" \n\t\r\v\f");
+	std::string cgiPath = str.substr(spaceIndex);
+	std::string cgiType = str.substr(0, spaceIndex);
+	trimSpace(cgiType);
+	trimSpace(cgiPath);
+
+	// if the cgi is valid, it is added to the vector -> TODO: broaden this list; check if we even want a list
+	// if (!cgiType.compare(".py") || !cgiType.compare(".php"))
+	// {
+	if (cgiPath.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	{
+		std::cerr << "Config error: '" << str << "' is not a valid CGI value.\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+
+	if (objCgiTypes.find(cgiType) != objCgiTypes.end())
+		std::cerr << "Config warning: CGI type " << cgiType
+					<< " defined multiple times in the same location and overwritten.\n";
+	objCgiTypes.emplace(cgiType, cgiPath);
+
+	// }
+	// else
+	// {
+	// 	std::cerr << "'" << str << "' is not an allowed CGI type.\n";
+	// 	return (int)EReturnValues::FAILURE_NONFATAL;
+	// }
+	return (int)EReturnValues::SUCCESS;
+}
+
 /** Check which directive is missing and copy its value from the server. */
 int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dirIndex)
 {
@@ -211,9 +248,6 @@ int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dir
 		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
 			client_max_body_size_ = server.getClientMaxBodySize();
 			break ;
-		// case ELocationDirectives::CGI_TYPES:
-		// 	cgi_types_ = server.getCgiTypes();
-		// 	break ;
 		case ELocationDirectives::ERROR_PAGE:
 			error_pages_ = server.getErrorPages();
 			break ;
@@ -268,6 +302,12 @@ LocationConfig::LocationConfig(void)
 	{
 		isDirDefined_.emplace((ELocationDirectives)i, false);
 	}
+}
+
+/** Getter for CGI types */
+std::map<std::string, std::string>	LocationConfig::getCgiTypes() const
+{
+	return cgi_types_;
 }
 
 /** Debug function for printing location content more easily. */

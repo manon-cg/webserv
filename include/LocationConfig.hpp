@@ -56,6 +56,7 @@ class LocationConfig
 		int 		parseSingleStringDirectiveLocation(std::string str,
 	                  ELocationDirectives directive, std::string &dirContent);
 		int 		parseReturn(std::string str, std::pair<int, std::string> &objReturn);
+		int 		parseCGI(std::string str, std::map<std::string, std::string> &objCgiTypes);
 
 		// parsing round 2
 		int		completeFromServer(ServerConfig server);

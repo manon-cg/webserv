@@ -108,7 +108,6 @@ int Config::fillOutLocations(void)
 		// std::cout << "\nfill out Server " << i << ":\n";
 		serverVec_[i].fillOutLocations();
 	}
-	
 	return 0;
 }
 
@@ -127,7 +126,6 @@ std::expected<ServerConfig, EReturnValues>	Config::getServerOnIndex(int index) c
 	}
 	return(serverVec_[index]);
 }
-
 
 /** Function to return the int variable of the server at index idx. (only used
  * for listen so we might shorten it). */
