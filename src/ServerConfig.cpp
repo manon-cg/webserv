@@ -319,6 +319,4 @@ void	ServerConfig::printServer(void)
 		std::cout << "\nNext location\n";
 		locationVec_[i].printLocation();
 	}
-
-	// not printed - cgi
 }

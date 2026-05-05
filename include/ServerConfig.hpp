@@ -72,7 +72,6 @@ class ServerConfig
 		std::string					getRoot() const;
 		std::string					getUploadPath() const;
 		std::vector<LocationConfig>	getLocations() const {return locationVec_;}
-
 };
 
 #endif /* SERVER_CONFIG_HPP */

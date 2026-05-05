@@ -14,6 +14,7 @@ class LocationConfig
 		std::string 				name_; // url leading to this location
 		std::vector<std::string> 	methods_;
 		bool						autoindex_;
+		std::map<std::string, std::string> 	cgi_types_ {}; // default empty
 		long long					client_max_body_size_;
 		std::map<int, std::string>	error_pages_;
 		std::string					index_;
@@ -26,14 +27,15 @@ class LocationConfig
 		 * and allowing return. Is a vector to allow both find() and [index].
 		 */
 		const std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
-			"client_max_body_size", "error_page", "index", "return", "root",
+			"cgi", "client_max_body_size", "error_page", "index", "return", "root",
 			"upload_path"};
-		
+
 		/** Location directives. Make sure these are in the same order as directivesLoc! */
 		enum class ELocationDirectives
 		{
 			ALLOW_METHODS,
 			AUTOINDEX,
+			CGI_TYPES,
 			CLIENT_MAX_BODY_SIZE,
 			ERROR_PAGE,
 			INDEX,
@@ -54,6 +56,7 @@ class LocationConfig
 		int 		parseSingleStringDirectiveLocation(std::string str,
 	                  ELocationDirectives directive, std::string &dirContent);
 		int 		parseReturn(std::string str, std::pair<int, std::string> &objReturn);
+		int 		parseCGI(std::string str, std::map<std::string, std::string> &objCgiTypes);
 
 		// parsing round 2
 		int		completeFromServer(ServerConfig server);
@@ -64,6 +67,9 @@ class LocationConfig
 
 		// constructor
 		LocationConfig(void);
+
+		// getters - TODO: eval which we need
+		std::map<std::string, std::string>	getCgiTypes() const;
 
 };
 

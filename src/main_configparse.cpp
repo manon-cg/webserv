@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
 		config.printConfig();
 	}
 
-	// TEMPORARY, while I figure it out
+	// // TEMPORARY, while I figure it out
 	start_server(config);
 	configFile.close();
 
