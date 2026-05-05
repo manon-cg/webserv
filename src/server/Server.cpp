@@ -43,7 +43,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 		std::cerr << "epoll_ctl failed\n";
 		return 1;
 	}
-	Client newClient(new_client, getServerFD());
+	Client newClient(new_client, getServerFD(), getRoot());
 	this->addClient(new_client, newClient);
 	return 0;
 }

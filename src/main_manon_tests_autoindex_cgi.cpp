@@ -13,7 +13,7 @@ int main(int argc, char *argv[], char *envp[])
 	// generateAutoIndex("src");
 	/** autoindex tester done */
 
-	
+
 	// a string that would be send by the client
 
 		// compulsory fields, make sure these are in the request
@@ -34,7 +34,7 @@ int main(int argc, char *argv[], char *envp[])
 	// for testing cgi
 	(void)argc;
 	(void)argv;
-	
+
 	// for (int i = 0; envp[i]; i++)
 	// 	std::cout << i << " = " << envp[i] << "\n";
 	// envp[17] = PATH
@@ -63,7 +63,7 @@ int main(int argc, char *argv[], char *envp[])
 		else if (ret.value() == true)
 		{
 			std::cout << "Success\n";
-			request.executeRequest();
+			request.executeRequest("www");
 			break;
 		}
 	} while (true);

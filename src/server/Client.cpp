@@ -2,7 +2,7 @@
 #include <iostream>
 //#include "colors.hpp"
 
-Client::Client(const int fd, int serverFD): serverFD_(serverFD), fd_(fd)
+Client::Client(const int fd, int serverFD, std::string rootDir): serverFD_(serverFD), fd_(fd), activeDirectory_(rootDir)
 {
 	//std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
 }
@@ -14,22 +14,27 @@ Client::~Client()
 
 int	Client::getFD(void) const
 {
-	return (fd_);
+	return fd_;
 }
 
 int	Client::getServerFD(void) const
 {
-	return (serverFD_);
+	return serverFD_;
 }
 
 std::string	Client::getRequest(void) const
 {
-	return (request_);
+	return request_;
 }
 
 std::string	Client::getResponse(void) const
 {
-	return (response_);
+	return response_;
+}
+
+std::string	Client::getCurrentDirectory(void) const
+{
+	return activeDirectory_;
 }
 
 int	Client::getResponseLength(void) const
@@ -60,6 +65,11 @@ bool	Client::isRequestComplete()
 	if (request_.find("\r\n\r\n") != request_.npos)
 		return true;
 	return false;
+}
+
+bool	Client::isCurrentDirectoryADirectory(std::string dir) const
+{
+	return std::filesystem::is_directory(dir);
 }
 
 ERequestStatus	Client::getRequestStatus(void) const

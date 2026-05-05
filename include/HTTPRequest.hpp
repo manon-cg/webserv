@@ -10,6 +10,8 @@
 # include <vector>
 # include <unordered_map>
 # include <unordered_set>
+# include <filesystem>
+# include <array>
 
 class HTTPRequest : public HTTPRules
 {
@@ -25,7 +27,7 @@ class HTTPRequest : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
 		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
 		HTTPResponse generateHTTPResponse();
-		void executeRequest();
+		void executeRequest(std::string activeDirectory);
 		int readFromPipe(int fd, std::string &content);
 
 		void print() const;
@@ -43,6 +45,7 @@ class HTTPRequest : public HTTPRules
 		std::size_t getContentLength() const;
 		EMessageBody getMessageBodyType() const;
 		std::string getResponseBody() const;
+		std::filesystem::path		getTargetPath() const;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
 							ft::CaseInsensitiveHash,
@@ -88,6 +91,7 @@ class HTTPRequest : public HTTPRules
 		// Data obtained from the message-body
 		// It is stored seperately from request_ as it may need to be expanded.
 		std::string message_body_;
+		std::filesystem::path target_path_;
 
 		void handlePOST() noexcept;
 		void handleGET();

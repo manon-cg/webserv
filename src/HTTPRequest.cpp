@@ -17,13 +17,13 @@ HTTPRequest::HTTPRequest(std::string_view request) : request_(request)
 			  << "'\n";
 }
 
-void HTTPRequest::executeRequest()
+void HTTPRequest::executeRequest(std::string activeDirectory)
 {
 	switch (e_method_)
 	{
 		case EMethod::GET:
 		 	std::cout << "executeRequest found: GET!\n";
-			handleGET();
+			handleGET(activeDirectory);
 			break;
 		case EMethod::HEAD: break;
 		case EMethod::POST:
@@ -517,6 +517,11 @@ std::string HTTPRequest::getMessageBody() const
 	return message_body_;
 }
 
+std::filesystem::path	HTTPRequest::getTargetPath() const
+{
+	return target_path_;
+}
+
 HTTPRequest::EMessageBody HTTPRequest::getMessageBodyType() const
 {
 	return e_message_body_type_;
@@ -545,7 +550,35 @@ std::size_t HTTPRequest::getContentLength() const
  *
  */
 /** Function during execution if the method is GET. Add a return value later. */
-void HTTPRequest::handleGET()
+
+// static void	handleFile()
+
+// static void	handleDirectory(std::string activeDirectory)
+// {
+// 	std::filesystem::path fullDir;
+// 	if (std::string(request_target_) != "/")
+// 		fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(std::string(request_target_));
+// 	else
+// 		fullDir = std::filesystem::path(activeDirectory);
+// 	if (!std::filesystem::exists(fullDir))
+// 		target_path_ = "www/defaulterror.html";
+// 	else
+// 	{
+// 		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
+// 		for (const auto& index : index_files)
+// 		{
+// 			std::filesystem::path fullPath = fullDir / index;
+// 			if (std::filesystem::exists(fullPath))
+// 			{
+// 				//handleFile(fullPath);
+// 				target_path_ = fullPath.string();
+// 				break ;
+// 			}
+// 		}
+// 	}
+// }
+
+void HTTPRequest::handleGET(std::string activeDirectory)
 {
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
@@ -613,17 +646,45 @@ void HTTPRequest::handleGET()
 		}
 	}
 	/** CGI TEST DONE, REAL CODE BELOW */
-
-	std::cout << "trying to open: " << request_target_ << "\n";
+	else if (request_target_.back() == '/') // requested resource is a directory
+	{
+		//handleDirectory(request_target_);
+		std::filesystem::path fullDir;
+		if (std::string(request_target_) != "/")
+			fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(std::string(request_target_));
+		else
+			fullDir = std::filesystem::path(activeDirectory);
+		if (!std::filesystem::exists(fullDir))
+			target_path_ = "www/defaulterror.html";
+		else
+		{
+			std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
+			for (const auto& index : index_files)
+			{
+				std::filesystem::path fullPath = fullDir / index;
+				if (std::filesystem::exists(fullPath))
+				{
+					//handleFile(fullPath);
+					target_path_ = fullPath.string();
+					break ;
+				}
+			}
+		}
+	}
+	else
+		//handleFile(request_target_);
+		target_path_ = activeDirectory + std::string(request_target_); // replace this with the index file if present, tis just a placeholder for now
+	//std::cout << "trying to open: " << target_path_ << "\n";
+	std::ifstream infile;
 	// strip / or replace / with root directory!
 	// temp hardcoding while we figure out what to do with /
-	// if (request_target_.compare("/favicon.ico") == 0)
-	// {
-	// 	std::cout << "opening favicon\n";
-		std::ifstream infile("favicon.ico", std::ios::in | std::ios::binary);
-	// }
-	// else
-	// 	std::ifstream infile((std::string)request_target_, std::ios::in | std::ios::binary);
+	if (request_target_.compare("/favicon.ico") == 0)
+	{
+		std::cout << "opening favicon\n";
+		infile.open("favicon.ico", std::ios::in | std::ios::binary);
+	}
+	else
+		infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
 
 	/** check if target is a folder -> if so:
 	 * 1) if there's a file called index.html or index.htm, grab that content
@@ -651,7 +712,6 @@ void HTTPRequest::handleGET()
 			// do we need to add a body text/html for this?
 		return ;
 	}
-
 	// do something with the file content? just storing it as the response body now
 	// if the type is an image we need to do something different bc it looks Bad
 	std::string line;
@@ -659,7 +719,6 @@ void HTTPRequest::handleGET()
 		response_body_ += line += "\n";
 
 	// check success of creating body? in case we need to change the status code from SUCCESS
-
 	infile.close();
 }
 
