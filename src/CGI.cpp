@@ -2,7 +2,7 @@
 #include <unistd.h>
 #include <charconv>
 
-CGI::CGI(const HTTPRequest& request) : request_(request)
+CGI::CGI(const HTTPParser& request) : request_(request)
 {
 	std::cout << "CGI Constructor called\n";
 }

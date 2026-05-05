@@ -1,5 +1,5 @@
 #include "colors.hpp"
-#include "HTTPRequest.hpp"
+#include "HTTPParser.hpp"
 
 #include <string.h> // for cgi test
 #include <unistd.h> // for cgi test
@@ -30,7 +30,7 @@ int main(int argc, char *argv[], char *envp[])
 	// std::string requestStr = "GET /hello.py HTTP/1.1\r\nHost: fakehost.com\r\nContent-type: html/text\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";
 
 	// create a request object from the input string
-	HTTPRequest request(requestStr);
+	HTTPParser request(requestStr);
 	// for testing cgi
 	(void)argc;
 	(void)argv;

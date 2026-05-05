@@ -3,7 +3,7 @@
 #include "Config.hpp"
 #include "colors.hpp"
 #include "utils_owen.hpp"
-#include "HTTPRequest.hpp"
+#include "HTTPParser.hpp"
 
 // /** Main to take arguments from commandline and parse the config file. Should
 //  * be copied to the real final main.

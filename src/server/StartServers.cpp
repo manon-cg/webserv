@@ -208,7 +208,7 @@ int	start_server(Config configData)
 							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
 
 							/** new stuff where i'm trying to integrate response request */
-							HTTPRequest request(active_client->getRequest());
+							HTTPParser request(active_client->getRequest());
 							request.parse(); // add check for possible errors
 							request.executeRequest(active_client->getCurrentDirectory());
 

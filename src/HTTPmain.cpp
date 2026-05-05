@@ -4,7 +4,7 @@
 #include "Client.hpp"
 #include "Config.hpp"
 #include "HTTPData.hpp"
-#include "HTTPRequest.hpp"
+#include "HTTPParser.hpp"
 #include "HTTPResponse.hpp"
 
 /**	Little to do list for myself
@@ -29,10 +29,10 @@ int HTTPmain(Client clientData, std::vector<LocationConfig> locationVec_)
 	// std::string requestStr = "GET /users HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 49\r\nUser-Agent: 1, Mozilla/5.0 (<system-information>) <platform> (<platform-details>) <extensions>, 2\r\n\r\nname=FirstName+LastName&email=bsmth%40example.com";
 
 	// create a request object from the input string
-	HTTPRequest request(requestStr);
+	HTTPParser request(requestStr);
 
 	// parse request, storing info from string in variables
-	//request.parseHTTPRequest(); temporarily removed because branch not updated
+	//request.parseHTTPParser(); temporarily removed because branch not updated
 
 	// print request for testing
 	//request.print();

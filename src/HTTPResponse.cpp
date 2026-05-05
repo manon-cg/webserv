@@ -1,5 +1,5 @@
 #include "HTTPResponse.hpp"
-#include "HTTPRequest.hpp"
+#include "HTTPParser.hpp"
 #include <iostream>
 
 #include "colors.hpp"
@@ -7,11 +7,11 @@
 /** Default constructor */
 HTTPResponse::HTTPResponse()
 {
-	
+
 }
 
-/** Construct a HTTPResponse object out of a HTTPRequest object. */
-HTTPResponse::HTTPResponse(HTTPRequest request) : filepath_(request.getTargetPath()),
+/** Construct a HTTPResponse object out of a HTTPParser object. */
+HTTPResponse::HTTPResponse(HTTPParser request) : filepath_(request.getTargetPath()),
 												e_method_(request.getMethod()),
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
@@ -32,7 +32,7 @@ int	HTTPResponse::buildResponse()
 	// compose the message
 	// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
 	response_ = http_version_ + " " + toString(code_) + "\r\n";
-	
+
 	// check if each header exists and otherwise don't print it
 	response_ += "Content-Type: " + getContentType() + "\r\n";
 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";

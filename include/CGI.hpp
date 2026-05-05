@@ -1,12 +1,12 @@
 #ifndef CGI_HPP
 # define CGI_HPP
 
-# include "HTTPRequest.hpp"
+# include "HTTPParser.hpp"
 
 class CGI
 {
 	public:
-		CGI(const HTTPRequest& request);
+		CGI(const HTTPParser& request);
 
 		static int readFromPipe(int fd, std::string &content); // TODO: make nonstatic??
 		void generateEnv() noexcept;
@@ -16,7 +16,7 @@ class CGI
 
 	private:
 		static constexpr int READSIZE {100};
-		HTTPRequest request_;
+		HTTPParser request_;
 
 		std::vector<std::string> envp_vec_;
 		std::vector<char*> envp_;
