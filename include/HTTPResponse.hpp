@@ -7,6 +7,7 @@
 // #include "HTTPParser.hpp"
 
 class HTTPParser;
+class HTTPExecute;
 
 /** TODO: Eventually base this around HTTP request class.
  * My suggestion would be:
@@ -18,7 +19,7 @@ class HTTPResponse
 {
 	public:
 		HTTPResponse();
-		HTTPResponse(HTTPParser request); // constructor input: should be HTTP request object
+		HTTPResponse(HTTPParser request, HTTPExecute execute); // constructor input: should be HTTP request object
 		int	buildResponse(); // return an error code or something just in case?
 
 		/* getters */

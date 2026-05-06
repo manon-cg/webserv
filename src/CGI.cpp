@@ -136,6 +136,8 @@ std::string CGI::generateEnvNetwork(std::string_view meta_variable) noexcept
 	{
 
 	}
+
+	return {};
 }
 
 void CGI::generateEnvRemaining() noexcept

@@ -3,19 +3,26 @@
 #include "http_utils.hpp"
 #include "colors.hpp"
 #include "CGI.hpp"
+#include "Client.hpp"
+#include "Server.hpp"
 #include <charconv>
 #include <utility>
 #include <assert.h>
 
+HTTPParser::HTTPParser()
+{
+
+}
+
 HTTPParser::HTTPParser(const Client& client, const Server& server) :
 	request_(client.getRequest()),
-	body_limit_(server.getBodyLimit()),
 	hostname_(server.getHostname()),
+	body_limit_(server.getBodyLimit()),
 	uri_limit_(server.getURILimit()),
+	field_line_limit_(server.getFieldlineLimit()),
 	client_fd_(client.getFD()),
 	server_fd_(server.getServerFD()),
-	server_port_(server.getPort()),
-	field_line_limit_(server.getFieldlineLimit())
+	server_port_(server.getPort())
 {
 
 }
@@ -28,17 +35,17 @@ void HTTPParser::appendMessageBody(std::string_view data) noexcept
 	message_body_ = data.substr(message_body_start);
 }
 
-std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus status) noexcept
+std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_status) noexcept
 {
-	e_request_status_ = status;
-	std::expected<bool, EHTTPStatusCode> request_ret;
+	e_request_status_ = e_request_status;
+	std::expected<bool, EHTTPStatusCode> result;
 
 	// No need to check twice if request_ is an invalid http message when we're at the message body.
 	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
-		request_ret = isHTTPMessage(request_);
-		if (!request_ret.has_value()) return std::unexpected(request_ret.error());
-		if (!request_ret.value()) return false;
+		result = isHTTPMessage(request_);
+		if (!result.has_value()) return std::unexpected(result.error());
+		if (!result.value()) return false;
 	}
 
 	// A finite state machine.
@@ -51,8 +58,8 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus status) no
 			const std::size_t request_line_len = request_.find("\r\n");
 			request_line_ = std::string_view(request_.data(), request_line_len);
 
-			request_ret =  checkResult(parseRequestLine());
-			if (request_ret != true) return request_ret;
+			result = checkResult(parseRequestLine());
+			if (result != true) return result;
 			e_request_state_ = ERequestState::FIELD_LINE;
 
 			[[fallthrough]];
@@ -64,16 +71,16 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus status) no
 			const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
 			field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
-			request_ret = checkResult(parseFieldLine());
-			if (request_ret != true) return request_ret;
+			result = checkResult(parseFieldLine());
+			if (result != true) return result;
 			e_request_state_ = ERequestState::MESSAGE_BODY;
 
 			[[fallthrough]];
 		}
 		case ERequestState::MESSAGE_BODY:
 		{
-			request_ret =  checkResult(parseMessageBody());
-			if (request_ret != true) return request_ret;
+			result = checkResult(parseMessageBody());
+			if (result != true) return result;
 			e_request_state_ = ERequestState::END;
 
 			break;
@@ -99,17 +106,17 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::checkResult(std::expected<bool,
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseRequestLine() noexcept
 {
-	auto request_result = extractMethod();
-	if (!request_result.has_value())
-		return std::unexpected(request_result.error());
+	auto result = extractMethod();
+	if (!result.has_value())
+		return std::unexpected(result.error());
 
-	request_result = extractRequestTarget();
-	if (!request_result.has_value())
-		return std::unexpected(request_result.error());
+	result = extractRequestTarget();
+	if (!result.has_value())
+		return std::unexpected(result.error());
 
-	request_result = extractHTTPVersion();
-	if (!request_result.has_value())
-		return std::unexpected(request_result.error());
+	result = extractHTTPVersion();
+	if (!result.has_value())
+		return std::unexpected(result.error());
 
 	return true;
 }
@@ -142,7 +149,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-	if (request_target_len > uri_limit_)
+	if (request_target_len > static_cast<std::size_t>(uri_limit_))
 		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
@@ -163,7 +170,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractHTTPVersion() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 {
-	if (field_line_.length() > field_line_limit_)
+	if (field_line_.length() > static_cast<std::size_t>(field_line_limit_))
 		return std::unexpected(EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE);
 
 	// Reserve memory in advance.
@@ -192,7 +199,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 		const std::string_view field_value = field_line_.substr(field_value_start, field_value_len);
 
 		// Value of Content-Type gets delimited by a `;` as opposed to a `,`
-		// Using a case-insensitive string check as Content-Type can be in any case.
+		// Using a case-insensitive string check, as `Content-Type` can be in any case.
 		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			// Value of Content-Type has special rules.
@@ -299,7 +306,8 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		if (!(cl_value.size() == 1 && isContentLength(cl_value.at(0))))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
-		extractContentLength();
+		std::string_view strv = field_line_map_.find("Content-Length")->second.at(0);
+		std::from_chars(strv.data(), strv.data() + strv.size(), content_length_);
 		e_message_body_type_ = EMessageBody::CONTENT_LENGTH;
 	}
 	else
@@ -315,12 +323,6 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		return std::unexpected(EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE);
 
 	return true;
-}
-
-void HTTPParser::extractContentLength() noexcept
-{
-	std::string_view strv = field_line_map_.find("Content-Length")->second.at(0);
-	std::from_chars(strv.data(), strv.data() + strv.size(), content_length_);
 }
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseMessageBody() noexcept
@@ -359,7 +361,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseEmptyBody() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseContentLengthBody() noexcept
 {
-	if (message_body_.length() > body_limit_)
+	if (message_body_.length() > static_cast<std::size_t>(body_limit_))
 		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
 	if (message_body_.length() < content_length_)
 		return false;

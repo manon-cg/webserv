@@ -2,11 +2,8 @@
 # define HTTPParser_HPP
 
 # include "HTTPRules.hpp"
-# include "HTTPResponse.hpp"
 # include "ft.hpp"
 # include "http_utils.hpp"
-# include "Client.hpp"
-# include "Server.hpp"
 # include <expected>
 # include <iostream>
 # include <vector>
@@ -15,9 +12,14 @@
 # include <filesystem>
 # include <array>
 
+class HTTPResponse;
+class Client;
+class Server;
+
 class HTTPParser : public HTTPRules
 {
 	public:
+		HTTPParser(); // TODO: Remove later
 		HTTPParser(const Client& client, const Server& server);
 
 		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
@@ -59,6 +61,7 @@ class HTTPParser : public HTTPRules
 		EMessageBody e_message_body_type_;
 		std::string request_; // Stores start_line and field_line except for message_body;
 		std::string message_body_;
+		std::string hostname_;
 		std::string_view request_line_;
 		std::string_view request_target_;
 		std::string_view http_version_;
@@ -74,7 +77,6 @@ class HTTPParser : public HTTPRules
 		int client_fd_;
 		int server_fd_;
 		int server_port_;
-		std::string hostname_;
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;
@@ -87,7 +89,6 @@ class HTTPParser : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> checkResult(std::expected<bool, EHTTPStatusCode> result) noexcept;
-		void extractContentLength() noexcept;
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value, unsigned char delimiter = ',') noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
 };

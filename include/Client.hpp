@@ -1,20 +1,10 @@
 #ifndef CLIENT_HPP
 # define CLIENT_HPP
 
-# include <string>
-# include <filesystem>
-//# include "enum_utils.hpp"
 # include "HTTPParser.hpp"
 # include "HTTPResponse.hpp"
-
-// enum class
-// enum class ERequestStatus
-// {
-// 	COMPLETE,
-// 	INCOMPLETE,
-// 	TIMEOUT,
-// };
-
+# include <string>
+# include <filesystem>
 
 class Client
 {

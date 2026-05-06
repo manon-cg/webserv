@@ -12,6 +12,7 @@
 #include "utils_owen.hpp"
 #include "Config.hpp"
 #include "Server.hpp"
+#include "HTTPExecute.hpp"
 #include <expected>
 
 // Replace std::vector<pollfd> with epoll file descriptor
@@ -208,12 +209,15 @@ int	start_server(Config configData)
 							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
 
 							/** new stuff where i'm trying to integrate response request */
-							HTTPParser request(active_client->getRequest());
+							HTTPParser request(*active_client, matching_server->second);
+							// HTTPParser request(active_client->getRequest());
 							request.parse(); // add check for possible errors
-							request.executeRequest(active_client->getCurrentDirectory());
+							HTTPExecute executor(request);
+							executor.executeRequest(active_client->getCurrentDirectory(), request.getMethod());
 
-							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-							HTTPResponse response(request);
+							// active_client->addResponse();
+							active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							HTTPResponse response(request, executor);
 
 							response.buildResponse(); // check success!
 

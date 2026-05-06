@@ -1,5 +1,6 @@
 #include "HTTPResponse.hpp"
 #include "HTTPParser.hpp"
+#include "HTTPExecute.hpp"
 #include <iostream>
 
 #include "colors.hpp"
@@ -11,13 +12,13 @@ HTTPResponse::HTTPResponse()
 }
 
 /** Construct a HTTPResponse object out of a HTTPParser object. */
-HTTPResponse::HTTPResponse(HTTPParser request) : filepath_(request.getTargetPath()),
+HTTPResponse::HTTPResponse(HTTPParser request, HTTPExecute execute) : filepath_(execute.getTargetPath()),
 												e_method_(request.getMethod()),
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
 												field_line_(request.getFieldLine()),
 												code_(request.getStatusCode()),
-												body_(request.getResponseBody())
+												body_(execute.getResponseBody())
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";
