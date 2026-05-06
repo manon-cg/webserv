@@ -4,9 +4,10 @@
 #include "enum_utils.hpp"
 #include <string>
 #include <filesystem>
-// #include "HTTPRequest.hpp"
+// #include "HTTPParser.hpp"
 
-class HTTPRequest;
+class HTTPParser;
+class HTTPExecute;
 
 /** TODO: Eventually base this around HTTP request class.
  * My suggestion would be:
@@ -18,7 +19,7 @@ class HTTPResponse
 {
 	public:
 		HTTPResponse();
-		HTTPResponse(HTTPRequest request); // constructor input: should be HTTP request object
+		HTTPResponse(HTTPExecute execute); // constructor input: should be HTTP request object
 		int	buildResponse(); // return an error code or something just in case?
 
 		/* getters */

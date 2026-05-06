@@ -1,20 +1,10 @@
 #ifndef CLIENT_HPP
 # define CLIENT_HPP
 
+# include "HTTPParser.hpp"
+# include "HTTPResponse.hpp"
 # include <string>
 # include <filesystem>
-//# include "enum_utils.hpp"
-# include "HTTPRequest.hpp"
-# include "HTTPResponse.hpp"
-
-// enum class
-// enum class ERequestStatus
-// {
-// 	COMPLETE,
-// 	INCOMPLETE,
-// 	TIMEOUT,
-// };
-
 
 class Client
 {
@@ -24,7 +14,7 @@ class Client
 		std::string				request_; /*the (partial) request is store here. Can be replaced with the request object*/
 		std::string				response_; /*the reply is store here. Can be replaced with the response object*/
 		std::string				activeDirectory_; /*the current directory*/
-		HTTPRequest				cRequest_;
+		HTTPParser				cRequest_;
 		HTTPResponse			cResponse_;
 		ERequestStatus			reqStatus_ {ERequestStatus::INCOMPLETE};
 		ERequestStatus			repStatus_{ERequestStatus::INCOMPLETE};

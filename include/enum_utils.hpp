@@ -44,6 +44,13 @@ enum class EHTTPStatusCode
 	HTTP_VERSION_NOT_SUPPORTED = 505,
 };
 
+enum class EMessageBody
+{
+	NONE,
+	CONTENT_LENGTH,
+	CHUNKED,
+};
+
 // random code to string stuff
 const std::string toString(EHTTPStatusCode code) noexcept;
 const std::string toString(EMethod code) noexcept;
