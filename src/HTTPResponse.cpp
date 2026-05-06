@@ -12,12 +12,12 @@ HTTPResponse::HTTPResponse()
 }
 
 /** Construct a HTTPResponse object out of a HTTPParser object. */
-HTTPResponse::HTTPResponse(HTTPParser request, HTTPExecute execute) : filepath_(execute.getTargetPath()),
-												e_method_(request.getMethod()),
+HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPath()),
+												e_method_(execute.getMethod()),
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
-												field_line_(request.getFieldLine()),
-												code_(request.getStatusCode()),
+												field_line_(execute.getFieldLine()),
+												code_(execute.getStatusCode()),
 												body_(execute.getResponseBody())
 {
 	// when there's a getter for field_line_map, copy that as well

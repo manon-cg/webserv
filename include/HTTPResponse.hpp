@@ -19,7 +19,7 @@ class HTTPResponse
 {
 	public:
 		HTTPResponse();
-		HTTPResponse(HTTPParser request, HTTPExecute execute); // constructor input: should be HTTP request object
+		HTTPResponse(HTTPExecute execute); // constructor input: should be HTTP request object
 		int	buildResponse(); // return an error code or something just in case?
 
 		/* getters */

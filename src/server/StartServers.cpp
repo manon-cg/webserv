@@ -215,9 +215,8 @@ int	start_server(Config configData)
 							HTTPExecute executor(request);
 							executor.executeRequest(active_client->getCurrentDirectory(), request.getMethod());
 
-							// active_client->addResponse();
-							active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-							HTTPResponse response(request, executor);
+							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
+							HTTPResponse response(executor);
 
 							response.buildResponse(); // check success!
 

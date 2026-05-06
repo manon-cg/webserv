@@ -3,7 +3,6 @@
 #include "colors.hpp"
 #include "Client.hpp"
 #include "Config.hpp"
-#include "HTTPData.hpp"
 #include "HTTPParser.hpp"
 #include "HTTPResponse.hpp"
 
@@ -22,7 +21,6 @@
 // 		// "Content-Type"sv,
 // 		// "User-Agent"sv,
 
-// 	HTTPData	data(clientData, locationVec_);
 
 // 	// std::string requestStr = "POST /users HTTP/1.1r\r\nHost: fakehost.com\r\n\r\nBody content here\r\n";
 // 	std::string requestStr = "GET /indexhtml HTTP/1.1\r\nHost: fakehost.com\r\nContent-type: text/html\r\nUser-Agent: curl/8.6.0\r\nAccept-Language: en-us\r\ncontent-length: 10\r\n\r\ndfdaaaaaaaaaab";

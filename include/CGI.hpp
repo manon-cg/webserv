@@ -1,12 +1,16 @@
 #ifndef CGI_HPP
 # define CGI_HPP
 
-# include "HTTPParser.hpp"
+#include "HTTPExecute.hpp"
+#include "http_utils.hpp"
+#include <vector>
+#include <unordered_set>
+// class HTTPExecute;
 
 class CGI
 {
 	public:
-		CGI(const HTTPParser& request);
+		CGI(const HTTPExecute& executor);
 
 		static int readFromPipe(int fd, std::string &content); // TODO: make nonstatic??
 		void generateEnv() noexcept;
@@ -16,7 +20,7 @@ class CGI
 
 	private:
 		static constexpr int READSIZE {100};
-		HTTPParser request_;
+		HTTPExecute executor_;
 
 		std::vector<std::string> envp_vec_;
 		std::vector<char*> envp_;

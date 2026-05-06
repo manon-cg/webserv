@@ -1,8 +1,10 @@
 #include "CGI.hpp"
+#include "http_utils.hpp"
+#include <iostream>
 #include <unistd.h>
 #include <charconv>
 
-CGI::CGI(const HTTPParser& request) : request_(request)
+CGI::CGI(const HTTPExecute& executor) : executor_(executor)
 {
 	std::cout << "CGI Constructor called\n";
 }
@@ -57,35 +59,35 @@ std::string CGI::generateEnvRequest(std::string_view meta_variable) noexcept
 {
 	if (meta_variable == "REQUEST_METHOD")
 	{
-		return toString(request_.getMethod());
+		return toString(executor_.getMethod());
 	}
 	else if (meta_variable == "QUERY_STRING")
 	{
-		std::size_t questionmark_pos = request_.getRequestTarget().find("?");
+		std::size_t questionmark_pos = executor_.getRequestTarget().find("?");
 		if (questionmark_pos == std::string_view::npos)
 			return {};
 
-		return std::string(request_.getRequestTarget().substr(questionmark_pos + 1));
+		return std::string(executor_.getRequestTarget().substr(questionmark_pos + 1));
 	}
 	else if (meta_variable == "SCRIPT_NAME")
 	{
-		std::size_t questionmark_pos = request_.getRequestTarget().find("?");
+		std::size_t questionmark_pos = executor_.getRequestTarget().find("?");
 		if (questionmark_pos == std::string_view::npos)
 			return {};
 
-		return std::string(request_.getRequestTarget().substr(0, questionmark_pos));
+		return std::string(executor_.getRequestTarget().substr(0, questionmark_pos));
 	}
 	else if (meta_variable == "CONTENT_TYPE")
 	{
-		if (request_.getFieldLineMap().find("Content-Type") == request_.getFieldLineMap().end())
+		if (executor_.getFieldLineMap().find("Content-Type") == executor_.getFieldLineMap().end())
 			return {};
 
-		return std::string(http::findHeaderValue(request_.getFieldLine(), "Content-Type"));
+		return std::string(http::findHeaderValue(executor_.getFieldLine(), "Content-Type"));
 	}
 	else if (meta_variable == "CONTENT_LENGTH")
 	{
 		char buf[20];
-		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), request_.getContentLength());
+		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), executor_.getContentLength());
 		return std::string(buf, ptr);
 	}
 
@@ -142,7 +144,7 @@ std::string CGI::generateEnvNetwork(std::string_view meta_variable) noexcept
 
 void CGI::generateEnvRemaining() noexcept
 {
-	for (const auto& field_line : request_.getFieldLineMap())
+	for (const auto& field_line : executor_.getFieldLineMap())
 	{
 		std::string env_str = "HTTP_";
 

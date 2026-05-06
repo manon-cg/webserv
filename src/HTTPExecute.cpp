@@ -11,7 +11,13 @@
 #include <string.h>
 #include <wait.h>
 
-HTTPExecute::HTTPExecute(const HTTPParser& parser) : parser_(parser)
+HTTPExecute::HTTPExecute(const HTTPParser& parser) :
+	e_method_(parser.getMethod()),
+	field_line_(parser.getFieldLine()),
+	request_target_(parser.getRequestTarget()),
+	e_status_code_(parser.getStatusCode()),
+	field_line_map_(parser.getFieldLineMap()),
+	content_length_(parser.getContentLength())
 {
 
 }
@@ -38,7 +44,7 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 
 HTTPResponse HTTPExecute::generateHTTPResponse()
 {
-	HTTPResponse response(parser_, *this);
+	HTTPResponse response(*this);
 
 	response.buildResponse();
 
@@ -71,8 +77,8 @@ std::filesystem::path HTTPExecute::getTargetPath() const
 void	HTTPExecute::handleDirectory(std::string activeDirectory)
 {
 	std::filesystem::path fullDir;
-	if (std::string(parser_.getRequestTarget()) != "/")
-		fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(std::string(parser_.getRequestTarget()));
+	if (request_target_ != "/")
+		fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
 	else
 		fullDir = std::filesystem::path(activeDirectory);
 	if (!std::filesystem::exists(fullDir))
@@ -95,10 +101,10 @@ void	HTTPExecute::handleDirectory(std::string activeDirectory)
 
 void HTTPExecute::handleGET(std::string activeDirectory)
 {
-	std::cout << "Inside handle GET trying to GET: " << parser_.getRequestTarget() << "\n";
+	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
 	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
-	if (parser_.getRequestTarget() == "/hello.py")
+	if (request_target_ == "/hello.py")
 	{
 		// presumably we have to set pipes so the output from the CGI can be grabbed again
 		int fds[2];
@@ -109,7 +115,7 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 			return ;
 		}
 
-		CGI cgi(parser_);
+		CGI cgi(*this);
 		cgi.generateEnv();
 		auto ret = cgi.getEnvpVec();
 		// for (auto i : ret)
@@ -161,12 +167,12 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 		}
 	}
 	/** CGI TEST DONE, REAL CODE BELOW */
-	else if (parser_.getRequestTarget().back() == '/') // requested resource is a directory
+	else if (request_target_.back() == '/') // requested resource is a directory
 	{
 		//handleDirectory(request_target_);
 		std::filesystem::path fullDir;
-		if (std::string(parser_.getRequestTarget()) != "/")
-			fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(std::string(parser_.getRequestTarget()));
+		if (request_target_ != "/")
+			fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
 		else
 			fullDir = std::filesystem::path(activeDirectory);
 		if (!std::filesystem::exists(fullDir))
@@ -188,12 +194,12 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 	}
 	else
 		//handleFile(request_target_);
-		target_path_ = activeDirectory + std::string(parser_.getRequestTarget()); // replace this with the index file if present, tis just a placeholder for now
+		target_path_ = activeDirectory + request_target_; // replace this with the index file if present, tis just a placeholder for now
 	//std::cout << "trying to open: " << target_path_ << "\n";
 	std::ifstream infile;
 	// strip / or replace / with root directory!
 	// temp hardcoding while we figure out what to do with /
-	if (parser_.getRequestTarget().compare("/favicon.ico") == 0)
+	if (request_target_.compare("/favicon.ico") == 0)
 	{
 		std::cout << "opening favicon\n";
 		infile.open("favicon.ico", std::ios::in | std::ios::binary);
@@ -242,10 +248,10 @@ void HTTPExecute::handleGET(std::string activeDirectory)
  */
 void HTTPExecute::handlePOST() noexcept
 {
-	std::cout << "Body from request to be passed: '" << parser_.getMessageBody() << "'\n";
+	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
 
 	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
-	if (parser_.getRequestTarget() == "/goodbye.py")
+	if (request_target_ == "/goodbye.py")
 	{
 		int input_pipe[2];
 		int output_pipe[2];
@@ -261,7 +267,7 @@ void HTTPExecute::handlePOST() noexcept
 		}
 
 
-		CGI cgi(parser_);
+		CGI cgi((*this));
 		cgi.generateEnv();
 		auto ret = cgi.getEnvpVec();
 		// for (auto i : ret)
@@ -299,7 +305,7 @@ void HTTPExecute::handlePOST() noexcept
 		{
 			close(input_pipe[0]);
 			// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
-			write(input_pipe[1], parser_.getMessageBody().c_str(), parser_.getMessageBody().length());
+			write(input_pipe[1], message_body_.c_str(), message_body_.length());
 			// write(input_pipe[1], "hello", 5);
 			close(input_pipe[1]);
 
@@ -318,4 +324,39 @@ void HTTPExecute::handlePOST() noexcept
 		}
 	}
 	std::cout << "handlePOST currently being used to test goodbye.py, edit code to test others\n";
+}
+
+EMethod HTTPExecute::getMethod() const
+{
+	return e_method_;
+}
+
+std::string HTTPExecute::getFieldLine() const
+{
+	return field_line_;
+}
+
+std::string HTTPExecute::getRequestTarget() const
+{
+	return request_target_;
+}
+
+EHTTPStatusCode HTTPExecute::getStatusCode() const
+{
+	return e_status_code_;
+}
+
+std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash, ft::CaseInsensitiveEqual> HTTPExecute::getFieldLineMap() const
+{
+	return field_line_map_;
+}
+
+std::size_t HTTPExecute::getContentLength() const
+{
+	return content_length_;
+}
+
+std::string HTTPExecute::getMessageBody() const
+{
+	return message_body_;
 }
