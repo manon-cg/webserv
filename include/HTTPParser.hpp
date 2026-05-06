@@ -18,18 +18,17 @@
 class HTTPParser : public HTTPRules
 {
 	public:
-		HTTPParser();
-		// HTTPParser(std::string_view request);
-		HTTPParser(Client client, Server server);
+		HTTPParser(const Client& client, const Server& server);
 
-		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
-		void appendMessageBody(std::string_view append, ERequestStatus status = ERequestStatus::INCOMPLETE) noexcept;
+		std::expected<bool, EHTTPStatusCode> parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
+		void appendMessageBody(std::string_view append) noexcept;
 
 		void print() const;
 
 		void setRequest(std::string_view request);
 		void setMessageBody(std::string_view message_body);
-		void setStatusCode(EHTTPStatusCode status_code);
+		void setStatusCode(EHTTPStatusCode e_status_code);
+		void setRequestStatus(ERequestStatus e_request_status);
 
 		EHTTPStatusCode getStatusCode() const;
 		std::string_view getRequestLine() const;
@@ -54,29 +53,28 @@ class HTTPParser : public HTTPRules
 			END,
 		};
 		ERequestState e_request_state_ {ERequestState::START_LINE};
-
 		ERequestStatus e_request_status_ {ERequestStatus::INCOMPLETE};
-		std::string request_; // Stores start_line and field_line except for message_body;
 		EHTTPStatusCode e_status_code_ {EHTTPStatusCode::OK};
-
-		// Data obtained from the start-line
-		std::string_view request_line_;
 		EMethod e_method_;
+		EMessageBody e_message_body_type_;
+		std::string request_; // Stores start_line and field_line except for message_body;
+		std::string message_body_;
+		std::string_view request_line_;
 		std::string_view request_target_;
 		std::string_view http_version_;
-
-		// Data obtained from the field-line
 		std::string_view field_line_;
 		std::unordered_map<std::string_view,
 							std::vector<std::string_view>,
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> field_line_map_;
 		std::size_t content_length_ {0};
-		EMessageBody e_message_body_type_;
-
-		// Data obtained from the message-body
-		// It is stored seperately from request_ as it may need to be expanded.
-		std::string message_body_;
+		int body_limit_;
+		int uri_limit_;
+		int field_line_limit_;
+		int client_fd_;
+		int server_fd_;
+		int server_port_;
+		std::string hostname_;
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;
@@ -88,9 +86,7 @@ class HTTPParser : public HTTPRules
 		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
-
 		std::expected<bool, EHTTPStatusCode> checkResult(std::expected<bool, EHTTPStatusCode> result) noexcept;
-
 		void extractContentLength() noexcept;
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value, unsigned char delimiter = ',') noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
