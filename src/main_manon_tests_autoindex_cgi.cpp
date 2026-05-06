@@ -68,26 +68,26 @@ int oldmain(int argc, char *argv[], char *envp[])
 		}
 	} while (true);
 
-	// print request for testing
-	std::cout << "now going to print.\n";
-	request.print();
+	// // print request for testing
+	// std::cout << "now going to print.\n";
+	// request.print();
 
-	std::cout << "now going to execute.\n";
-	request.executeRequest("www");
+	// std::cout << "now going to execute.\n";
+	// request.executeRequest("www");
 
-	std::cout << "now going to generate response.\n";
-	HTTPResponse response = request.generateHTTPResponse();
+	// std::cout << "now going to generate response.\n";
+	// HTTPResponse response = request.generateHTTPResponse();
 
-	std::cout << "now going to print resopnse.\n";
-	response.printResponse();
+	// std::cout << "now going to print resopnse.\n";
+	// response.printResponse();
 
-	// add a string containing the actual response to the response object
-	std::cout << "now going to build rrsponse.\n";
-	response.buildResponse();
+	// // add a string containing the actual response to the response object
+	// std::cout << "now going to build rrsponse.\n";
+	// response.buildResponse();
 
-	// print the response string we just built for testing
-	std::cout << "\n" << BRIGHT_CYAN << "Printing the actual response line for return now:\n" RESET
-	          << response.getResponse();
+	// // print the response string we just built for testing
+	// std::cout << "\n" << BRIGHT_CYAN << "Printing the actual response line for return now:\n" RESET
+	//           << response.getResponse();
 
 	return 0;
 }

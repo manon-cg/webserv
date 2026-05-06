@@ -32,13 +32,16 @@ int	LocationConfig::parseLine(std::string locationLine)
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
 	// compare name to list of options and end with an index of the directive
-	auto	it = find(directivesLoc.begin(), directivesLoc.end(), directiveName); // make case insensitve? decide later.
-	int		dirIndex = std::distance(directivesLoc.begin(), it);
-	// std::cout << "INDEX: " << dirIndex << "\n";
+	auto	directive = directivesLoc.find(directiveName);
+	if (directive == directivesLoc.end())
+	{
+		std::cout << "Config file error: no known directive '"
+						<< directiveName << "' in location context.\n";
+			return (int)EReturnValues::FAILURE_FATAL;
+	}
 	trimSpace(directiveContent);
-
 	// parse the specific line found and store it in the directive variable.
-	switch ((ELocationDirectives)dirIndex) // this seems to work!
+	switch (directive->second)
 	{
 		case ELocationDirectives::ALLOW_METHODS:
 			// std::cout << "allow_methods handling here!\n";
@@ -73,7 +76,7 @@ int	LocationConfig::parseLine(std::string locationLine)
 			break ;
 		case ELocationDirectives::INDEX:
 			// std::cout << "index found !\n";
-			if (parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::INDEX, index_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "index", index_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::INDEX] = true;
 			break ;
@@ -85,13 +88,13 @@ int	LocationConfig::parseLine(std::string locationLine)
 			break ;
 		case ELocationDirectives::ROOT:
 			// std::cout << "root found !\n";
-			if (parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::ROOT, root_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "root", root_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::ROOT] = true;
 			break ;
 		case ELocationDirectives::UPLOAD_PATH:
 			// std::cout << "upload found !\n";
-			if (parseSingleStringDirectiveLocation(directiveContent, ELocationDirectives::UPLOAD_PATH, upload_path_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
 			break ;
@@ -102,6 +105,7 @@ int	LocationConfig::parseLine(std::string locationLine)
 	}
 	return (int)EReturnValues::SUCCESS;
 }
+
 
 /** Parse location context and store info in location object. serverLine variable
  * is the leftovers from reading done by the server context.
@@ -140,26 +144,6 @@ int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverL
 		if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
-	return (int)EReturnValues::SUCCESS;
-}
-
-/** Parse the content string attached to the hostname directive. If the hostname
- * contains spaces, an error is returned saying only one arg is allowed.
- * The relevant directives are: hostname, index, root, upload_path.
- */
-int LocationConfig::parseSingleStringDirectiveLocation(std::string str,
-	                  ELocationDirectives directive, std::string &dirContent)
-{
-	// std::cout << "examining str: '" << str << "'.\n";
-	// if (str.find("\t\n\r ") != std::string::npos)
-	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
-	{
-		std::cerr << "Config file error: only one argument allowed for "
-		          << directivesLoc[(int)directive]
-				  << ".\n";
-		return (int)EReturnValues::FAILURE_NONFATAL;
-	}
-	dirContent = str;
 	return (int)EReturnValues::SUCCESS;
 }
 
@@ -310,6 +294,12 @@ std::map<std::string, std::string>	LocationConfig::getCgiTypes() const
 	return cgi_types_;
 }
 
+/** Getter for allowed methods */
+std::vector<std::string>	LocationConfig::getMethods() const
+{
+	return methods_;
+}
+
 /** Debug function for printing location content more easily. */
 void	LocationConfig::printLocation(void)
 {
@@ -341,12 +331,10 @@ void	LocationConfig::printLocation(void)
 		std::cout << "page: " << p.second << "\n";
 	}
 
-	std::cout << "Is defined check:\n";
-	for (auto& p : isDirDefined_)
-	{
-		std::cout << "directive: " << directivesLoc[(int)p.first] << ": ";
-		std::cout << p.second << "\n";
-	}
-
-	// not printed :cgi
+	// std::cout << "Is defined check:\n";
+	// for (auto& p : isDirDefined_)
+	// {
+	// 	std::cout << "directive: " << directivesLoc[(int)p.first] << ": ";
+	// 	std::cout << p.second << "\n";
+	// }
 }

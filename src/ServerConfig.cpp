@@ -25,14 +25,16 @@ int	ServerConfig::parseLine(std::string serverLine)
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
 	// compare name to list of options and end with an index of the directive
-	auto	it = find(directivesServ.begin(), directivesServ.end(),
-	                  directiveName);
-	int		dirIndex = std::distance(directivesServ.begin(), it);
-	// std::cout << "INDEX: " << dirIndex << "\n";
-
+	auto	directive = directivesServ.find(directiveName);
+	if (directive == directivesServ.end())
+	{
+		std::cout << "Config file error: no known directive '"
+						<< directiveName << "' in location context.\n";
+			return (int)EReturnValues::FAILURE_FATAL;
+	}
 	trimSpace(directiveContent);
 	// parse the specific line found and store it in the directive variable.
-	switch ((EServerDirectives)dirIndex)
+	switch (directive->second)
 	{
 		case EServerDirectives::ALLOW_METHODS:
 			// std::cout << "allow_methods handling here!\n";
@@ -54,13 +56,13 @@ int	ServerConfig::parseLine(std::string serverLine)
 			parseErrorPages(directiveContent, error_pages_);
 			break ;
 		case EServerDirectives::HOSTNAME:
-			if (parseSingleStringDirective(directiveContent, EServerDirectives::HOSTNAME, hostname_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "hostname", hostname_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			// std::cout << "stored hostname: '" << hostname_ << "'.\n";
 			break ;
 		case EServerDirectives::INDEX:
 			// std::cout << "index found !\n";
-			if (parseSingleStringDirective(directiveContent, EServerDirectives::INDEX, index_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "index", index_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			break ;
 		case EServerDirectives::LISTEN:
@@ -70,12 +72,12 @@ int	ServerConfig::parseLine(std::string serverLine)
 			break ;
 		case EServerDirectives::ROOT:
 			// std::cout << "root found !\n";
-			if (parseSingleStringDirective(directiveContent, EServerDirectives::ROOT, root_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "root", root_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			break ;
 		case EServerDirectives::UPLOAD_PATH:
 			// std::cout << "upload found !\n";
-			if (parseSingleStringDirective(directiveContent, EServerDirectives::UPLOAD_PATH, upload_path_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;;
 			break ;
 		default:
@@ -186,24 +188,6 @@ int	ServerConfig::parseServer(std::ifstream &configFile, std::string &remainder)
 		}
 	}
 	return (int)EReturnValues::SUCCESS;;
-}
-
-/** Parse the content string attached to the hostname directive. If the hostname
- * contains spaces, an error is returned saying only one arg is allowed.
- * The relevant directives are: hostname, index, root, upload_path.
- */
-int ServerConfig::parseSingleStringDirective(std::string str, EServerDirectives directive,
-	                                           std::string &dirContent)
-{
-	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
-	{
-		std::cerr << "Config file error: only one argument allowed for "
-		          << directivesServ[(int)directive]
-				  << ".\n";
-		return (int)EReturnValues::FAILURE_NONFATAL;
-	}
-	dirContent = str;
-	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parses the listen port and returns it as a long long. Returns an
