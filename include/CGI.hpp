@@ -23,9 +23,10 @@ class CGI
 		std::unordered_set<std::string_view> added_meta_variables_;
 		std::unordered_set<std::string_view>::const_iterator meta_variable_it_ {http::meta_variable_names.begin()};
 
-
-		void generateEnvRemaining() noexcept;
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
+		std::string generateEnvConfig(std::string_view meta_variable) noexcept;
+		std::string generateEnvNetwork(std::string_view meta_variable) noexcept;
+		void generateEnvRemaining() noexcept;
 };
 
 #endif /* CGI_HPP */

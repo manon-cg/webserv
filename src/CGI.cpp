@@ -25,7 +25,7 @@ void CGI::generateEnv() noexcept
 		}
 		else if (http::config_meta_values.count(meta_variable))
 		{
-			// TODO: Add a generateEnvConfig function
+			str += generateEnvConfig(meta_variable);
 		}
 		else if (http::request_meta_values.count(meta_variable))
 		{
@@ -33,7 +33,7 @@ void CGI::generateEnv() noexcept
 		}
 		else if (http::network_meta_values.count(meta_variable))
 		{
-			// TODO: Add a generateEnvNetwork function
+			str += generateEnvNetwork(meta_variable);
 		}
 		else if (http::unsupported_meta_values.count(meta_variable))
 		{
@@ -51,31 +51,6 @@ void CGI::generateEnv() noexcept
 		envp_.push_back(env.data());
 	}
 	envp_.push_back(nullptr);
-}
-
-void CGI::generateEnvRemaining() noexcept
-{
-	for (const auto& field_line : request_.getFieldLineMap())
-	{
-		std::string env_str = "HTTP_";
-
-		std::string var_name(field_line.first);
-		std::transform(var_name.begin(), var_name.end(), var_name.begin(), ft::toupper);
-		ft::strreplace(var_name, "-", "_");
-
-		if (http::meta_variable_names.count(var_name))
-			continue;
-
-		env_str += var_name + "=";
-		env_str += field_line.second.front();
-		for (std::size_t idx = 1; idx < field_line.second.size(); idx += 1)
-		{
-			env_str += ",";
-			env_str += field_line.second[idx];
-		}
-
-		envp_vec_.push_back(env_str);
-	}
 }
 
 std::string CGI::generateEnvRequest(std::string_view meta_variable) noexcept
@@ -115,6 +90,77 @@ std::string CGI::generateEnvRequest(std::string_view meta_variable) noexcept
 	}
 
 	return {};
+}
+
+std::string CGI::generateEnvConfig(std::string_view meta_variable) noexcept
+{
+	// inline const std::unordered_set config_meta_values =
+	// {
+	// 	"PATH_INFO"sv,
+	// 	"PATH_TRANSLATED"sv,
+	// 	"SERVER_NAME"sv,
+	// 	"SERVER_PORT"sv,
+	// };
+	if (meta_variable == "PATH_INFO")
+	{
+
+	}
+	else if (meta_variable == "PATH_TRANSLATED")
+	{
+
+	}
+	else if (meta_variable == "SERVER_NAME")
+	{
+
+	}
+	else if (meta_variable == "SERVER_PORT")
+	{
+
+	}
+
+	return {};
+}
+
+std::string CGI::generateEnvNetwork(std::string_view meta_variable) noexcept
+{
+	// inline const std::unordered_set network_meta_values =
+	// {
+	// 	"REMOTE_ADDR"sv,
+	// 	"REMOTE_HOST"sv,
+	// };
+	if (meta_variable == "REMOTE_ADDR")
+	{
+
+	}
+	else if (meta_variable == "REMOTE_HOST")
+	{
+
+	}
+}
+
+void CGI::generateEnvRemaining() noexcept
+{
+	for (const auto& field_line : request_.getFieldLineMap())
+	{
+		std::string env_str = "HTTP_";
+
+		std::string var_name(field_line.first);
+		std::transform(var_name.begin(), var_name.end(), var_name.begin(), ft::toupper);
+		ft::strreplace(var_name, "-", "_");
+
+		if (http::meta_variable_names.count(var_name))
+			continue;
+
+		env_str += var_name + "=";
+		env_str += field_line.second.front();
+		for (std::size_t idx = 1; idx < field_line.second.size(); idx += 1)
+		{
+			env_str += ",";
+			env_str += field_line.second[idx];
+		}
+
+		envp_vec_.push_back(env_str);
+	}
 }
 
 /** Reads all input from pipe and stores in a string. Could be a general function? */
