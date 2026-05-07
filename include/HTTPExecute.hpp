@@ -29,6 +29,7 @@ class HTTPExecute
 		std::string getFieldLine() const;
 		std::string getRequestTarget() const;
 		std::string getMessageBody() const;
+		std::vector<std::string> getAllowedMethods() const;
 		std::size_t getContentLength() const;
 		std::unordered_map<std::string_view,
 					std::vector<std::string_view>,
@@ -52,7 +53,6 @@ class HTTPExecute
 		bool valid_location_;
 		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
-	
 
 		void	handlePOST(std::string activeDirectory) noexcept;
 		void	handleGET(std::string activeDirectory);

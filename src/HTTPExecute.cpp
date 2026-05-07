@@ -39,7 +39,7 @@ bool HTTPExecute::checkIfMethodAllowed(EMethod e_method)
 
 	// try to find method in allowed_methods_ vector
 	if (std::find(allowed_methods_.begin(), allowed_methods_.end(),
-	               methodString) == allowed_methods_.end())
+				methodString) == allowed_methods_.end())
 		return false;
 	return true;
 }
@@ -48,8 +48,11 @@ bool HTTPExecute::checkIfMethodAllowed(EMethod e_method)
  * server or location, and if so execute it. */
 void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 {
-	checkIfMethodAllowed(e_method); // if not: store an error code!
-	// if yes, go into theswitch
+	if (!checkIfMethodAllowed(e_method))
+	{
+		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
+		return;
+	}
 
 	switch (e_method)
 	{
@@ -408,4 +411,9 @@ std::size_t HTTPExecute::getContentLength() const
 std::string HTTPExecute::getMessageBody() const
 {
 	return message_body_;
+}
+
+std::vector<std::string> HTTPExecute::getAllowedMethods() const
+{
+	return allowed_methods_;
 }

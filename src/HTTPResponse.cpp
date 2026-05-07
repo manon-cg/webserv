@@ -18,7 +18,8 @@ HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPat
 												// http_version_(request.getHTTPVersion()),
 												field_line_(execute.getFieldLine()),
 												code_(execute.getStatusCode()),
-												body_(execute.getResponseBody())
+												body_(execute.getResponseBody()),
+												allowed_methods_(execute.getAllowedMethods())
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";
@@ -37,6 +38,18 @@ int	HTTPResponse::buildResponse()
 	// check if each header exists and otherwise don't print it
 	response_ += "Content-Type: " + getContentType() + "\r\n";
 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
+	if (code_ == EHTTPStatusCode::METHOD_NOT_ALLOWED)
+	{
+		response_ += "Allow: ";
+		for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
+		{
+			if (idx > 0)
+				response_ += ", ";
+			response_ += allowed_methods_[idx];
+		}
+		response_ += "\r\n";
+	}
+
 	/** add each existing header, some kind of check to see which exist or just
 	add all of them and some are empty strings? */
 	// response_ += "And now the other headers, etc, etc.\r\n";

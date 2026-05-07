@@ -45,6 +45,7 @@ class HTTPResponse
 		// std::string request_target_;
 		std::string http_version_ {"HTTP/1.1"};
 		std::string field_line_;
+		std::vector<std::string> allowed_methods_;
 
 		/** Items that will actually end up in the response itself */
 		EHTTPStatusCode code_ {EHTTPStatusCode::OK};
