@@ -17,7 +17,9 @@ HTTPExecute::HTTPExecute(const HTTPParser& parser) :
 	request_target_(parser.getRequestTarget()),
 	e_status_code_(parser.getStatusCode()),
 	field_line_map_(parser.getFieldLineMap()),
-	content_length_(parser.getContentLength())
+	content_length_(parser.getContentLength()),
+	valid_location_(parser.getValidLocation()),
+	request_location_(parser.getLocation())
 {
 
 }
@@ -33,7 +35,7 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 		case EMethod::HEAD: break;
 		case EMethod::POST:
 			std::cout << "executeRequest found: POST!\n";
-			handlePOST();
+			handlePOST(activeDirectory);
 			break;
 		case EMethod::DELETE: break;
 		default:
@@ -99,9 +101,16 @@ void	HTTPExecute::handleDirectory(std::string activeDirectory)
 	}
 }
 
+
+
 void HTTPExecute::handleGET(std::string activeDirectory)
 {
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
+
+	// determine if this is CGI
+
+
+
 
 	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
 	if (request_target_ == "/hello.py")
@@ -153,7 +162,8 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 				return ; // error code!
 			}
 			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-			// child content should be stored in response -> can contain headers & a body
+			// store response
+			cgi.setCgiResponse(childContent);
 
 			/**
 			from subj "If no content_length is returned from the CGI,
@@ -194,6 +204,7 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 	}
 	else
 		//handleFile(request_target_);
+		// TODO: this is server root, not involving location root
 		target_path_ = activeDirectory + request_target_; // replace this with the index file if present, tis just a placeholder for now
 	//std::cout << "trying to open: " << target_path_ << "\n";
 	std::ifstream infile;
@@ -246,85 +257,99 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 /** Execute POST requests - currently specifically for CGI tests, but should
  * include checks to see if we need CGI at all.
  */
-void HTTPExecute::handlePOST() noexcept
+void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 {
 	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
+
+	// make a cgi finder function? by comparing the cgis from the location
+	// against the extension of the target
+	
 
 	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
 	if (request_target_ == "/goodbye.py")
 	{
-		int input_pipe[2];
-		int output_pipe[2];
-		if (pipe(input_pipe) == -1)
-		{
-			std::cerr << "Error: pipe() failed in GET handler.\n";
-			return ; // return error
-		}
-		if (pipe(output_pipe) == -1)
-		{
-			std::cerr << "Error: pipe() failed in GET handler.\n";
-			return ; // return error
-		}
-
-
-		CGI cgi((*this));
-		cgi.generateEnv();
-		auto ret = cgi.getEnvpVec();
-		// for (auto i : ret)
-		// {
-		// 	std::cout << i << "\n";
-		// }
-
-		// also we need to pass env somehow
-		pid_t pid = fork();
-
-		if (pid == 0)
-		{
-			// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
-			std::cout << "\n\nIn handlePOST child process!\n\n";
-
-			// set pipes
-			dup2(input_pipe[0], STDIN_FILENO);
-			close(input_pipe[1]);
-			// dup2(output_pipe[0], STDIN_FILENO);
-			dup2(output_pipe[1], STDOUT_FILENO);
-			close(output_pipe[0]);
-
-			// find another way to make the inputs so we don't malloc stuff
-			char *cmds[3];
-			cmds[0] = strdup("/bin/python3");
-			cmds[1] = strdup("cgi-bin/goodbye.py");
-			cmds[2] = NULL;
-
-
-
-			execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
-
-		}
-		else
-		{
-			close(input_pipe[0]);
-			// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
-			write(input_pipe[1], message_body_.c_str(), message_body_.length());
-			// write(input_pipe[1], "hello", 5);
-			close(input_pipe[1]);
-
-			wait(NULL);
-
-			std::string childContent;
-			if (CGI::readFromPipe(output_pipe[0], childContent) < 0)
-			{
-				std::cerr << "handlePOST read() fail!\n";
-				return ; // error code!
-			}
-			std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
-			// child content should be stored in response -> can contain headers & a body
-
-			return;
-		}
+		handlePostCgi(activeDirectory);
 	}
 	std::cout << "handlePOST currently being used to test goodbye.py, edit code to test others\n";
 }
+
+/** Executes a CGI post request. */
+void HTTPExecute::handlePostCgi(std::string activeDirectory)
+{
+	(void)activeDirectory;
+	int input_pipe[2];
+	int output_pipe[2];
+	if (pipe(input_pipe) == -1)
+	{
+		std::cerr << "Error: pipe() failed in CGI POST handler.\n";
+		return ; // return error
+	}
+	if (pipe(output_pipe) == -1)
+	{
+		std::cerr << "Error: pipe() failed in CGI POST handler.\n";
+		return ; // return error
+	}
+
+	CGI cgi((*this));
+	cgi.generateEnv();
+	auto ret = cgi.getEnvpVec();
+	// for (auto i : ret)
+	// {
+	// 	std::cout << i << "\n";
+	// }
+
+	// also we need to pass env somehow
+	pid_t pid = fork();
+
+	if (pid == 0)
+	{
+		// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
+		std::cout << "\n\nIn handlePOST child process!\n\n";
+
+		// set pipes
+		dup2(input_pipe[0], STDIN_FILENO);
+		close(input_pipe[1]);
+		// dup2(output_pipe[0], STDIN_FILENO);
+		dup2(output_pipe[1], STDOUT_FILENO);
+		close(output_pipe[0]);
+
+		// find another way to make the inputs so we don't malloc stuff
+		char *cmds[3];
+		cmds[0] = strdup("/bin/python3");
+		cmds[1] = strdup("cgi-bin/goodbye.py");
+		cmds[2] = NULL;
+
+		execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
+
+	}
+	else
+	{
+		close(input_pipe[0]);
+		// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
+		write(input_pipe[1], message_body_.c_str(), message_body_.length());
+		// write(input_pipe[1], "hello", 5);
+		close(input_pipe[1]);
+
+		wait(NULL);
+
+		std::string childContent;
+		if (CGI::readFromPipe(output_pipe[0], childContent) < 0)
+		{
+			std::cerr << "handlePOST read() fail!\n";
+			return ; // error code!
+		}
+		std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
+		// child content should be stored in response -> can contain headers & a body
+		cgi.setCgiResponse(childContent);
+
+		// function to turn CGI response into an actual response?
+		// or store CGI response in the executor and go from there?
+
+		return;
+	}
+
+}
+
 
 EMethod HTTPExecute::getMethod() const
 {

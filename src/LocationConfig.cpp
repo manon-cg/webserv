@@ -310,6 +310,11 @@ std::map<std::string, std::string>	LocationConfig::getCgiTypes() const
 	return cgi_types_;
 }
 
+std::string	LocationConfig::getName() const
+{
+	return name_;
+}
+
 /** Debug function for printing location content more easily. */
 void	LocationConfig::printLocation(void)
 {

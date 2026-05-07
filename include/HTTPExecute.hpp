@@ -3,6 +3,7 @@
 
 #include "enum_utils.hpp"
 #include "ft.hpp"
+#include "LocationConfig.hpp"
 #include <string>
 #include <filesystem>
 #include <unordered_map>
@@ -47,9 +48,13 @@ class HTTPExecute
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> field_line_map_;
 		std::size_t content_length_ {0};
+		bool valid_location_;
+		LocationConfig request_location_;
 
-		void handlePOST() noexcept;
-		void handleGET(std::string activeDirectory);
+
+		void	handlePOST(std::string activeDirectory) noexcept;
+		void	handleGET(std::string activeDirectory);
+		void	handlePostCgi(std::string activeDirectory);
 
 };
 

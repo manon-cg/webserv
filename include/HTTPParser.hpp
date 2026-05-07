@@ -2,6 +2,7 @@
 # define HTTPParser_HPP
 
 # include "HTTPRules.hpp"
+# include "LocationConfig.hpp"
 # include "ft.hpp"
 # include "http_utils.hpp"
 # include <expected>
@@ -31,6 +32,7 @@ class HTTPParser : public HTTPRules
 		void setMessageBody(std::string_view message_body);
 		void setStatusCode(EHTTPStatusCode e_status_code);
 		void setRequestStatus(ERequestStatus e_request_status);
+		void	setLocation(std::vector<LocationConfig> locationVec_);
 
 		EHTTPStatusCode getStatusCode() const;
 		std::string_view getRequestLine() const;
@@ -45,6 +47,8 @@ class HTTPParser : public HTTPRules
 							std::vector<std::string_view>,
 							ft::CaseInsensitiveHash,
 							ft::CaseInsensitiveEqual> getFieldLineMap() const;
+		LocationConfig getLocation() const;
+		bool getValidLocation() const;
 
 	private:
 		enum class ERequestState
@@ -63,7 +67,7 @@ class HTTPParser : public HTTPRules
 		std::string message_body_;
 		std::string hostname_;
 		std::string_view request_line_;
-		std::string_view request_target_;
+		std::string request_target_;
 		std::string_view http_version_;
 		std::string_view field_line_;
 		std::unordered_map<std::string_view,
@@ -77,6 +81,8 @@ class HTTPParser : public HTTPRules
 		int client_fd_;
 		int server_fd_;
 		int server_port_;
+		bool	valid_location_ {false};
+		LocationConfig request_location_; // TODO: default value for when there's no location?
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;

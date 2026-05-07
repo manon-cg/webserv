@@ -26,9 +26,13 @@ class LocationConfig
 		 * Differs from server by disallowing hostname and listen,
 		 * and allowing return. Is a vector to allow both find() and [index].
 		 */
-		const std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
+		std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
 			"cgi", "client_max_body_size", "error_page", "index", "return", "root",
 			"upload_path"};
+			/** TODO: this makes more sense as const, but because of that it would
+			 * implicitly delete copy assignment operator for LocationConfig, which
+			 * since we use LocationConfig in HTTPParser would also delete it from that class.
+			 * */
 
 		/** Location directives. Make sure these are in the same order as directivesLoc! */
 		enum class ELocationDirectives
@@ -43,7 +47,7 @@ class LocationConfig
 			ROOT,
 			UPLOAD_PATH,
 			ELOCATIONDIRECTIVES_SIZE
-		};	
+		};
 
 		/** For each directive, stores true or false depending on whether it
 		 * was defined in the config file. */
@@ -70,6 +74,7 @@ class LocationConfig
 
 		// getters - TODO: eval which we need
 		std::map<std::string, std::string>	getCgiTypes() const;
+		std::string	getName() const;
 
 };
 

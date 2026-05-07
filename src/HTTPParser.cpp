@@ -430,6 +430,30 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 	e_request_status_ = e_request_status;
 }
 
+/** Go through locations in locationVec, if their name matches the location
+ * of the request, store that location config in the requestLocation_ variable.
+ * Else: TODO?
+ */
+void	HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
+{
+	// std::cout << "target: " << request_target_ << "\n";
+	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1));
+	// std::cout << "requestLoc = " << requestLoc << "\n";
+
+	for (const LocationConfig& location : locationVec_)
+	{
+		std::cout << "Location: " << location.getName() << "\n";
+		if (requestLoc == location.getName())
+		{
+			request_location_ = location; // TODO: throw this into another function where we check returns!
+			valid_location_ = true;
+
+		}
+		// do some handling for infinite return loop there as well !
+	}
+	requestLoc = {};
+}
+
 EHTTPStatusCode HTTPParser::getStatusCode() const
 {
 	return e_status_code_;
@@ -478,4 +502,14 @@ EMessageBody HTTPParser::getMessageBodyType() const
 std::size_t HTTPParser::getContentLength() const
 {
 	return content_length_;
+}
+
+LocationConfig HTTPParser::getLocation() const
+{
+	return request_location_;
+}
+
+bool HTTPParser::getValidLocation() const
+{
+	return valid_location_;
 }

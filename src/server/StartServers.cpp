@@ -212,6 +212,10 @@ int	start_server(Config configData)
 							HTTPParser request(*active_client, matching_server->second);
 							// HTTPParser request(active_client->getRequest());
 							request.parse(); // add check for possible errors
+
+							// if request target matches a location from config file, add to obj
+							request.setLocation(matching_server->second.getLocations());
+
 							HTTPExecute executor(request);
 							executor.executeRequest(active_client->getCurrentDirectory(), request.getMethod());
 
