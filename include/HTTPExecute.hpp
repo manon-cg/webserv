@@ -53,10 +53,12 @@ class HTTPExecute
 		bool valid_location_;
 		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
+		std::string	cgi_path_; // stored at a later point if it is CGI
 
 		void	handlePOST(std::string activeDirectory) noexcept;
 		void	handleGET(std::string activeDirectory);
 		void	handlePostCgi(std::string activeDirectory);
+		void 	handleGetCgi(std::string activeDirectory);
 
 };
 

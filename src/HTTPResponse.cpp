@@ -17,9 +17,10 @@ HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPat
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
 												field_line_(execute.getFieldLine()),
+												allowed_methods_(execute.getAllowedMethods()),												
 												code_(execute.getStatusCode()),
-												body_(execute.getResponseBody()),
-												allowed_methods_(execute.getAllowedMethods())
+												body_(execute.getResponseBody())
+												
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";

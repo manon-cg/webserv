@@ -54,7 +54,7 @@ namespace ft
 	/**
 	 * @brief Returns the file extension found in `sv`.
 	 */
-	std::string_view getFileExtension(std::string_view sv);
+	std::string getFileExtension(std::string_view sv);
 
 	struct CaseInsensitiveHash
 	{

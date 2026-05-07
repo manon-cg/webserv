@@ -2,6 +2,7 @@
 #include "HTTPExecute.hpp"
 #include "HTTPResponse.hpp"
 #include "CGI.hpp"
+#include "ft.hpp"
 #include "colors.hpp"
 #include <fstream>
 // #include <cstring>
@@ -53,7 +54,10 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
 		return;
 	}
-
+	if (valid_location_)
+	{	
+		activeDirectory = request_location_.getRoot();
+	}
 	switch (e_method)
 	{
 		case EMethod::GET:
@@ -129,157 +133,90 @@ void	HTTPExecute::handleDirectory(std::string activeDirectory)
 	}
 }
 
-
-
 void HTTPExecute::handleGET(std::string activeDirectory)
 {
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
 	// determine if this is CGI
-
-
-
-
-	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
-	if (request_target_ == "/hello.py")
+	std::string extension = ft::getFileExtension(request_target_);
+	if (request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
 	{
-		// presumably we have to set pipes so the output from the CGI can be grabbed again
-		int fds[2];
-		if (pipe(fds) == -1)
-		{
-			std::cerr << "Error: pipe() failed in GET handler.\n";
-			// return error
-			return ;
-		}
-
-		CGI cgi(*this);
-		cgi.generateEnv();
-		auto ret = cgi.getEnvpVec();
-		// for (auto i : ret)
-		// {
-		// 	std::cout << i << std::endl;
-		// }
-
-		// also we need to pass env somehow
-		pid_t pid = fork();
-
-		if (pid == 0)
-		{
-			std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
-
-			// set pipes
-			dup2(fds[0], STDIN_FILENO);
-			dup2(fds[1], STDOUT_FILENO);
-
-			// find another way to make the inputs so we don't malloc stuff
-			char *cmds[3];
-			cmds[0] = strdup("/bin/python");
-			cmds[1] = strdup("cgi-bin/hello.py");
-			cmds[2] = NULL;
-			execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
-
-		}
-		else
-		{
-			wait(NULL);
-			// print what was put in stdout by the child process
-			std::string childContent;
-			if (CGI::readFromPipe(fds[0], childContent) < 0)
-			{
-				std::cerr << "handleGET read fail!\n";
-				return ; // error code!
-			}
-			std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-			// store response
-			cgi.setCgiResponse(childContent);
-
-			/**
-			from subj "If no content_length is returned from the CGI,
-			EOF will mark the end of the returned data."
-
-			i think we should probably read the entire thing since we don't know
-			when body starts? and then figure it out on parsing
-			*/
-
-			return;
-		}
+		cgi_path_ = request_location_.getCgiTypes()[extension];
+		std::cout << "stored cgi path: " << cgi_path_ << "\n";
+		handleGetCgi(activeDirectory);
 	}
-	/** CGI TEST DONE, REAL CODE BELOW */
-	else if (request_target_.back() == '/') // requested resource is a directory
+	else // split this up into multiple functions as well (handleDirectory etc)
 	{
-		//handleDirectory(request_target_);
-		std::filesystem::path fullDir;
-		if (request_target_ != "/")
-			fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
-		else
-			fullDir = std::filesystem::path(activeDirectory);
-		if (!std::filesystem::exists(fullDir))
-			target_path_ = "www/defaulterror.html";
-		else
+		if (request_target_.back() == '/') // requested resource is a directory
 		{
-			std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
-			for (const auto& index : index_files)
+			//handleDirectory(request_target_);
+			std::filesystem::path fullDir;
+			if (request_target_ != "/")
+				fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
+			else
+				fullDir = std::filesystem::path(activeDirectory);
+			if (!std::filesystem::exists(fullDir))
+				target_path_ = "www/defaulterror.html";
+			else
 			{
-				std::filesystem::path fullPath = fullDir / index;
-				if (std::filesystem::exists(fullPath))
+				std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
+				for (const auto& index : index_files)
 				{
-					//handleFile(fullPath);
-					target_path_ = fullPath.string();
-					break ;
+					std::filesystem::path fullPath = fullDir / index;
+					if (std::filesystem::exists(fullPath))
+					{
+						//handleFile(fullPath);
+						target_path_ = fullPath.string();
+						break ;
+					}
 				}
 			}
 		}
-	}
-	else
-		//handleFile(request_target_);
-		// TODO: this is server root, not involving location root
-		target_path_ = activeDirectory + request_target_; // replace this with the index file if present, tis just a placeholder for now
-	//std::cout << "trying to open: " << target_path_ << "\n";
-	std::ifstream infile;
-	// strip / or replace / with root directory!
-	// temp hardcoding while we figure out what to do with /
-	if (request_target_.compare("/favicon.ico") == 0)
-	{
-		std::cout << "opening favicon\n";
-		infile.open("favicon.ico", std::ios::in | std::ios::binary);
-	}
-	else
-		infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
-
-	/** check if target is a folder -> if so:
-	 * 1) if there's a file called index.html or index.htm, grab that content
-	 * 1b) should those be the names? or should the name be whatever is
-	 * 		stored in index_ for that location/server?
-	 * 2) check if autoindex is on, if yes run generateAutoIndex(foldername);
-	 * 		if not, 403 makes sense, or we can be secretive and do 404
-	*/
-
-	/**
-	 * check if target is CGI?
-	 * if so: check type (by using extension?) to determine what program to put in execve
-	 * then use forking part above
-	 * store ENV string array according to CGI RFC -> function to save each request header?
-	 */
-
-	if (!infile)
-	{
-		std::cerr << "ERROR (remove message): GET request file not opened\n";
-		if (errno == EACCES)
-			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
-			// do we need to add a body text/html for this?
 		else
-			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
-			// do we need to add a body text/html for this?
-		return ;
-	}
-	// do something with the file content? just storing it as the response body now
-	// if the type is an image we need to do something different bc it looks Bad
-	std::string line;
-	while (std::getline(infile, line))
-		response_body_ += line += "\n";
+			//handleFile(request_target_);
+			// TODO: this is server root, not involving location root
+			target_path_ = activeDirectory + request_target_; // replace this with the index file if present, tis just a placeholder for now
+		//std::cout << "trying to open: " << target_path_ << "\n";
+		std::ifstream infile;
+		// strip / or replace / with root directory!
+		// temp hardcoding while we figure out what to do with /
+		if (request_target_.compare("/favicon.ico") == 0)
+		{
+			std::cout << "opening favicon\n";
+			infile.open("favicon.ico", std::ios::in | std::ios::binary);
+		}
+		else
+			infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
 
-	// check success of creating body? in case we need to change the status code from SUCCESS
-	infile.close();
+		/** check if target is a folder -> if so:
+		 * 1) if there's a file called index.html or index.htm, grab that content
+		 * 1b) should those be the names? or should the name be whatever is
+		 * 		stored in index_ for that location/server?
+		 * 2) check if autoindex is on, if yes run generateAutoIndex(foldername);
+		 * 		if not, 403 makes sense, or we can be secretive and do 404
+		*/
+
+		if (!infile)
+		{
+			std::cerr << "ERROR (remove message): GET request file not opened\n";
+			if (errno == EACCES)
+				e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+				// do we need to add a body text/html for this?
+			else
+				e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+				// do we need to add a body text/html for this?
+			return ;
+		}
+		// do something with the file content? just storing it as the response body now
+		// if the type is an image we need to do something different bc it looks Bad
+		std::string line;
+		while (std::getline(infile, line))
+			response_body_ += line += "\n";
+
+		// check success of creating body? in case we need to change the status code from SUCCESS
+		infile.close();
+	}
+
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should
@@ -288,22 +225,98 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 {
 	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
-
-	// make a cgi finder function? by comparing the cgis from the location
-	// against the extension of the target
-
-	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
-	if (request_target_ == "/goodbye.py")
+	// determine if this is CGI
+	std::string extension = ft::getFileExtension(request_target_);
+	if (request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
 	{
 		handlePostCgi(activeDirectory);
 	}
-	std::cout << "handlePOST currently being used to test goodbye.py, edit code to test others\n";
+	std::cout << "handlePOST currently being used to test CGIs only\n";
+}
+
+/** Executes a CGI get request. */
+void HTTPExecute::handleGetCgi(std::string activeDirectory)
+{
+	// by definition CGI will only happen when there's an active directory
+	// so replace the location name in the request_target_ with activedirectory
+	
+	std::cout << "active dir: " << activeDirectory << "\n";
+	
+	int position = request_location_.getName().length();
+	target_path_ = activeDirectory.substr(1) + request_target_.substr(position);
+
+	// presumably we have to set pipes so the output from the CGI can be grabbed again
+	int fds[2];
+	if (pipe(fds) == -1)
+	{
+		std::cerr << "Error: pipe() failed in GET handler.\n";
+		// return error
+		return ;
+	}
+
+	CGI cgi(*this);
+	cgi.generateEnv();
+	auto ret = cgi.getEnvpVec();
+	// for (auto i : ret)
+	// {
+	// 	std::cout << i << std::endl;
+	// }
+
+	// std::cout << "trying to get target path '" << target_path_ << "' from cgi path '"
+	// 			<< cgi_path_ << "'\n";
+
+	pid_t pid = fork();
+
+	if (pid == 0)
+	{
+		std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
+
+		// set pipes
+		dup2(fds[0], STDIN_FILENO);
+		dup2(fds[1], STDOUT_FILENO);
+
+		// find another way to make the inputs so we don't malloc stuff
+		char *cmds[3];
+
+		cmds[0] = strdup(cgi_path_.c_str());
+		cmds[1] = strdup(target_path_.c_str());
+		cmds[2] = NULL;
+		execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
+
+	}
+	else
+	{
+		wait(NULL);
+		// print what was put in stdout by the child process
+		std::string childContent;
+		if (CGI::readFromPipe(fds[0], childContent) < 0)
+		{
+			std::cerr << "handleGET read fail!\n";
+			return ; // error code!
+		}
+		std::cout << "CHILD CONTENT: '" << childContent << "'\n";
+		// store response
+		cgi.setCgiResponse(childContent);
+
+		/**
+		from subj "If no content_length is returned from the CGI,
+		EOF will mark the end of the returned data."
+
+		i think we should probably read the entire thing since we don't know
+		when body starts? and then figure it out on parsing
+		*/
+
+		return;
+	}	
 }
 
 /** Executes a CGI post request. */
 void HTTPExecute::handlePostCgi(std::string activeDirectory)
 {
-	(void)activeDirectory;
+	int position = request_location_.getName().length();
+	target_path_ = activeDirectory.substr(1) + request_target_.substr(position);
+
+
 	int input_pipe[2];
 	int output_pipe[2];
 	if (pipe(input_pipe) == -1)
@@ -342,8 +355,8 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 
 		// find another way to make the inputs so we don't malloc stuff
 		char *cmds[3];
-		cmds[0] = strdup("/bin/python3");
-		cmds[1] = strdup("cgi-bin/goodbye.py");
+		cmds[0] = strdup(cgi_path_.c_str());
+		cmds[1] = strdup(target_path_.c_str());
 		cmds[2] = NULL;
 
 		execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp

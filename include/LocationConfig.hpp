@@ -76,6 +76,7 @@ class LocationConfig
 		std::map<std::string, std::string>	getCgiTypes() const;
 		std::string	getName() const;
 		std::vector<std::string> 	getMethods() const;
+		std::string getRoot() const;
 
 };
 

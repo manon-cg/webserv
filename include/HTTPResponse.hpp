@@ -5,6 +5,7 @@
 #include <string>
 #include <filesystem>
 // #include "HTTPParser.hpp"
+#include <vector>
 
 class HTTPParser;
 class HTTPExecute;

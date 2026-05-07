@@ -438,14 +438,16 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 void	HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 {
 	// std::cout << "target: " << request_target_ << "\n";
-	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1));
+	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
 	// std::cout << "requestLoc = " << requestLoc << "\n";
 
 	for (const LocationConfig& location : locationVec_)
 	{
-		std::cout << "Location: " << location.getName() << "\n";
+		// std::cout << "Location: " << location.getName() << "\n";
+		// std::cout << location.getName() << " vs " << requestLoc << "\n";
 		if (requestLoc == location.getName())
 		{
+			
 			request_location_ = location; // TODO: throw this into another function where we check returns!
 			valid_location_ = true;
 

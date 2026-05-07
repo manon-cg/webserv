@@ -153,12 +153,12 @@ namespace ft
 		});
 	};
 
-	std::string_view getFileExtension(std::string_view sv)
+	std::string	getFileExtension(std::string_view sv)
 	{
 		const std::size_t dot_pos = sv.find_last_of('.');
 		if (dot_pos == std::string_view::npos) return {};
 
-		return sv.substr(dot_pos);
+		return std::string(sv.substr(dot_pos));
 	}
 
 	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
