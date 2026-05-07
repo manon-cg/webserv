@@ -153,6 +153,14 @@ namespace ft
 		});
 	};
 
+	std::string_view getFileExtension(std::string_view sv)
+	{
+		const std::size_t dot_pos = sv.find_last_of('.');
+		if (dot_pos == std::string_view::npos) return {};
+
+		return sv.substr(dot_pos);
+	}
+
 	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
 	{
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
