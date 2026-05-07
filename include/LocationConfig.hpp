@@ -75,6 +75,7 @@ class LocationConfig
 		// getters - TODO: eval which we need
 		std::map<std::string, std::string>	getCgiTypes() const;
 		std::string	getName() const;
+		std::vector<std::string> 	getMethods() const;
 
 };
 

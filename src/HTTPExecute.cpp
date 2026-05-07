@@ -21,11 +21,36 @@ HTTPExecute::HTTPExecute(const HTTPParser& parser) :
 	valid_location_(parser.getValidLocation()),
 	request_location_(parser.getLocation())
 {
-
+	if (parser.getValidLocation())
+	{
+		allowed_methods_ = request_location_.getMethods();
+	}
+	else
+	{
+		allowed_methods_ = parser.getAllowedMethods();
+	}
 }
 
+/** Returns true if e_method is allowed in the server or location. */
+bool HTTPExecute::checkIfMethodAllowed(EMethod e_method)
+{
+	// turn e_method into string
+	std::string methodString = toString(e_method);
+
+	// try to find method in allowed_methods_ vector
+	if (std::find(allowed_methods_.begin(), allowed_methods_.end(),
+	               methodString) == allowed_methods_.end())
+		return false;
+	return true;
+}
+
+/** Checks which method is to be executed, determine if it is allowed in this
+ * server or location, and if so execute it. */
 void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 {
+	checkIfMethodAllowed(e_method); // if not: store an error code!
+	// if yes, go into theswitch
+
 	switch (e_method)
 	{
 		case EMethod::GET:
@@ -263,7 +288,6 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 
 	// make a cgi finder function? by comparing the cgis from the location
 	// against the extension of the target
-	
 
 	/** TEST FOR EXECUTING A CGI(can be implemented more broadly later) */
 	if (request_target_ == "/goodbye.py")

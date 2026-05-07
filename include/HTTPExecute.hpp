@@ -18,6 +18,7 @@ class HTTPExecute
 		HTTPExecute(const HTTPParser& parser);
 		HTTPResponse generateHTTPResponse();
 		void executeRequest(std::string activeDirectory, EMethod e_method);
+		bool checkIfMethodAllowed(EMethod e_method);
 
 		std::string getResponseBody() const;
 		std::filesystem::path getTargetPath() const;
@@ -50,7 +51,8 @@ class HTTPExecute
 		std::size_t content_length_ {0};
 		bool valid_location_;
 		LocationConfig request_location_;
-
+		std::vector<std::string> allowed_methods_;
+	
 
 		void	handlePOST(std::string activeDirectory) noexcept;
 		void	handleGET(std::string activeDirectory);

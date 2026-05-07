@@ -315,6 +315,11 @@ std::string	LocationConfig::getName() const
 	return name_;
 }
 
+std::vector<std::string>	LocationConfig::getMethods() const
+{
+	return methods_;
+}
+
 /** Debug function for printing location content more easily. */
 void	LocationConfig::printLocation(void)
 {
@@ -353,5 +358,4 @@ void	LocationConfig::printLocation(void)
 		std::cout << p.second << "\n";
 	}
 
-	// not printed :cgi
 }

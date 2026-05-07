@@ -22,7 +22,8 @@ HTTPParser::HTTPParser(const Client& client, const Server& server) :
 	field_line_limit_(server.getFieldlineLimit()),
 	client_fd_(client.getFD()),
 	server_fd_(server.getServerFD()),
-	server_port_(server.getPort())
+	server_port_(server.getPort()),
+	allowed_methods_(server.getMethods())
 {
 
 }
@@ -512,4 +513,9 @@ LocationConfig HTTPParser::getLocation() const
 bool HTTPParser::getValidLocation() const
 {
 	return valid_location_;
+}
+
+std::vector<std::string>	HTTPParser::getAllowedMethods() const
+{
+	return allowed_methods_;
 }

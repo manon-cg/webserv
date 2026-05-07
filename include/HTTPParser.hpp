@@ -49,6 +49,7 @@ class HTTPParser : public HTTPRules
 							ft::CaseInsensitiveEqual> getFieldLineMap() const;
 		LocationConfig getLocation() const;
 		bool getValidLocation() const;
+		std::vector<std::string> 	getAllowedMethods() const;
 
 	private:
 		enum class ERequestState
@@ -83,6 +84,7 @@ class HTTPParser : public HTTPRules
 		int server_port_;
 		bool	valid_location_ {false};
 		LocationConfig request_location_; // TODO: default value for when there's no location?
+		std::vector<std::string> allowed_methods_;
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;
