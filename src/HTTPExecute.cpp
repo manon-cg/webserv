@@ -38,6 +38,8 @@ bool HTTPExecute::checkIfMethodAllowed(EMethod e_method)
 	// turn e_method into string
 	std::string methodString = toString(e_method);
 
+	std::cout << "Method being checked: " << methodString << " with nbr " << (int)e_method << "\n";
+
 	// try to find method in allowed_methods_ vector
 	if (std::find(allowed_methods_.begin(), allowed_methods_.end(),
 				methodString) == allowed_methods_.end())
@@ -49,14 +51,18 @@ bool HTTPExecute::checkIfMethodAllowed(EMethod e_method)
  * server or location, and if so execute it. */
 void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 {
+	// TODO: add a check to see if the parser already set a status code!
+	// if so: probably don't need to try execution
+	
 	if (!checkIfMethodAllowed(e_method))
 	{
 		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
 		return;
 	}
 	if (valid_location_)
-	{	
+	{
 		activeDirectory = request_location_.getRoot();
+		std::cout << "replaced active dir with: " << activeDirectory << "\n";
 	}
 	switch (e_method)
 	{
@@ -108,17 +114,41 @@ std::filesystem::path HTTPExecute::getTargetPath() const
 
 // static void	handleFile()
 
+/** TODO: split between handledirget and handledirpost? */
 void	HTTPExecute::handleDirectory(std::string activeDirectory)
 {
+	std::cout << "In handledirectory\n";
+	
+	/** Testing: echo -e "GET /new-page/ HTTP/1.1\r\n\r\n" | nc localhost 8080 */
+	/** with config file middlelocation */
+
+
 	std::filesystem::path fullDir;
 	if (request_target_ != "/")
 		fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
 	else
 		fullDir = std::filesystem::path(activeDirectory);
+
+	std::cout << "full dir we're going for: " << fullDir << "\n";
+	std::cout << "active dir: " << activeDirectory << "\n";
+	
 	if (!std::filesystem::exists(fullDir))
-		target_path_ = "www/defaulterror.html";
+	{
+		// target_path_ = "www/defaulterror.html";
+		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+		// store other stuff we need for response? or will this be enough for the response builder?
+		return ;
+	}
 	else
 	{
+		/**
+		 * 1) if there's a file called index.html or index.htm, grab that content
+		 * 1b) should those be the names? or should the name be whatever is
+		 * 		stored in index_ for that location/server?
+		 * 2) check if autoindex is on, if yes run generateAutoIndex(foldername);
+		 * 		if not, 403 makes sense, or we can be secretive and do 404
+		*/
+
 		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
 		for (const auto& index : index_files)
 		{
@@ -139,38 +169,20 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 
 	// determine if this is CGI
 	std::string extension = ft::getFileExtension(request_target_);
-	if (request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
+	std::cout << "EXTENSION FOUND: " << extension << "\n";
+	if (extension.length() > 0 && request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
 	{
 		cgi_path_ = request_location_.getCgiTypes()[extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		handleGetCgi(activeDirectory);
+		return ;
 	}
 	else // split this up into multiple functions as well (handleDirectory etc)
 	{
 		if (request_target_.back() == '/') // requested resource is a directory
 		{
-			//handleDirectory(request_target_);
-			std::filesystem::path fullDir;
-			if (request_target_ != "/")
-				fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
-			else
-				fullDir = std::filesystem::path(activeDirectory);
-			if (!std::filesystem::exists(fullDir))
-				target_path_ = "www/defaulterror.html";
-			else
-			{
-				std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
-				for (const auto& index : index_files)
-				{
-					std::filesystem::path fullPath = fullDir / index;
-					if (std::filesystem::exists(fullPath))
-					{
-						//handleFile(fullPath);
-						target_path_ = fullPath.string();
-						break ;
-					}
-				}
-			}
+			handleDirectory(activeDirectory);
+			return ; // return code!
 		}
 		else
 			//handleFile(request_target_);
@@ -187,14 +199,6 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 		}
 		else
 			infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
-
-		/** check if target is a folder -> if so:
-		 * 1) if there's a file called index.html or index.htm, grab that content
-		 * 1b) should those be the names? or should the name be whatever is
-		 * 		stored in index_ for that location/server?
-		 * 2) check if autoindex is on, if yes run generateAutoIndex(foldername);
-		 * 		if not, 403 makes sense, or we can be secretive and do 404
-		*/
 
 		if (!infile)
 		{
@@ -281,7 +285,7 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 		cmds[0] = strdup(cgi_path_.c_str());
 		cmds[1] = strdup(target_path_.c_str());
 		cmds[2] = NULL;
-		execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
+		execve(cgi_path_.c_str(), cmds, cgi.getEnvp().data());
 
 	}
 	else
@@ -296,7 +300,8 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 		}
 		std::cout << "CHILD CONTENT: '" << childContent << "'\n";
 		// store response
-		cgi.setCgiResponse(childContent);
+		// cgi.setCgiResponse(childContent);
+		cgi_response_ = childContent;
 
 		/**
 		from subj "If no content_length is returned from the CGI,
@@ -315,7 +320,6 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 {
 	int position = request_location_.getName().length();
 	target_path_ = activeDirectory.substr(1) + request_target_.substr(position);
-
 
 	int input_pipe[2];
 	int output_pipe[2];
@@ -380,11 +384,10 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		}
 		std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
 		// child content should be stored in response -> can contain headers & a body
-		cgi.setCgiResponse(childContent);
-
-		// function to turn CGI response into an actual response?
-		// or store CGI response in the executor and go from there?
-
+		// cgi.setCgiResponse(childContent);
+		/** for response builder, it seems more practical to store cgi response in execute
+		object instead of cgi object */
+		
 		return;
 	}
 
@@ -429,4 +432,9 @@ std::string HTTPExecute::getMessageBody() const
 std::vector<std::string> HTTPExecute::getAllowedMethods() const
 {
 	return allowed_methods_;
+}
+
+std::string	HTTPExecute::getCgiResponse() const
+{
+	return cgi_response_;
 }

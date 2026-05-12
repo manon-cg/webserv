@@ -35,6 +35,7 @@ class HTTPExecute
 					std::vector<std::string_view>,
 					ft::CaseInsensitiveHash,
 					ft::CaseInsensitiveEqual> getFieldLineMap() const;
+		std::string	getCgiResponse() const;
 
 	private:
 		std::string response_body_; // if execute() generates a body to be used in response
@@ -54,6 +55,7 @@ class HTTPExecute
 		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
 		std::string	cgi_path_; // stored at a later point if it is CGI
+		std::string cgi_response_ {}; // string read from CGI
 
 		void	handlePOST(std::string activeDirectory) noexcept;
 		void	handleGET(std::string activeDirectory);

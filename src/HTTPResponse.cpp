@@ -19,7 +19,8 @@ HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPat
 												field_line_(execute.getFieldLine()),
 												allowed_methods_(execute.getAllowedMethods()),												
 												code_(execute.getStatusCode()),
-												body_(execute.getResponseBody())
+												body_(execute.getResponseBody()),
+												cgi_response_(execute.getCgiResponse())
 												
 {
 	// when there's a getter for field_line_map, copy that as well
@@ -29,35 +30,46 @@ HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPat
 /** Create a response_ string from the other variables stored in the object. */
 int	HTTPResponse::buildResponse()
 {
-	// set length properly
-	contentLength_ = body_.length();
-
-	// compose the message
-	// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
-	response_ = http_version_ + " " + toString(code_) + "\r\n";
-
-	// check if each header exists and otherwise don't print it
-	response_ += "Content-Type: " + getContentType() + "\r\n";
-	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
-	if (code_ == EHTTPStatusCode::METHOD_NOT_ALLOWED)
+	if (cgi_response_.length() > 0)
 	{
-		response_ += "Allow: ";
-		for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
+		response_ = http_version_ + " " + toString(code_) + "\r\n";
+		response_ += cgi_response_;
+		/** could possibly move this to a second function where the cgi_response_
+		is properly parsed and we can add missing headers if needed ? */
+	}
+	else
+	{
+		// set length properly
+		contentLength_ = body_.length();
+
+		// compose the message
+		// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
+		response_ = http_version_ + " " + toString(code_) + "\r\n";
+
+		// check if each header exists and otherwise don't print it
+		response_ += "Content-Type: " + getContentType() + "\r\n";
+		response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
+		if (code_ == EHTTPStatusCode::METHOD_NOT_ALLOWED)
 		{
-			if (idx > 0)
-				response_ += ", ";
-			response_ += allowed_methods_[idx];
+			response_ += "Allow: ";
+			for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
+			{
+				if (idx > 0)
+					response_ += ", ";
+				response_ += allowed_methods_[idx];
+			}
+			response_ += "\r\n";
 		}
-		response_ += "\r\n";
+
+		/** add each existing header, some kind of check to see which exist or just
+		add all of them and some are empty strings? */
+		// response_ += "And now the other headers, etc, etc.\r\n";
+
+		/** body grabbed from request */
+		response_ += "\r\n" + body_ + "\r\n";
+		//printResponse();
 	}
 
-	/** add each existing header, some kind of check to see which exist or just
-	add all of them and some are empty strings? */
-	// response_ += "And now the other headers, etc, etc.\r\n";
-
-	/** body grabbed from request */
-	response_ += "\r\n" + body_ + "\r\n";
-	//printResponse();
 	return 0;
 }
 

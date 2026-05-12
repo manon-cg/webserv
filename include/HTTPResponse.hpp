@@ -53,6 +53,7 @@ class HTTPResponse
 		std::string contentType_ {"image/vnd.microsoft.icon"}; // normal default should probably text/html
 		int			contentLength_ {0};
 		std::string body_ {"This is a default response!\n"};
+		std::string cgi_response_ {}; // can contain headers & body, provided if request was CGI
 };
 
 #endif /* HTTPResponse_HPP */
