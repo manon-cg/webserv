@@ -339,7 +339,10 @@ std::string	LocationConfig::getUploadPath() const
 	return upload_path_;
 }
 
-
+bool	LocationConfig::getAutoIndex() const
+{
+	return autoindex_;
+}
 
 /** Debug function for printing location content more easily. */
 void	LocationConfig::printLocation(void)

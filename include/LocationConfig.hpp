@@ -79,6 +79,7 @@ class LocationConfig
 		std::string getRoot() const;
 		std::string getIndex() const;
 		std::string	getUploadPath() const;
+		bool		getAutoIndex() const;
 
 };
 

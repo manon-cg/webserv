@@ -147,3 +147,8 @@ std::string	Server::getIndex() const
 {
 	return index_;
 }
+
+bool	Server::getAutoIndex() const
+{
+	return auto_index_;
+}

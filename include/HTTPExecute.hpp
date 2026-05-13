@@ -15,6 +15,12 @@ class HTTPResponse;
 class HTTPExecute
 {
 	public:
+		enum class EHandleDirReturn {
+		STORED_FILE,
+		STORED_AUTOINDEX,
+		NONE_AVAILABLE
+		};	
+	
 		HTTPExecute(const HTTPParser& parser);
 		HTTPResponse generateHTTPResponse();
 		void executeRequest(std::string activeDirectory, EMethod e_method);
@@ -22,7 +28,7 @@ class HTTPExecute
 
 		std::string getResponseBody() const;
 		std::filesystem::path getTargetPath() const;
-		void handleDirectory(std::string activeDirectory);
+		EHandleDirReturn	handleDirectory(std::string activeDirectory);
 		void updateRequestTarget(std::string locationName);
 
 		EHTTPStatusCode getStatusCode() const;
@@ -37,6 +43,7 @@ class HTTPExecute
 					ft::CaseInsensitiveHash,
 					ft::CaseInsensitiveEqual> getFieldLineMap() const;
 		std::string	getCgiResponse() const;
+		void		generateAutoIndex(std::string folderName);
 
 	private:
 		std::string response_body_; // if execute() generates a body to be used in response
@@ -59,6 +66,7 @@ class HTTPExecute
 		std::string cgi_response_ {}; // string read from CGI
 		std::string index_ {}; // from config file
 		std::string upload_path_; // from config file
+		bool		auto_index_; // from config file
 
 		void	handlePOST(std::string activeDirectory) noexcept;
 		void	handleGET(std::string activeDirectory);

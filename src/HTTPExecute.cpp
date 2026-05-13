@@ -13,6 +13,13 @@
 #include <string.h>
 #include <wait.h>
 
+// autoindex:
+#include <string>
+#include <iostream>
+#include <dirent.h>
+#include <sys/types.h>
+
+
 HTTPExecute::HTTPExecute(const HTTPParser& parser) :
 	e_method_(parser.getMethod()),
 	field_line_(parser.getFieldLine()),
@@ -23,7 +30,8 @@ HTTPExecute::HTTPExecute(const HTTPParser& parser) :
 	valid_location_(parser.getValidLocation()),
 	request_location_(parser.getLocation()),
 	index_(parser.getIndex()),
-	upload_path_(parser.getUploadPath())
+	upload_path_(parser.getUploadPath()),
+	auto_index_(parser.getAutoIndex())
 {
 	if (parser.getValidLocation())
 	{
@@ -126,10 +134,8 @@ std::filesystem::path HTTPExecute::getTargetPath() const
  */
 /** Function during execution if the method is GET. Add a return value later. */
 
-// static void	handleFile()
-
 /** TODO: split between handledirget and handledirpost? */
-void	HTTPExecute::handleDirectory(std::string activeDirectory)
+HTTPExecute::EHandleDirReturn	HTTPExecute::handleDirectory(std::string activeDirectory)
 {
 	std::cout << "In handledirectory\n";
 
@@ -156,7 +162,7 @@ void	HTTPExecute::handleDirectory(std::string activeDirectory)
 		// target_path_ = "www/defaulterror.html";
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		// store other stuff we need for response? or will this be enough for the response builder?
-		return ;
+		return EHandleDirReturn::NONE_AVAILABLE;
 	}
 	else
 	{	
@@ -172,12 +178,17 @@ void	HTTPExecute::handleDirectory(std::string activeDirectory)
 		{
 			target_path_ = fullPath.string();
 			std::cout << "target_path is now: " << target_path_ << "\n";
-			return ;
+			return EHandleDirReturn::STORED_FILE;
 		}
 
 		// if that file doesn't exist, see if autoindex is on
-		// we have a generateAutoIndex(foldername) function
-
+		if (valid_location_)
+			auto_index_ = request_location_.getAutoIndex();
+		if (auto_index_)
+		{
+			generateAutoIndex(fullDir); // return val for possible errors?
+			return EHandleDirReturn::STORED_AUTOINDEX;
+		}
 
 		// if neither of those, see if the standard names exist? or skip this part?
 		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
@@ -187,12 +198,13 @@ void	HTTPExecute::handleDirectory(std::string activeDirectory)
 			if (std::filesystem::exists(fullPath))
 			{
 				target_path_ = fullPath.string();
-				return ;
+				return EHandleDirReturn::STORED_FILE;
 			}
 		}
 
-		// if none of those, 404?
-		
+		// if none of those, 404? TODO: check that this is passed on outside
+		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+		return EHandleDirReturn::NONE_AVAILABLE;
 	}
 }
 
@@ -210,12 +222,18 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 		handleGetCgi(activeDirectory);
 		return ;
 	}
+	EHandleDirReturn returnVal = EHandleDirReturn::STORED_FILE;
 	if (request_target_.back() == '/') // requested resource is a directory
 	{
-		handleDirectory(activeDirectory);
+		returnVal = handleDirectory(activeDirectory);
+		if (returnVal == EHandleDirReturn::NONE_AVAILABLE)
+			return ;
 	}
 	else
 		target_path_ = activeDirectory + request_target_;
+	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
+		return ; // with a code to demonstrate we have a response body now
+
 	std::cout << "trying to open: " << target_path_ << "\n";
 
 	if (!std::filesystem::exists(target_path_))
@@ -226,7 +244,7 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 	}
 	// do something with the file content? just storing it as the response body now
 	// if the type is an image we need to do something different bc it looks Bad
-	
+
 	std::ifstream infile;
 	infile.open(target_path_);
 	if (infile.fail())
@@ -263,9 +281,19 @@ request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes
 
 	std::cout << "upload path: " << upload_path_ << "\n";
 
-	// check if upload_path folder exists in case there needs to be an error?
-	// store body from post as a new file? how do we decide the name of the file?
-
+	// check if upload_path folder exists in case there needs to be an error
+	if (!std::filesystem::exists(upload_path_))
+	{
+		std::cerr << "upload path not found!\n";
+		e_status_code_ = EHTTPStatusCode::NOT_FOUND; // or diff error?
+		// other response stuff stored?
+		return ;
+	}
+	// generate new file with 16 random characters as title
+	// extension can be based on the file type passed by request header
+	// content of the file should be the entire body
+	// any other relevant info from headers?
+	// if success: 201
 }
 
 /** Executes a CGI get request. */
@@ -423,6 +451,49 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 
 }
 
+/** Generate a HTML page containing an index page for the folder in folderName.
+ * Stores the pages in response_body_.
+*/
+void	HTTPExecute::generateAutoIndex(std::string folderName)
+{
+	std::cout << "generating autoindex for: " << folderName << "\n";
+	
+	std::string pageContent = "<!DOCTYPE html>\n<html>\n<body>\n";
+	pageContent += "<h1>Autoindex " + folderName + "</h1>\n<p>\n<ul>\n";
+
+	// open folder
+	// returns a pointer to the first item in the directory with name
+	DIR *dir;
+	dir = opendir(folderName.c_str());
+	if (!dir)
+	{
+		std::cerr << "Failed to open folder!\n";
+		return ; // store status code; more response stuff?
+	}
+
+	// keeps reading and storing in dirstruct, then storing the name in pageContent
+	while (1)
+	{
+		struct dirent *dirstruct = readdir(dir);
+		if (!dirstruct)
+			break ;
+		pageContent += "<li>";
+		pageContent += dirstruct->d_name;
+		pageContent += "</li>\n";
+	}
+
+	// free dir created by opendir() -> free() is not in allowed functions
+	closedir(dir);
+
+	pageContent += "</ul>\n</p>\n</body>\n</html>\n";
+
+	std::cout << BRIGHT_YELLOW "AUTOINDEX:\n" RESET;
+	std::cout << pageContent;
+	std::cout << BRIGHT_YELLOW "---------\nEND AUTOINDEX:\n" RESET;
+
+	response_body_ = pageContent;
+	return ; // success
+}
 
 EMethod HTTPExecute::getMethod() const
 {

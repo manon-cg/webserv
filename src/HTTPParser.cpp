@@ -25,7 +25,8 @@ HTTPParser::HTTPParser(const Client& client, const Server& server) :
 	server_port_(server.getPort()),
 	index_(server.getIndex()),
 	allowed_methods_(server.getMethods()),
-	upload_path_(server.getUploadPath())
+	upload_path_(server.getUploadPath()),
+	auto_index_(server.getAutoIndex())
 {
 
 }
@@ -546,4 +547,9 @@ std::string	HTTPParser::getIndex() const
 std::string	HTTPParser::getUploadPath() const
 {
 	return upload_path_;
+}
+
+bool	HTTPParser::getAutoIndex() const
+{
+	return auto_index_;
 }

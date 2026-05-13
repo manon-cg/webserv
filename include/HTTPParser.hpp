@@ -52,6 +52,7 @@ class HTTPParser : public HTTPRules
 		std::vector<std::string> 	getAllowedMethods() const;
 		std::string getIndex() const;
 		std::string getUploadPath() const;
+		bool		getAutoIndex() const;
 
 	private:
 		enum class ERequestState
@@ -89,6 +90,7 @@ class HTTPParser : public HTTPRules
 		LocationConfig request_location_; // TODO: default value for when there's no location?
 		std::vector<std::string> allowed_methods_;
 		std::string upload_path_;
+		bool		auto_index_;
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;
