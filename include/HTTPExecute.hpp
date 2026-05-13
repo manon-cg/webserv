@@ -58,6 +58,7 @@ class HTTPExecute
 		std::string	cgi_path_; // stored at a later point if it is CGI
 		std::string cgi_response_ {}; // string read from CGI
 		std::string index_ {}; // from config file
+		std::string upload_path_; // from config file
 
 		void	handlePOST(std::string activeDirectory) noexcept;
 		void	handleGET(std::string activeDirectory);

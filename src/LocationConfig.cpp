@@ -334,6 +334,12 @@ std::string	LocationConfig::getIndex() const
 	return index_;
 }
 
+std::string	LocationConfig::getUploadPath() const
+{
+	return upload_path_;
+}
+
+
 
 /** Debug function for printing location content more easily. */
 void	LocationConfig::printLocation(void)

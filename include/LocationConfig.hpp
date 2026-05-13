@@ -78,6 +78,7 @@ class LocationConfig
 		std::vector<std::string> 	getMethods() const;
 		std::string getRoot() const;
 		std::string getIndex() const;
+		std::string	getUploadPath() const;
 
 };
 

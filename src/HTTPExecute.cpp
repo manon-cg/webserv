@@ -22,7 +22,8 @@ HTTPExecute::HTTPExecute(const HTTPParser& parser) :
 	content_length_(parser.getContentLength()),
 	valid_location_(parser.getValidLocation()),
 	request_location_(parser.getLocation()),
-	index_(parser.getIndex())
+	index_(parser.getIndex()),
+	upload_path_(parser.getUploadPath())
 {
 	if (parser.getValidLocation())
 	{
@@ -209,48 +210,35 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 		handleGetCgi(activeDirectory);
 		return ;
 	}
-	else // split this up into multiple functions as well (handleDirectory etc)
+	if (request_target_.back() == '/') // requested resource is a directory
 	{
-		if (request_target_.back() == '/') // requested resource is a directory
-		{
-			handleDirectory(activeDirectory);
-		}
-		else
-			//handleFile(request_target_);
-			// TODO: this is server root, not involving location root
-			target_path_ = activeDirectory + request_target_; // replace this with the index file if present, tis just a placeholder for now
-		std::cout << "trying to open: " << target_path_ << "\n";
-
-		// temp hardcoding while we figure out what to do with /
-		// if (request_target_.compare("/favicon.ico") == 0)
-		// {
-		// 	std::cout << "opening favicon\n";
-		// 	infile.open("favicon.ico", std::ios::in | std::ios::binary);
-		// }
-		// else
-		// 	infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
-
-		if (!std::filesystem::exists(target_path_))
-		{
-			std::cerr << "ERROR (remove message): GET request file not opened\n";
-			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
-			return ;
-		}
-		// do something with the file content? just storing it as the response body now
-		// if the type is an image we need to do something different bc it looks Bad
-		
-		std::ifstream infile;
-		infile.open(target_path_);
-		// check fail -> could be not allowed
-		// e_status_code_ = EHTTPStatusCode::FORBIDDEN;
-		std::string line;
-		while (std::getline(infile, line))
-			response_body_ += line += "\n";
-
-		// check success of creating body? in case we need to change the status code from SUCCESS
-		infile.close();
+		handleDirectory(activeDirectory);
 	}
+	else
+		target_path_ = activeDirectory + request_target_;
+	std::cout << "trying to open: " << target_path_ << "\n";
 
+	if (!std::filesystem::exists(target_path_))
+	{
+		std::cerr << "ERROR (remove message): GET request file not opened\n";
+		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+		return ;
+	}
+	// do something with the file content? just storing it as the response body now
+	// if the type is an image we need to do something different bc it looks Bad
+	
+	std::ifstream infile;
+	infile.open(target_path_);
+	if (infile.fail())
+	{
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN; // or NOT_FOUND if we want privacy
+		return ;
+	}
+	std::string line;
+	while (std::getline(infile, line))
+		response_body_ += line += "\n";
+	// check success of creating body? in case we need to change the status code from SUCCESS
+	infile.close();
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should
@@ -261,11 +249,23 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
 	// determine if this is CGI
 	std::string extension = ft::getFileExtension(request_target_);
-	if (request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
+	if (extension.length() > 0 && valid_location_ && 
+request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
 	{
 		handlePostCgi(activeDirectory);
+		return ;
 	}
-	std::cout << "handlePOST currently being used to test CGIs only\n";
+	std::cout << "handlePOST non-cgi time (not doing anything yet)\n";
+ 
+	// overwrite upload_path with the one from location if relevant
+	if (valid_location_)
+		upload_path_ = request_location_.getUploadPath();
+
+	std::cout << "upload path: " << upload_path_ << "\n";
+
+	// check if upload_path folder exists in case there needs to be an error?
+	// store body from post as a new file? how do we decide the name of the file?
+
 }
 
 /** Executes a CGI get request. */
