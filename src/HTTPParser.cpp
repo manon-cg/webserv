@@ -26,7 +26,7 @@ HTTPParser::HTTPParser(const Client& client, const Server& server) :
 	index_(server.getIndex()),
 	allowed_methods_(server.getMethods())
 {
-	
+
 }
 
 void HTTPParser::appendMessageBody(std::string_view data) noexcept
@@ -295,7 +295,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 	}
 
 	auto host_header = field_line_map_.find("Host");
-	if (!(host_header->second.size() != 1 && host_header->second.at(0) != hostname_))
+	if (host_header->second.size() != 1 || host_header->second.at(0) != hostname_)
 		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	// Figure out what the message body is
