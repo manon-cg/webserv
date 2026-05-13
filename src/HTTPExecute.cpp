@@ -3,6 +3,7 @@
 #include "HTTPResponse.hpp"
 #include "CGI.hpp"
 #include "ft.hpp"
+#include "http_utils.hpp"
 #include "colors.hpp"
 #include <fstream>
 // #include <cstring>
@@ -62,7 +63,8 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 {
 	// TODO: add a check to see if the parser already set a status code!
 	// if so: probably don't need to try execution
-	
+	if (http::error_status_codes.count(e_status_code_))
+		return;
 	if (!checkIfMethodAllowed(e_method))
 	{
 		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
@@ -129,7 +131,7 @@ std::filesystem::path HTTPExecute::getTargetPath() const
 void	HTTPExecute::handleDirectory(std::string activeDirectory)
 {
 	std::cout << "In handledirectory\n";
-	
+
 	/** Testing: echo -e "GET /new-page/ HTTP/1.1\r\n\r\n" | nc localhost 8080 */
 	/** with config file middlelocation */
 
@@ -271,9 +273,9 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 {
 	// by definition CGI will only happen when there's an active directory
 	// so replace the location name in the request_target_ with activedirectory
-	
+
 	std::cout << "active dir: " << activeDirectory << "\n";
-	
+
 	int position = request_location_.getName().length();
 	target_path_ = activeDirectory.substr(1) + request_target_.substr(position);
 
@@ -340,7 +342,7 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 		*/
 
 		return;
-	}	
+	}
 }
 
 /** Executes a CGI post request. */
@@ -415,7 +417,7 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		// cgi.setCgiResponse(childContent);
 		/** for response builder, it seems more practical to store cgi response in execute
 		object instead of cgi object */
-		
+
 		return;
 	}
 
