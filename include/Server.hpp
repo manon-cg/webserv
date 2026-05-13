@@ -23,6 +23,7 @@ class	Server
 	int						URILimit_ {2048};
 	int						fieldlineLimit_ {120};
 	std::vector<std::string> 	allowed_methods_;
+	std::string				index_;
 
 	public:
 		Server(int fd, int port, ServerConfig config);
@@ -48,6 +49,7 @@ class	Server
 		int								getURILimit() const;
 		int								getFieldlineLimit() const;
 		std::vector<std::string>		getMethods() const;
+		std::string						getIndex() const;
 
 };
 

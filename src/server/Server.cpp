@@ -12,6 +12,7 @@ Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort
 	locations_ = Config.getLocations();
 	bodyLimit_ = Config.getClientMaxBodySize();
 	allowed_methods_ = Config.getMethods();
+	index_ = Config.getIndex();
 }
 
 int Server::addClient(int fd, Client& newClient)
@@ -140,4 +141,9 @@ int Server::getFieldlineLimit() const
 std::vector<std::string>	Server::getMethods() const
 {
 	return allowed_methods_;
+}
+
+std::string	Server::getIndex() const
+{
+	return index_;
 }

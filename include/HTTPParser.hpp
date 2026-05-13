@@ -50,6 +50,7 @@ class HTTPParser : public HTTPRules
 		LocationConfig getLocation() const;
 		bool getValidLocation() const;
 		std::vector<std::string> 	getAllowedMethods() const;
+		std::string getIndex() const;
 
 	private:
 		enum class ERequestState
@@ -82,6 +83,7 @@ class HTTPParser : public HTTPRules
 		int client_fd_;
 		int server_fd_;
 		int server_port_;
+		std::string index_;
 		bool	valid_location_ {false};
 		LocationConfig request_location_; // TODO: default value for when there's no location?
 		std::vector<std::string> allowed_methods_;

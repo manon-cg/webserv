@@ -329,6 +329,12 @@ std::string	LocationConfig::getRoot() const
 	return root_;
 }
 
+std::string	LocationConfig::getIndex() const
+{
+	return index_;
+}
+
+
 /** Debug function for printing location content more easily. */
 void	LocationConfig::printLocation(void)
 {

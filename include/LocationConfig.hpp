@@ -77,6 +77,7 @@ class LocationConfig
 		std::string	getName() const;
 		std::vector<std::string> 	getMethods() const;
 		std::string getRoot() const;
+		std::string getIndex() const;
 
 };
 

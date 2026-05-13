@@ -20,7 +20,8 @@ HTTPExecute::HTTPExecute(const HTTPParser& parser) :
 	field_line_map_(parser.getFieldLineMap()),
 	content_length_(parser.getContentLength()),
 	valid_location_(parser.getValidLocation()),
-	request_location_(parser.getLocation())
+	request_location_(parser.getLocation()),
+	index_(parser.getIndex())
 {
 	if (parser.getValidLocation())
 	{
@@ -47,6 +48,14 @@ bool HTTPExecute::checkIfMethodAllowed(EMethod e_method)
 	return true;
 }
 
+/** Updates the request_target_ variable by removing the location name from
+ * it, since we will be adding the location-specific root there instead.
+ */
+void HTTPExecute::updateRequestTarget(std::string locationName)
+{
+	request_target_.erase(0, locationName.length());
+}
+
 /** Checks which method is to be executed, determine if it is allowed in this
  * server or location, and if so execute it. */
 void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
@@ -63,6 +72,8 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 	{
 		activeDirectory = request_location_.getRoot();
 		std::cout << "replaced active dir with: " << activeDirectory << "\n";
+		updateRequestTarget(request_location_.getName());
+		std::cout << "request target is now: '" << request_target_ << "'\n";
 	}
 	switch (e_method)
 	{
@@ -122,44 +133,63 @@ void	HTTPExecute::handleDirectory(std::string activeDirectory)
 	/** Testing: echo -e "GET /new-page/ HTTP/1.1\r\n\r\n" | nc localhost 8080 */
 	/** with config file middlelocation */
 
-
 	std::filesystem::path fullDir;
 	if (request_target_ != "/")
+	{
 		fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
+	}
 	else
 		fullDir = std::filesystem::path(activeDirectory);
 
+	// take the / off the start of the path so exists will properly find it
+	fullDir = std::filesystem::relative(fullDir, "/");
+
 	std::cout << "full dir we're going for: " << fullDir << "\n";
 	std::cout << "active dir: " << activeDirectory << "\n";
-	
+
 	if (!std::filesystem::exists(fullDir))
 	{
+		std::cout << "directory not found!\n";
 		// target_path_ = "www/defaulterror.html";
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		// store other stuff we need for response? or will this be enough for the response builder?
 		return ;
 	}
 	else
-	{
-		/**
-		 * 1) if there's a file called index.html or index.htm, grab that content
-		 * 1b) should those be the names? or should the name be whatever is
-		 * 		stored in index_ for that location/server?
-		 * 2) check if autoindex is on, if yes run generateAutoIndex(foldername);
-		 * 		if not, 403 makes sense, or we can be secretive and do 404
-		*/
+	{	
+		// if there's a file with the name defined as index in config file, use that
+		std::string index_file;
+		if (valid_location_)
+			index_file = request_location_.getIndex();
+		else
+			index_file = index_;
+		std::filesystem::path fullPath = fullDir / index_file;
+		std::cout << "now looking for the file: " << index_file << "\n";
+		if (std::filesystem::exists(fullPath))
+		{
+			target_path_ = fullPath.string();
+			std::cout << "target_path is now: " << target_path_ << "\n";
+			return ;
+		}
 
+		// if that file doesn't exist, see if autoindex is on
+		// we have a generateAutoIndex(foldername) function
+
+
+		// if neither of those, see if the standard names exist? or skip this part?
 		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
 		for (const auto& index : index_files)
 		{
-			std::filesystem::path fullPath = fullDir / index;
+			fullPath = fullDir / index;
 			if (std::filesystem::exists(fullPath))
 			{
-				//handleFile(fullPath);
 				target_path_ = fullPath.string();
-				break ;
+				return ;
 			}
 		}
+
+		// if none of those, 404?
+		
 	}
 }
 
@@ -170,7 +200,7 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 	// determine if this is CGI
 	std::string extension = ft::getFileExtension(request_target_);
 	std::cout << "EXTENSION FOUND: " << extension << "\n";
-	if (extension.length() > 0 && request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
+	if (extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
 	{
 		cgi_path_ = request_location_.getCgiTypes()[extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
@@ -182,37 +212,35 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 		if (request_target_.back() == '/') // requested resource is a directory
 		{
 			handleDirectory(activeDirectory);
-			return ; // return code!
 		}
 		else
 			//handleFile(request_target_);
 			// TODO: this is server root, not involving location root
 			target_path_ = activeDirectory + request_target_; // replace this with the index file if present, tis just a placeholder for now
-		//std::cout << "trying to open: " << target_path_ << "\n";
-		std::ifstream infile;
-		// strip / or replace / with root directory!
-		// temp hardcoding while we figure out what to do with /
-		if (request_target_.compare("/favicon.ico") == 0)
-		{
-			std::cout << "opening favicon\n";
-			infile.open("favicon.ico", std::ios::in | std::ios::binary);
-		}
-		else
-			infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
+		std::cout << "trying to open: " << target_path_ << "\n";
 
-		if (!infile)
+		// temp hardcoding while we figure out what to do with /
+		// if (request_target_.compare("/favicon.ico") == 0)
+		// {
+		// 	std::cout << "opening favicon\n";
+		// 	infile.open("favicon.ico", std::ios::in | std::ios::binary);
+		// }
+		// else
+		// 	infile.open((std::string)target_path_, std::ios::in | std::ios::binary);
+
+		if (!std::filesystem::exists(target_path_))
 		{
 			std::cerr << "ERROR (remove message): GET request file not opened\n";
-			if (errno == EACCES)
-				e_status_code_ = EHTTPStatusCode::FORBIDDEN;
-				// do we need to add a body text/html for this?
-			else
-				e_status_code_ = EHTTPStatusCode::NOT_FOUND;
-				// do we need to add a body text/html for this?
+			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 			return ;
 		}
 		// do something with the file content? just storing it as the response body now
 		// if the type is an image we need to do something different bc it looks Bad
+		
+		std::ifstream infile;
+		infile.open(target_path_);
+		// check fail -> could be not allowed
+		// e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 		std::string line;
 		while (std::getline(infile, line))
 			response_body_ += line += "\n";

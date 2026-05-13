@@ -23,6 +23,7 @@ class HTTPExecute
 		std::string getResponseBody() const;
 		std::filesystem::path getTargetPath() const;
 		void handleDirectory(std::string activeDirectory);
+		void updateRequestTarget(std::string locationName);
 
 		EHTTPStatusCode getStatusCode() const;
 		EMethod getMethod() const;
@@ -56,6 +57,7 @@ class HTTPExecute
 		std::vector<std::string> allowed_methods_;
 		std::string	cgi_path_; // stored at a later point if it is CGI
 		std::string cgi_response_ {}; // string read from CGI
+		std::string index_ {}; // from config file
 
 		void	handlePOST(std::string activeDirectory) noexcept;
 		void	handleGET(std::string activeDirectory);

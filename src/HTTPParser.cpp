@@ -23,9 +23,10 @@ HTTPParser::HTTPParser(const Client& client, const Server& server) :
 	client_fd_(client.getFD()),
 	server_fd_(server.getServerFD()),
 	server_port_(server.getPort()),
+	index_(server.getIndex()),
 	allowed_methods_(server.getMethods())
 {
-
+	
 }
 
 void HTTPParser::appendMessageBody(std::string_view data) noexcept
@@ -524,4 +525,9 @@ bool HTTPParser::getValidLocation() const
 std::vector<std::string>	HTTPParser::getAllowedMethods() const
 {
 	return allowed_methods_;
+}
+
+std::string	HTTPParser::getIndex() const
+{
+	return index_;
 }
