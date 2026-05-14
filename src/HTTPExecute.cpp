@@ -24,6 +24,7 @@ HTTPExecute::HTTPExecute(const HTTPParser& parser) :
 	e_method_(parser.getMethod()),
 	field_line_(parser.getFieldLine()),
 	request_target_(parser.getRequestTarget()),
+	message_body_(parser.getMessageBody()),
 	e_status_code_(parser.getStatusCode()),
 	field_line_map_(parser.getFieldLineMap()),
 	content_length_(parser.getContentLength()),
@@ -259,6 +260,7 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 	infile.close();
 }
 
+
 /** Execute POST requests - currently specifically for CGI tests, but should
  * include checks to see if we need CGI at all.
  */
@@ -266,9 +268,9 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 {
 	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
 	// determine if this is CGI
-	std::string extension = ft::getFileExtension(request_target_);
-	if (extension.length() > 0 && valid_location_ && 
-request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
+	std::string target_extension = ft::getFileExtension(request_target_);
+	if (target_extension.length() > 0 && valid_location_ && 
+request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
 		handlePostCgi(activeDirectory);
 		return ;
@@ -281,6 +283,7 @@ request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes
 
 	std::cout << "upload path: " << upload_path_ << "\n";
 
+	upload_path_ = std::filesystem::relative(upload_path_, "/");
 	// check if upload_path folder exists in case there needs to be an error
 	if (!std::filesystem::exists(upload_path_))
 	{
@@ -289,11 +292,46 @@ request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes
 		// other response stuff stored?
 		return ;
 	}
-	// generate new file with 16 random characters as title
 	// extension can be based on the file type passed by request header
+	// bad request is already triggered by parser if there's no content type
+	std::string_view content_type = (field_line_map_["content-type"])[0];
+	std::string new_file_extension = getExtensionFromType(content_type);
+
+	// generate new file with 16 random characters as title
+	std::string file_name = ft::generateString(16);
+	std::cout << "filename: " << file_name << "\n";
+
+	// TODO: currently default just makes .txt, but we could implement some kind of
+	// unsupported media type thing?
+	std::cout << "going to make a post with type: " << content_type 
+	          << " and extension " << new_file_extension << "\n";
+	file_name += new_file_extension;
+	// TODO: create some kind of list of existing filenames so we never get the 
+	// same one twice? Or create some kind of while loop that keeps generating file names 
+	// until success?
+	std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
+	if (std::filesystem::exists(new_file_path))
+	{
+		std::cerr << "File name you're trying to create already exists!\n";
+		// TODO: instead of exiting here, try to find another name. 
+		// theoretically someone could try to create 6 * 10^27 files? but we'd have different problems.
+		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT;
+		return ;
+	}
+	std::ofstream outfile;
+	outfile.open(new_file_path);
+	if (outfile.fail())
+	{
+		std::cerr << "File name you're trying to create didn't open!\n";
+		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT; // which error would this be?
+		return ;
+	}
 	// content of the file should be the entire body
-	// any other relevant info from headers?
-	// if success: 201
+	// std::cout << "going to write into file!!!: " << message_body_ << "\n";
+	outfile << message_body_;
+	// TODO: any other relevant info from headers that should be put in the file
+	// TODO: make sure we a way to get 'location' into the response
+	e_status_code_ = EHTTPStatusCode::CREATED;
 }
 
 /** Executes a CGI get request. */
@@ -449,6 +487,27 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		return;
 	}
 
+}
+
+/** Returns an extension based on the content_type. Default .txt.
+ * Inverse of getContentType from HTTPResponse. */
+std::string HTTPExecute::getExtensionFromType(std::string_view content_type) const
+{
+	if (content_type == "text/html")
+		return ".html";
+	if (content_type == "text/htm")
+		return ".htm";
+	if (content_type == "image/png")
+		return ".png";
+	if (content_type == "image/jpeg")
+		return ".jpg"; // or .jpeg?
+	if (content_type == "image/vnd.microsoft.icon")
+		return ".ico";
+	if (content_type == "application/pdf")
+		return ".pdf";
+	if (content_type == "text/plain")
+		return ".txt";
+	return (".txt");
 }
 
 /** Generate a HTML page containing an index page for the folder in folderName.

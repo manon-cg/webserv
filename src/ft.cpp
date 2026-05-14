@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <random>
 
 namespace ft
 {
@@ -159,6 +160,22 @@ namespace ft
 		if (dot_pos == std::string_view::npos) return {};
 
 		return std::string(sv.substr(dot_pos));
+	}
+
+	/** Generates a random string with length 'size' if size is between 0-63. */
+	std::string generateString(unsigned int size)
+	{
+		if (size > 62)
+			size = 62;
+		const std::string chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+		std::random_device random_device;
+		// mersennse twister engine, 32 bit
+		std::mt19937 random_nbr_generator(random_device());
+
+		std::string random_string(chars);
+		std::shuffle(random_string.begin(), random_string.end(), random_nbr_generator);
+
+		return random_string.substr(0, size);
 	}
 
 	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const

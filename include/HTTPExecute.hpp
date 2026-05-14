@@ -43,7 +43,9 @@ class HTTPExecute
 					ft::CaseInsensitiveHash,
 					ft::CaseInsensitiveEqual> getFieldLineMap() const;
 		std::string	getCgiResponse() const;
+
 		void		generateAutoIndex(std::string folderName);
+		std::string getExtensionFromType(std::string_view content_type) const;
 
 	private:
 		std::string response_body_; // if execute() generates a body to be used in response

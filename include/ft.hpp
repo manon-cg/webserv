@@ -56,6 +56,11 @@ namespace ft
 	 */
 	std::string getFileExtension(std::string_view sv);
 
+	/**
+	 * @brief Returns a random string of length 'size'.
+	 */
+	std::string generateString(unsigned int size);
+
 	struct CaseInsensitiveHash
 	{
 		std::size_t operator()(std::string_view str) const;
