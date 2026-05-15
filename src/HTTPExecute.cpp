@@ -272,6 +272,8 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	if (target_extension.length() > 0 && valid_location_ && 
 request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
+		cgi_path_ = request_location_.getCgiTypes()[target_extension];
+		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		handlePostCgi(activeDirectory);
 		return ;
 	}
@@ -334,23 +336,34 @@ request_location_.getCgiTypes().find(target_extension) != request_location_.getC
 	e_status_code_ = EHTTPStatusCode::CREATED;
 }
 
+/** DEBUGGING ONLY. TODO: remove when we're confident it all works, since
+ * getcwd is not on the function list? or store it in utils somewhere
+ */
+void printCwd()
+{
+	char buffer[1024];  
+	if (::getcwd(buffer, 1024) != NULL) {
+		std::cout << "Current working directory: " << buffer << "\n";
+	} 
+	else {
+		std::cerr << "Error getting current working directory" << "\n";
+	}
+}
+
 /** Executes a CGI get request. */
 void HTTPExecute::handleGetCgi(std::string activeDirectory)
 {
-	// by definition CGI will only happen when there's an active directory
-	// so replace the location name in the request_target_ with activedirectory
-
 	std::cout << "active dir: " << activeDirectory << "\n";
+	target_path_ = request_target_.substr(1);
+	std::cout << "target path: " << target_path_ << "\n";
 
-	int position = request_location_.getName().length();
-	target_path_ = activeDirectory.substr(1) + request_target_.substr(position);
-
-	// presumably we have to set pipes so the output from the CGI can be grabbed again
+	// TODO: implement epoll with these pipes
 	int fds[2];
 	if (pipe(fds) == -1)
 	{
 		std::cerr << "Error: pipe() failed in GET handler.\n";
 		// return error
+		// store status code? or do that outside?
 		return ;
 	}
 
@@ -365,15 +378,25 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 	// std::cout << "trying to get target path '" << target_path_ << "' from cgi path '"
 	// 			<< cgi_path_ << "'\n";
 
-	pid_t pid = fork();
+	pid_t pid = ::fork();
 
 	if (pid == 0)
 	{
 		std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
 
+		// chdir into the active directory so CGI is run in the correct directory
+		printCwd();
+		if (::chdir((activeDirectory.substr(1)).c_str()) < 0)
+		{
+			std::cerr << "Debug: chdir failed.\n";
+			// set status code outside?
+			exit(1);
+		}
+		printCwd();
+
 		// set pipes
-		dup2(fds[0], STDIN_FILENO);
-		dup2(fds[1], STDOUT_FILENO);
+		::dup2(fds[0], STDIN_FILENO);
+		::dup2(fds[1], STDOUT_FILENO);
 
 		// find another way to make the inputs so we don't malloc stuff
 		char *cmds[3];
@@ -381,12 +404,18 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 		cmds[0] = strdup(cgi_path_.c_str());
 		cmds[1] = strdup(target_path_.c_str());
 		cmds[2] = NULL;
-		execve(cgi_path_.c_str(), cmds, cgi.getEnvp().data());
+		if (::execve(cgi_path_.c_str(), cmds, cgi.getEnvp().data()) < 0)
+		{
+			//TODO: if python tries to run a file that doesn't exist it stalls the whole thing
+			// will probably be solved by cgi timeout?
+			std::cerr << "DEBUG: execve fail\n";
+			::exit(1); // find a way to store the error code in parent
+		}
 
 	}
 	else
 	{
-		wait(NULL);
+		::wait(NULL);
 		// print what was put in stdout by the child process
 		std::string childContent;
 		if (CGI::readFromPipe(fds[0], childContent) < 0)
@@ -414,8 +443,12 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 /** Executes a CGI post request. */
 void HTTPExecute::handlePostCgi(std::string activeDirectory)
 {
-	int position = request_location_.getName().length();
-	target_path_ = activeDirectory.substr(1) + request_target_.substr(position);
+	// Since we're changing directory inside child process, the path to
+	// execute can just be the request_target_ minus /.
+	std::cout << "active dir: " << activeDirectory << "\n";
+	// target_path_ = activeDirectory.substr(1) + request_target_;
+	target_path_ = request_target_.substr(1);
+	std::cout << "target path: " << target_path_ << "\n";
 
 	int input_pipe[2];
 	int output_pipe[2];
@@ -446,6 +479,15 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
 		std::cout << "\n\nIn handlePOST child process!\n\n";
 
+		printCwd();
+		if (::chdir((activeDirectory.substr(1)).c_str()) < 0)
+		{
+			std::cerr << "Debug: chdir failed.\n";
+			// set status code outside?
+			exit(1);
+		}
+		printCwd();
+
 		// set pipes
 		dup2(input_pipe[0], STDIN_FILENO);
 		close(input_pipe[1]);
@@ -454,23 +496,30 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		close(output_pipe[0]);
 
 		// find another way to make the inputs so we don't malloc stuff
+		std::cerr << "target_path_: " << target_path_ << "\n";
+		std::cerr << "cgi_path: " << cgi_path_ << "\n";
 		char *cmds[3];
 		cmds[0] = strdup(cgi_path_.c_str());
+		// cmds[1] = strdup(target_path_.c_str());
 		cmds[1] = strdup(target_path_.c_str());
 		cmds[2] = NULL;
 
-		execve(cmds[0], cmds, cgi.getEnvp().data()); // env currently is just a copy of envp
+		if (::execve(cmds[0], cmds, cgi.getEnvp().data()) < 0)
+		{
+			std::cerr << "Debug: execve failed\n";
+			exit(1);
+		}
 
 	}
 	else
 	{
-		close(input_pipe[0]);
+		::close(input_pipe[0]);
 		// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
-		write(input_pipe[1], message_body_.c_str(), message_body_.length());
+		::write(input_pipe[1], message_body_.c_str(), message_body_.length());
 		// write(input_pipe[1], "hello", 5);
-		close(input_pipe[1]);
+		::close(input_pipe[1]);
 
-		wait(NULL);
+		::wait(NULL);
 
 		std::string childContent;
 		if (CGI::readFromPipe(output_pipe[0], childContent) < 0)
@@ -483,6 +532,7 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		// cgi.setCgiResponse(childContent);
 		/** for response builder, it seems more practical to store cgi response in execute
 		object instead of cgi object */
+		response_body_ = childContent;
 
 		return;
 	}
