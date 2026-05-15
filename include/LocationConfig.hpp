@@ -39,7 +39,8 @@ class LocationConfig
 		};
 
 		/** Location directives stored by {name, enum} */
-		const std::map<std::string, ELocationDirectives> directivesLoc = {
+		// TODO: see if we can make this const without messing up the copy assignment constructor
+		std::map<std::string, ELocationDirectives> directivesLoc = {
 			{"allow_methods", ELocationDirectives::ALLOW_METHODS},
 			{"autoindex", ELocationDirectives::AUTOINDEX}, 
 			{"cgi", ELocationDirectives::CGI_TYPES},
