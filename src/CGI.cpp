@@ -1,8 +1,10 @@
 #include "CGI.hpp"
+#include "http_utils.hpp"
+#include <iostream>
 #include <unistd.h>
 #include <charconv>
 
-CGI::CGI(const HTTPRequest& request) : request_(request)
+CGI::CGI(const HTTPExecute& executor) : executor_(executor)
 {
 	std::cout << "CGI Constructor called\n";
 }
@@ -25,7 +27,7 @@ void CGI::generateEnv() noexcept
 		}
 		else if (http::config_meta_values.count(meta_variable))
 		{
-			// TODO: Add a generateEnvConfig function
+			str += generateEnvConfig(meta_variable);
 		}
 		else if (http::request_meta_values.count(meta_variable))
 		{
@@ -33,7 +35,7 @@ void CGI::generateEnv() noexcept
 		}
 		else if (http::network_meta_values.count(meta_variable))
 		{
-			// TODO: Add a generateEnvNetwork function
+			str += generateEnvNetwork(meta_variable);
 		}
 		else if (http::unsupported_meta_values.count(meta_variable))
 		{
@@ -53,9 +55,96 @@ void CGI::generateEnv() noexcept
 	envp_.push_back(nullptr);
 }
 
+std::string CGI::generateEnvRequest(std::string_view meta_variable) noexcept
+{
+	if (meta_variable == "REQUEST_METHOD")
+	{
+		return toString(executor_.getMethod());
+	}
+	else if (meta_variable == "QUERY_STRING")
+	{
+		std::size_t questionmark_pos = executor_.getRequestTarget().find("?");
+		if (questionmark_pos == std::string_view::npos)
+			return {};
+
+		return std::string(executor_.getRequestTarget().substr(questionmark_pos + 1));
+	}
+	else if (meta_variable == "SCRIPT_NAME")
+	{
+		std::size_t questionmark_pos = executor_.getRequestTarget().find("?");
+		if (questionmark_pos == std::string_view::npos)
+			return {};
+
+		return std::string(executor_.getRequestTarget().substr(0, questionmark_pos));
+	}
+	else if (meta_variable == "CONTENT_TYPE")
+	{
+		if (executor_.getFieldLineMap().find("Content-Type") == executor_.getFieldLineMap().end())
+			return {};
+
+		return std::string(http::findHeaderValue(executor_.getFieldLine(), "Content-Type"));
+	}
+	else if (meta_variable == "CONTENT_LENGTH")
+	{
+		char buf[20];
+		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), executor_.getContentLength());
+		return std::string(buf, ptr);
+	}
+
+	return {};
+}
+
+std::string CGI::generateEnvConfig(std::string_view meta_variable) noexcept
+{
+	// inline const std::unordered_set config_meta_values =
+	// {
+	// 	"PATH_INFO"sv,
+	// 	"PATH_TRANSLATED"sv,
+	// 	"SERVER_NAME"sv,
+	// 	"SERVER_PORT"sv,
+	// };
+	if (meta_variable == "PATH_INFO")
+	{
+
+	}
+	else if (meta_variable == "PATH_TRANSLATED")
+	{
+
+	}
+	else if (meta_variable == "SERVER_NAME")
+	{
+
+	}
+	else if (meta_variable == "SERVER_PORT")
+	{
+
+	}
+
+	return {};
+}
+
+std::string CGI::generateEnvNetwork(std::string_view meta_variable) noexcept
+{
+	// inline const std::unordered_set network_meta_values =
+	// {
+	// 	"REMOTE_ADDR"sv,
+	// 	"REMOTE_HOST"sv,
+	// };
+	if (meta_variable == "REMOTE_ADDR")
+	{
+
+	}
+	else if (meta_variable == "REMOTE_HOST")
+	{
+
+	}
+
+	return {};
+}
+
 void CGI::generateEnvRemaining() noexcept
 {
-	for (const auto& field_line : request_.getFieldLineMap())
+	for (const auto& field_line : executor_.getFieldLineMap())
 	{
 		std::string env_str = "HTTP_";
 
@@ -76,45 +165,6 @@ void CGI::generateEnvRemaining() noexcept
 
 		envp_vec_.push_back(env_str);
 	}
-}
-
-std::string CGI::generateEnvRequest(std::string_view meta_variable) noexcept
-{
-	if (meta_variable == "REQUEST_METHOD")
-	{
-		return toString(request_.getMethod());
-	}
-	else if (meta_variable == "QUERY_STRING")
-	{
-		std::size_t questionmark_pos = request_.getRequestTarget().find("?");
-		if (questionmark_pos == std::string_view::npos)
-			return {};
-
-		return std::string(request_.getRequestTarget().substr(questionmark_pos + 1));
-	}
-	else if (meta_variable == "SCRIPT_NAME")
-	{
-		std::size_t questionmark_pos = request_.getRequestTarget().find("?");
-		if (questionmark_pos == std::string_view::npos)
-			return {};
-
-		return std::string(request_.getRequestTarget().substr(0, questionmark_pos));
-	}
-	else if (meta_variable == "CONTENT_TYPE")
-	{
-		if (request_.getFieldLineMap().find("Content-Type") == request_.getFieldLineMap().end())
-			return {};
-
-		return std::string(http::findHeaderValue(request_.getFieldLine(), "Content-Type"));
-	}
-	else if (meta_variable == "CONTENT_LENGTH")
-	{
-		char buf[20];
-		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), request_.getContentLength());
-		return std::string(buf, ptr);
-	}
-
-	return {};
 }
 
 /** Reads all input from pipe and stores in a string. Could be a general function? */

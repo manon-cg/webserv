@@ -8,6 +8,8 @@
 # include "ServerConfig.hpp"
 # include "LocationConfig.hpp"
 
+class Client;
+
 class	Server
 {
 	int						serverFd_;

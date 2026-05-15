@@ -1,5 +1,6 @@
 #include "HTTPResponse.hpp"
-#include "HTTPRequest.hpp"
+#include "HTTPParser.hpp"
+#include "HTTPExecute.hpp"
 #include <iostream>
 
 #include "colors.hpp"
@@ -7,17 +8,17 @@
 /** Default constructor */
 HTTPResponse::HTTPResponse()
 {
-	
+
 }
 
-/** Construct a HTTPResponse object out of a HTTPRequest object. */
-HTTPResponse::HTTPResponse(HTTPRequest request) : filepath_(request.getTargetPath()),
-												e_method_(request.getMethod()),
+/** Construct a HTTPResponse object out of a HTTPParser object. */
+HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPath()),
+												e_method_(execute.getMethod()),
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
-												field_line_(request.getFieldLine()),
-												code_(request.getStatusCode()),
-												body_(request.getResponseBody())
+												field_line_(execute.getFieldLine()),
+												code_(execute.getStatusCode()),
+												body_(execute.getResponseBody())
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";
@@ -32,7 +33,7 @@ int	HTTPResponse::buildResponse()
 	// compose the message
 	// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
 	response_ = http_version_ + " " + toString(code_) + "\r\n";
-	
+
 	// check if each header exists and otherwise don't print it
 	response_ += "Content-Type: " + getContentType() + "\r\n";
 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
