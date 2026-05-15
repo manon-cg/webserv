@@ -273,6 +273,7 @@ std::map<int, std::string>	ServerConfig::getErrorPages() const
 	return error_pages_;
 }
 
+
 /** Debug function to print server content. */
 void	ServerConfig::printServer(void)
 {

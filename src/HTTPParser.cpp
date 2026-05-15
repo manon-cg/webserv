@@ -22,7 +22,11 @@ HTTPParser::HTTPParser(const Client& client, const Server& server) :
 	field_line_limit_(server.getFieldlineLimit()),
 	client_fd_(client.getFD()),
 	server_fd_(server.getServerFD()),
-	server_port_(server.getPort())
+	server_port_(server.getPort()),
+	index_(server.getIndex()),
+	allowed_methods_(server.getMethods()),
+	upload_path_(server.getUploadPath()),
+	auto_index_(server.getAutoIndex())
 {
 
 }
@@ -44,7 +48,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
 		result = isHTTPMessage(request_);
-		if (!result.has_value()) return std::unexpected(result.error());
+		if (!result.has_value())
+		{
+			e_status_code_ = result.error();
+			return std::unexpected(result.error());
+		}
 		if (!result.value()) return false;
 	}
 
@@ -95,9 +103,15 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 std::expected<bool, EHTTPStatusCode> HTTPParser::checkResult(std::expected<bool, EHTTPStatusCode> result) noexcept
 {
 	if (!result.has_value())
+	{
+		e_status_code_ = result.error();
 		return std::unexpected(result.error());
+	}
 	if (!result.value() && e_request_status_ == ERequestStatus::TIMEOUT)
+	{
+		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	}
 	if (!result.value())
 		return false;
 
@@ -283,7 +297,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 	}
 
 	auto host_header = field_line_map_.find("Host");
-	if (!(host_header->second.size() != 1 && host_header->second.at(0) != hostname_))
+	if (host_header->second.size() != 1 || host_header->second.at(0) != hostname_)
 		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	// Figure out what the message body is
@@ -430,6 +444,36 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 	e_request_status_ = e_request_status;
 }
 
+/** Go through locations in locationVec, if their name matches the location
+ * of the request, store that location config in the requestLocation_ variable.
+ * Else: TODO?
+ */
+void	HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
+{
+	// std::cout << "target: " << request_target_ << "\n";
+	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
+	// std::cout << "requestLoc = " << requestLoc << "\n";
+
+	std::cout << "now going to check if '" << requestLoc << "' is a valid location.\n";
+
+	for (const LocationConfig& location : locationVec_)
+	{
+
+		// std::cout << "Location: " << location.getName() << "\n";
+		// std::cout << location.getName() << " vs " << requestLoc << "\n";
+		if (requestLoc == location.getName())
+		{
+
+			request_location_ = location; // TODO: throw this into another function where we check returns!
+			valid_location_ = true;
+			std::cout << "found a matching location\n";
+
+		}
+		// do some handling for infinite return loop there as well !
+	}
+	requestLoc = {};
+}
+
 EHTTPStatusCode HTTPParser::getStatusCode() const
 {
 	return e_status_code_;
@@ -478,4 +522,34 @@ EMessageBody HTTPParser::getMessageBodyType() const
 std::size_t HTTPParser::getContentLength() const
 {
 	return content_length_;
+}
+
+LocationConfig HTTPParser::getLocation() const
+{
+	return request_location_;
+}
+
+bool HTTPParser::getValidLocation() const
+{
+	return valid_location_;
+}
+
+std::vector<std::string>	HTTPParser::getAllowedMethods() const
+{
+	return allowed_methods_;
+}
+
+std::string	HTTPParser::getIndex() const
+{
+	return index_;
+}
+
+std::string	HTTPParser::getUploadPath() const
+{
+	return upload_path_;
+}
+
+bool	HTTPParser::getAutoIndex() const
+{
+	return auto_index_;
 }

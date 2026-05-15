@@ -32,8 +32,6 @@ namespace http
 	inline const std::unordered_set required_fields =
 	{
 		"Host"sv,
-		// "Content-Type"sv,
-		// "User-Agent"sv,
 	};
 
 	inline const std::unordered_set supported_http_versions =
@@ -78,6 +76,24 @@ namespace http
 		"500"sv,
 		"501"sv,
 		"505"sv,
+	};
+
+	inline const std::unordered_set error_status_codes =
+	{
+		EHTTPStatusCode::BAD_REQUEST,
+		EHTTPStatusCode::UNAUTHORIZED,
+		EHTTPStatusCode::FORBIDDEN,
+		EHTTPStatusCode::NOT_FOUND,
+		EHTTPStatusCode::METHOD_NOT_ALLOWED,
+		EHTTPStatusCode::REQUEST_TIMEOUT,
+		EHTTPStatusCode::CONTENT_TOO_LARGE,
+		EHTTPStatusCode::URI_TOO_LONG,
+		EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE,
+		EHTTPStatusCode::IM_A_TEAPOT,
+		EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE,
+		EHTTPStatusCode::INTERNAL_SERVER_ERROR,
+		EHTTPStatusCode::NOT_IMPLEMENTED,
+		EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED,
 	};
 
 	inline const std::unordered_set meta_variable_names =

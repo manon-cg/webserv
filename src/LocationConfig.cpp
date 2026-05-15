@@ -205,9 +205,13 @@ int LocationConfig::parseCGI(std::string str, std::map<std::string, std::string>
 	}
 
 	if (objCgiTypes.find(cgiType) != objCgiTypes.end())
+	{
 		std::cerr << "Config warning: CGI type " << cgiType
 					<< " defined multiple times in the same location and overwritten.\n";
-	objCgiTypes.emplace(cgiType, cgiPath);
+		objCgiTypes[cgiType] = cgiPath;
+	}
+	else
+		objCgiTypes.emplace(cgiType, cgiPath);
 
 	// }
 	// else
@@ -294,10 +298,34 @@ std::map<std::string, std::string>	LocationConfig::getCgiTypes() const
 	return cgi_types_;
 }
 
-/** Getter for allowed methods */
+std::string	LocationConfig::getName() const
+{
+	return name_;
+}
+
 std::vector<std::string>	LocationConfig::getMethods() const
 {
 	return methods_;
+}
+
+std::string	LocationConfig::getRoot() const
+{
+	return root_;
+}
+
+std::string	LocationConfig::getIndex() const
+{
+	return index_;
+}
+
+std::string	LocationConfig::getUploadPath() const
+{
+	return upload_path_;
+}
+
+bool	LocationConfig::getAutoIndex() const
+{
+	return autoindex_;
 }
 
 /** Debug function for printing location content more easily. */
