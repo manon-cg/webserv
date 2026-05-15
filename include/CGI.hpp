@@ -18,6 +18,8 @@ class CGI
 		std::vector<std::string> getEnvpVec() const;
 		std::vector<char*> getEnvp() const;
 
+		// void	setCgiResponse(std::string str);
+
 	private:
 		static constexpr int READSIZE {100};
 		HTTPExecute executor_;
@@ -26,6 +28,7 @@ class CGI
 		std::vector<char*> envp_;
 		std::unordered_set<std::string_view> added_meta_variables_;
 		std::unordered_set<std::string_view>::const_iterator meta_variable_it_ {http::meta_variable_names.begin()};
+		// std::string cgi_response_ {}; // string read from CGI
 
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::string generateEnvConfig(std::string_view meta_variable) noexcept;

@@ -41,9 +41,25 @@ namespace ft
 	 */
 	std::size_t countOccurrences(std::string_view haystack, std::string_view needle);
 
+	/**
+	 * @brief Replace every instance of `search` with `replace` in `str`.
+	 */
 	void strreplace(std::string& str, std::string_view search, std::string_view replace);
 
+	/**
+	 * @brief Case insensitive string comparsisons
+	 */
 	bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept;
+
+	/**
+	 * @brief Returns the file extension found in `sv`.
+	 */
+	std::string getFileExtension(std::string_view sv);
+
+	/**
+	 * @brief Returns a random string of length 'size'.
+	 */
+	std::string generateString(unsigned int size);
 
 	struct CaseInsensitiveHash
 	{

@@ -11,6 +11,8 @@ Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort
 	uploadPath_ = Config.getUploadPath();
 	locations_ = Config.getLocations();
 	bodyLimit_ = Config.getClientMaxBodySize();
+	allowed_methods_ = Config.getMethods();
+	index_ = Config.getIndex();
 }
 
 int Server::addClient(int fd, Client& newClient)
@@ -134,4 +136,19 @@ int Server::getURILimit() const
 int Server::getFieldlineLimit() const
 {
 	return fieldlineLimit_;
+}
+
+std::vector<std::string>	Server::getMethods() const
+{
+	return allowed_methods_;
+}
+
+std::string	Server::getIndex() const
+{
+	return index_;
+}
+
+bool	Server::getAutoIndex() const
+{
+	return auto_index_;
 }

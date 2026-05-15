@@ -22,6 +22,9 @@ class	Server
 	int						bodyLimit_ {1000};
 	int						URILimit_ {2048};
 	int						fieldlineLimit_ {120};
+	std::vector<std::string> 	allowed_methods_;
+	std::string				index_;
+	bool					auto_index_;
 
 	public:
 		Server(int fd, int port, ServerConfig config);
@@ -46,6 +49,9 @@ class	Server
 		int								getBodyLimit() const;
 		int								getURILimit() const;
 		int								getFieldlineLimit() const;
+		std::vector<std::string>		getMethods() const;
+		std::string						getIndex() const;
+		bool							getAutoIndex() const;
 
 };
 

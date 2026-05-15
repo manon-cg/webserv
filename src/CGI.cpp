@@ -188,6 +188,12 @@ int CGI::readFromPipe(int fd, std::string &content)
 	return 0;
 }
 
+// /** Store string as cgi_response_ variable. */
+// void	CGI::setCgiResponse(std::string str)
+// {
+// 	str = cgi_response_;
+// }
+
 std::vector<std::string> CGI::getEnvpVec() const
 {
 	return envp_vec_;
