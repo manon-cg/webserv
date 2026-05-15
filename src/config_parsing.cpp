@@ -136,3 +136,20 @@ int	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	}
 	return (int)EReturnValues::SUCCESS;		
 }
+
+/** Parse the content string attached to the hostname directive. If the hostname
+ * contains spaces, an error is returned saying only one arg is allowed.
+ * The relevant directives are: hostname, index, root, upload_path.
+ */
+int parseSingleStringDirective(std::string str, std::string directive, std::string &dirContent)
+{
+	// std::cout << "examining str: '" << str << "'.\n";
+	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	{
+		std::cerr << "Config file error: only one argument allowed for "
+		          << directive << ".\n";
+		return (int)EReturnValues::FAILURE_NONFATAL;
+	}
+	dirContent = str;
+	return (int)EReturnValues::SUCCESS;
+}
