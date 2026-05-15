@@ -5,6 +5,7 @@
 Client::Client(const int fd, int serverFD, std::string rootDir): serverFD_(serverFD), fd_(fd), activeDirectory_(rootDir)
 {
 	//std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
+	lastActivity_ = std::chrono::steady_clock::now();
 }
 
 Client::~Client()
@@ -59,12 +60,32 @@ int	Client::addResponse(const std::string output)
 	return 0;
 }
 
-bool	Client::isRequestComplete()
+bool	Client::isRequestComplete() const
 {
 	std::cout << request_ << std::endl;
 	if (request_.find("\r\n\r\n") != request_.npos)
 		return true;
 	return false;
+}
+
+void	Client::setStatusDefault()
+{
+	status_ = EClientStatus::LISTENING;
+}
+
+void	Client::setStatusPending()
+{
+	status_ = EClientStatus::PENDING;
+}
+
+void	Client::setStatusWorking()
+{
+	status_ = EClientStatus::WORKING;
+}
+
+EClientStatus	Client::getClientStatus() const
+{
+	return status_;
 }
 
 bool	Client::isCurrentDirectoryADirectory(std::string dir) const
@@ -104,4 +125,16 @@ void	Client::resetResponse(void)
 	response_.clear();
 	cResponse_ = HTTPResponse();
 	setResponseStatus(ERequestStatus::INCOMPLETE);
+}
+
+void	Client::updateLastActivity()
+{
+	lastActivity_ = std::chrono::steady_clock::now();
+}
+
+bool	Client::hasTimedOut(int timeout_seconds) const
+{
+	auto now = std::chrono::steady_clock::now();
+	auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - lastActivity_).count();
+	return elapsed > timeout_seconds;
 }

@@ -25,11 +25,11 @@ class	Server
 		Server(int fd, int port, ServerConfig config);
 
 		//Client management
-		int				addClient(int fd, Client& newClient);
-		int				acceptClient(int epoll_fd, int active_fd);
-		int				removeClient(int fd);
-		Client			*getClient(int fd);
-		const Client	*getClient(int fd) const;
+		int									addClient(int fd, Client& newClient);
+		int									acceptClient(int epoll_fd, int active_fd);
+		std::map<int, Client>::iterator		removeClient(int fd);
+		Client								*getClient(int fd);
+		const Client						*getClient(int fd) const;
 
 		//Getters, Setters and other Utils
 		int								getServerFD() const;
@@ -39,6 +39,7 @@ class	Server
 		std::string						getUploadPath() const;
 		std::vector<LocationConfig>		getLocations() const;
 		//LocationConfig					getLocationOnIndex(int index) const;
+		std::map<int, Client>&			getClients();
 		std::map<int, Client>			getClients() const;
 		int								getClientCount() const;
 		int								getBodyLimit() const;

@@ -144,11 +144,65 @@ int	start_server(Config configData)
 		// {
 		// 	std::cout << server.getHostname() << " : " << server.getClientCount() << std::endl;
 		// }
-		int nfds = epoll_wait(epoll_fd, events, 128, -1);
+		int nfds = epoll_wait(epoll_fd, events, 128, 500); // set this to 5000 for 5 second checks. Maybe 10000 for 10 secs? 30000 for half a minute?
 		if (nfds == -1)
 		{
 			std::cerr << "epoll_wait failed\n";
 			break ;
+		}
+		if (nfds == 0)
+		{
+			for (auto& [serverFD, server] : serverList)
+			{
+				for (auto check = server.getClients().begin(); check != server.getClients().end();)
+				{
+					switch (check->second.getClientStatus())
+					{
+						case EClientStatus::LISTENING:
+						{
+							if (check->second.hasTimedOut(3000))
+							{
+								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
+								close(check->first);
+								check = server.removeClient(check->first);
+							}
+							else
+								check++;
+							break;
+						}
+						case EClientStatus::PENDING:
+						{
+							if (check->second.hasTimedOut(1000))
+							{
+								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
+								close(check->first);
+								check = server.removeClient(check->first);
+							}
+							else
+								check++;
+							break;
+						}
+						case EClientStatus::WORKING:
+						{
+							if (check->second.hasTimedOut(15))
+							{
+								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
+								close(check->first);
+								check = server.removeClient(check->first);
+							}
+							else
+								check++;
+							break;
+						}
+						default:
+							// this....should not be possible?
+							check++;
+					}
+				}
+			}
 		}
 		// for (auto& [serverFD, server] : serverList)
 		// {
@@ -208,6 +262,9 @@ int	start_server(Config configData)
 							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
 
 							/** new stuff where i'm trying to integrate response request */
+							/*HTTPParser	parser(active_client, server_list)
+							* active_client = Client
+							* server_list = std::map<int, Server>*/
 							HTTPRequest request(active_client->getRequest());
 							request.parse(); // add check for possible errors
 							request.executeRequest(active_client->getCurrentDirectory());

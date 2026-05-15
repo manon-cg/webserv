@@ -3,31 +3,36 @@
 
 # include <string>
 # include <filesystem>
+# include <chrono>
 //# include "enum_utils.hpp"
 # include "HTTPRequest.hpp"
 # include "HTTPResponse.hpp"
 
 // enum class
-// enum class ERequestStatus
-// {
-// 	COMPLETE,
-// 	INCOMPLETE,
-// 	TIMEOUT,
-// };
+enum class EClientStatus
+{
+	LISTENING, // = default state (timeout 30 minutes)
+	PENDING, // = pending response (timeout 30 minutes)
+	WORKING, // = CGI in action (timeout 15 seconds)
+};
 
 
 class Client
 {
 	private:
-		int						serverFD_; /*the fd linking to the correct server*/
-		const int				fd_; /*the file descriptor associated with the client*/
-		std::string				request_; /*the (partial) request is store here. Can be replaced with the request object*/
-		std::string				response_; /*the reply is store here. Can be replaced with the response object*/
-		std::string				activeDirectory_; /*the current directory*/
-		HTTPRequest				cRequest_;
-		HTTPResponse			cResponse_;
-		ERequestStatus			reqStatus_ {ERequestStatus::INCOMPLETE};
-		ERequestStatus			repStatus_{ERequestStatus::INCOMPLETE};
+		int											serverFD_; /*the fd linking to the correct server*/
+		const int									fd_; /*the file descriptor associated with the client*/
+		std::string									clientAddress_;
+		std::string									request_; /*the (partial) request is store here. Can be replaced with the request object*/
+		std::string									response_; /*the reply is store here. Can be replaced with the response object*/
+		std::string									activeDirectory_; /*the current directory*/
+		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
+		std::chrono::steady_clock::time_point		cgiStartTime_; /*CGI start time*/
+		HTTPRequest									cRequest_;
+		HTTPResponse								cResponse_;
+		EClientStatus								status_; /*current status of the client*/
+		ERequestStatus								reqStatus_ {ERequestStatus::INCOMPLETE};
+		ERequestStatus								repStatus_{ERequestStatus::INCOMPLETE};
 	public:
 		Client(const int fd, int serverFD, std::string rootDir);
 		~Client();
@@ -40,15 +45,30 @@ class Client
 		void		setServerFD(int newserverfd);
 		int			addInputToRequest(const std::string input);
 		int			addResponse(const std::string output);
-		bool		isRequestComplete();
 		bool		isCurrentDirectoryADirectory(std::string path) const;
+		void			setcurrentDirectory(std::string dir);
+
+
+		// status related functions
+		bool			isRequestComplete(void) const;
+		void			setStatusDefault(void);
+		void			setStatusPending(void);
+		void			setStatusWorking(void);
+		EClientStatus	getClientStatus(void) const;
 		ERequestStatus	getRequestStatus(void) const;
 		ERequestStatus	getResponseStatus(void) const;
-		void			setcurrentDirectory(std::string dir);
 		void			setRequestStatus(ERequestStatus status);
 		void			setResponseStatus(ERequestStatus status);
 		void			resetRequest(void);
 		void			resetResponse(void);
+	
+		// time tracking functions
+		void			updateLastActivity();
+		bool			hasTimedOut(int timout_seconds) const;
+		/* void			setPid(pid_t pid);
+		** pid_t		getPid(void) const;
+		** void			setCGIStartTime();
+		** bool			hasCGITimedOut(int timeout_seconds) const; */
 };
 
 #endif

@@ -1,5 +1,6 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <sys/epoll.h>
 #include "Server.hpp"
@@ -30,6 +31,11 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 		std::cerr << "Accept failed\n";
 		return 1;
 	}
+	char ip_string[INET_ADDRSTRLEN];
+	inet_ntop(AF_INET, &client_addr.sin_addr, ip_string, INET_ADDRSTRLEN);
+	std::string client_ip(ip_string);
+	int	client_port = ntohs(client_addr.sin_port);
+	std::cout << "New client connected: " << client_ip << ":" << client_port << std::endl; 
 	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
 	{
 		std::cerr << "fcntl failed\n";
@@ -48,10 +54,9 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 	return 0;
 }
 
-int Server::removeClient(int fd)
+std::map<int, Client>::iterator Server::removeClient(int fd)
 {
-	clients_.erase(fd);
-	return 0;
+	return clients_.erase(clients_.find(fd));
 }
 
 Client* Server::getClient(int fd)
@@ -110,6 +115,11 @@ std::vector<LocationConfig> Server::getLocations() const
 // {
 //		Leaving this empty for now, as I am not sure this is the right approach	
 // }
+
+std::map<int, Client>& Server::getClients()
+{
+	return clients_;
+}
 
 std::map<int, Client> Server::getClients() const
 {
