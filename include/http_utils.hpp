@@ -32,8 +32,6 @@ namespace http
 	inline const std::unordered_set required_fields =
 	{
 		"Host"sv,
-		// "Content-Type"sv,
-		// "User-Agent"sv,
 	};
 
 	inline const std::unordered_set supported_http_versions =
@@ -80,14 +78,86 @@ namespace http
 		"505"sv,
 	};
 
-	inline bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept
+	inline const std::unordered_set error_status_codes =
 	{
-		return std::ranges::equal(lhs, rhs,
-		[](const char a, const char b)
-		{
-			return ft::tolower(static_cast<unsigned char>(a)) ==
-					ft::tolower(static_cast<unsigned char>(b));
-		});
+		EHTTPStatusCode::BAD_REQUEST,
+		EHTTPStatusCode::UNAUTHORIZED,
+		EHTTPStatusCode::FORBIDDEN,
+		EHTTPStatusCode::NOT_FOUND,
+		EHTTPStatusCode::METHOD_NOT_ALLOWED,
+		EHTTPStatusCode::REQUEST_TIMEOUT,
+		EHTTPStatusCode::CONTENT_TOO_LARGE,
+		EHTTPStatusCode::URI_TOO_LONG,
+		EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE,
+		EHTTPStatusCode::IM_A_TEAPOT,
+		EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE,
+		EHTTPStatusCode::INTERNAL_SERVER_ERROR,
+		EHTTPStatusCode::NOT_IMPLEMENTED,
+		EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED,
+	};
+
+	inline const std::unordered_set meta_variable_names =
+	{
+		"AUTH_TYPE"sv,
+		"CONTENT_LENGTH"sv,
+		"CONTENT_TYPE"sv,
+		"GATEWAY_INTERFACE"sv,
+		"PATH_INFO"sv,
+		"PATH_TRANSLATED"sv,
+		"QUERY_STRING"sv,
+		"REMOTE_ADDR"sv,
+		"REMOTE_HOST"sv,
+		"REMOTE_IDENT"sv,
+		"REMOTE_USER"sv,
+		"REQUEST_METHOD"sv,
+		"SCRIPT_NAME"sv,
+		"SERVER_NAME"sv,
+		"SERVER_PORT"sv,
+		"SERVER_PROTOCOL"sv,
+		"SERVER_SOFTWARE"sv,
+	};
+
+	inline const std::unordered_map<std::string_view, std::string_view> hardcoded_meta_values =
+	{
+		{"GATEWAY_INTERFACE"sv, "CGI/1.1"sv},
+		{"SERVER_PROTOCOL"sv, "HTTP/1.1"sv},
+		{"SERVER_SOFTWARE"sv, "WebServ/1.0"sv},
+	};
+
+	inline const std::unordered_set config_meta_values =
+	{
+		"PATH_INFO"sv,
+		"PATH_TRANSLATED"sv,
+		"SERVER_NAME"sv,
+		"SERVER_PORT"sv,
+	};
+
+	inline const std::unordered_set request_meta_values =
+	{
+		"REQUEST_METHOD"sv,
+		"QUERY_STRING"sv,
+		"SCRIPT_NAME"sv,
+		"CONTENT_TYPE"sv,
+		"CONTENT_LENGTH"sv,
+	};
+
+	inline const std::unordered_set network_meta_values =
+	{
+		"REMOTE_ADDR"sv,
+		"REMOTE_HOST"sv,
+	};
+
+	inline const std::unordered_set unsupported_meta_values =
+	{
+		"AUTH_TYPE"sv,
+		"REMOTE_IDENT"sv,
+		"REMOTE_USER"sv,
+	};
+
+	inline const std::unordered_set supported_cgi_extensions =
+	{
+		"py"sv,
+		"php"sv,
 	};
 
 	inline std::string generateIMFFixdate()
@@ -97,6 +167,40 @@ namespace http
 		std::strftime(time_string.data(), time_string.size(),
 					"%a, %d %b %Y %H:%M:%S GMT", std::gmtime(&time));
 		return time_string;
+	}
+
+	inline std::string_view findHeaderValue(std::string_view field_lines, std::string_view field_name)
+	{
+		std::size_t idx = 0;
+		while (idx < field_lines.length())
+		{
+			std::size_t colon_pos = field_lines.find(':', idx);
+			if (colon_pos == std::string_view::npos)
+				break;
+
+			std::string_view name = field_lines.substr(idx, colon_pos - idx);
+			if (ft::ciEqual(name, field_name))
+			{
+				std::size_t value_start = colon_pos + 1;
+				if (value_start < field_lines.length() && (field_lines[value_start] == ' ' || field_lines[value_start] == '\t'))
+					value_start += 1;
+
+				std::size_t crlf_pos = field_lines.find("\r\n", value_start);
+				std::size_t value_end = (crlf_pos == std::string_view::npos) ? field_lines.length() : crlf_pos;
+				if (value_end > value_start && (field_lines[value_end - 1] == ' ' || field_lines[value_end - 1] == '\t'))
+					value_start += 1;
+
+				return field_lines.substr(value_start, value_end - value_start);
+			}
+
+			std::size_t crlf_pos = field_lines.find("\r\n", colon_pos);
+			if (crlf_pos == std::string_view::npos)
+				break;
+
+			idx = crlf_pos + 2;
+		}
+
+		return {};
 	}
 }
 

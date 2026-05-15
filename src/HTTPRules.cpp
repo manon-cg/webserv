@@ -2,8 +2,12 @@
 #include "http_utils.hpp"
 #include <charconv>
 
+#include <iostream>
+
 /**
  * ABNF: `HTTP-message = start-line CRLF *( field-line CRLF ) CRLF [ message-body ]`
+ *
+ * @note `start-line` has been substituted with `request-line` as the former function is bugged.
  */
 std::expected<bool, EHTTPStatusCode> HTTPRules::isHTTPMessage(std::string_view strv) noexcept
 {
@@ -15,7 +19,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isHTTPMessage(std::string_view s
 	const std::size_t start_line_start = 0;
 	const std::size_t start_line_len = first_crlf_pos - start_line_start;
 	const std::string_view start_line = strv.substr(start_line_start, start_line_len);
-	auto ret = isStartLine(start_line);
+	auto ret = isRequestLine(start_line);
 	if (!ret.has_value()) return std::unexpected(ret.error());
 	if (ret.value() == false) return false;
 
@@ -54,6 +58,8 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isHTTPMessage(std::string_view s
 
 /**
  * ABNF: `start-line = request-line / status-line`
+ *
+ * TODO: This function is bugged and does not work. Probably due to std::expected being at play here.
  */
 std::expected<bool, EHTTPStatusCode> HTTPRules::isStartLine(std::string_view strv) noexcept
 {
@@ -133,6 +139,8 @@ bool HTTPRules::isRequestTarget(std::string_view strv) noexcept
 {
 	return isOriginForm(strv);
 }
+
+#include <iostream>
 
 /**
  * ABNF: `origin-form = absolute-path [ "?" query ]`
@@ -622,7 +630,7 @@ bool HTTPRules::isMediaType(std::string_view strv) noexcept
 
 	if (idx == strv.length()) return true;
 
-	const std::size_t parameters_start = idx + 1;
+	const std::size_t parameters_start = idx;
 	const std::size_t parameters_len = strv.length() - parameters_start;
 	const std::string_view parameters_sv = strv.substr(parameters_start, parameters_len);
 	if (!isParameters(parameters_sv)) return false;
@@ -664,7 +672,7 @@ bool HTTPRules::isParameters(std::string_view strv) noexcept
 
 		std::size_t parameter_start = semicolon_pos + 1;
 		std::size_t parameter_len;
-		semicolon_pos = strv.find(";", idx);
+		semicolon_pos = strv.find(";", parameter_start);
 		if (semicolon_pos == std::string_view::npos)
 		{
 			parameter_len = len - parameter_start;
@@ -1145,13 +1153,15 @@ bool HTTPRules::isQuery(std::string_view strv) noexcept
 			continue;
 		}
 		unsigned char chr = static_cast<unsigned char>(strv[idx]);
-		if (isPcharChar(chr))
+		if (isPcharChar(chr) || chr == '/' || chr == '?')
 		{
 			idx += 1;
 			continue;
 		}
+
 		return false;
 	}
+
 	return true;
 }
 

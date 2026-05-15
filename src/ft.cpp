@@ -1,5 +1,8 @@
 #include "ft.hpp"
+#include <string>
 #include <vector>
+#include <algorithm>
+#include <random>
 
 namespace ft
 {
@@ -106,6 +109,15 @@ namespace ft
 		return chr;
 	}
 
+	int toupper(int chr)
+	{
+		if (chr >= 'a' && chr <= 'z')
+		{
+			chr -= 32;
+		}
+		return chr;
+	}
+
 	std::size_t countOccurrences(std::string_view haystack, std::string_view needle)
 	{
 		std::size_t idx = 0;
@@ -118,5 +130,68 @@ namespace ft
 		}
 
 		return count;
+	}
+
+	void strreplace(std::string& str, std::string_view search, std::string_view replace)
+	{
+		if (search.empty()) return;
+
+		std::size_t start_pos = 0;
+		while ((start_pos = str.find(search, start_pos)) != std::string::npos)
+		{
+			str.replace(start_pos, search.length(), replace);
+			start_pos += search.length();
+		}
+	}
+
+	bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept
+	{
+		return std::ranges::equal(lhs, rhs,
+		[](const char a, const char b)
+		{
+			return ft::tolower(static_cast<unsigned char>(a)) ==
+					ft::tolower(static_cast<unsigned char>(b));
+		});
+	};
+
+	std::string	getFileExtension(std::string_view sv)
+	{
+		const std::size_t dot_pos = sv.find_last_of('.');
+		if (dot_pos == std::string_view::npos) return {};
+
+		return std::string(sv.substr(dot_pos));
+	}
+
+	/** Generates a random string with length 'size' if size is between 0-63. */
+	std::string generateString(unsigned int size)
+	{
+		if (size > 62)
+			size = 62;
+		const std::string chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+		std::random_device random_device;
+		// mersennse twister engine, 32 bit
+		std::mt19937 random_nbr_generator(random_device());
+
+		std::string random_string(chars);
+		std::shuffle(random_string.begin(), random_string.end(), random_nbr_generator);
+
+		return random_string.substr(0, size);
+	}
+
+	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
+	{
+		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
+		std::size_t hash = 0;
+		for (const char chr : str)
+		{
+			const unsigned char uchr = static_cast<unsigned char>(chr);
+			hash ^= std::hash<unsigned char>{}(ft::tolower(uchr)) + GOLDEN_RATIO + (hash << 6) + (hash >> 2);
+		}
+		return hash;
+	}
+
+	bool CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
+	{
+		return ciEqual(lhs, rhs);
 	}
 }

@@ -1,6 +1,8 @@
 #ifndef CLIENT_HPP
 # define CLIENT_HPP
 
+# include "HTTPParser.hpp"
+# include "HTTPResponse.hpp"
 # include <string>
 # include <filesystem>
 # include <chrono>

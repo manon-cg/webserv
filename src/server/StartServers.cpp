@@ -12,6 +12,7 @@
 #include "utils_owen.hpp"
 #include "Config.hpp"
 #include "Server.hpp"
+#include "HTTPExecute.hpp"
 #include <expected>
 
 // Replace std::vector<pollfd> with epoll file descriptor
@@ -262,15 +263,18 @@ int	start_server(Config configData)
 							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
 
 							/** new stuff where i'm trying to integrate response request */
-							/*HTTPParser	parser(active_client, server_list)
-							* active_client = Client
-							* server_list = std::map<int, Server>*/
-							HTTPRequest request(active_client->getRequest());
+							HTTPParser request(*active_client, matching_server->second);
+							// HTTPParser request(active_client->getRequest());
 							request.parse(); // add check for possible errors
-							request.executeRequest(active_client->getCurrentDirectory());
+
+							// if request target matches a location from config file, add to obj
+							request.setLocation(matching_server->second.getLocations());
+
+							HTTPExecute executor(request);
+							executor.executeRequest(active_client->getCurrentDirectory(), request.getMethod());
 
 							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-							HTTPResponse response(request);
+							HTTPResponse response(executor);
 
 							response.buildResponse(); // check success!
 
@@ -279,7 +283,7 @@ int	start_server(Config configData)
 									  << "\n";
 
 							active_client->addResponse(response.getResponse());
-							/** new stuff done **/ 
+							/** new stuff done **/
 
 
 							active_client->setResponseStatus(ERequestStatus::COMPLETE);

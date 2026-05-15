@@ -116,7 +116,7 @@ void	Client::setResponseStatus(ERequestStatus status)
 void	Client::resetRequest(void)
 {
 	request_.clear();
-	cRequest_ = HTTPRequest();
+	cRequest_ = HTTPParser();
 	setRequestStatus(ERequestStatus::INCOMPLETE);
 }
 

@@ -3,7 +3,7 @@
 #include "Config.hpp"
 #include "colors.hpp"
 #include "utils_owen.hpp"
-#include "HTTPRequest.hpp"
+#include "HTTPParser.hpp"
 
 // /** Main to take arguments from commandline and parse the config file. Should
 //  * be copied to the real final main.
@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
 		config.printConfig();
 	}
 
-	// TEMPORARY, while I figure it out
+	// // TEMPORARY, while I figure it out
 	start_server(config);
 	configFile.close();
 
@@ -69,7 +69,6 @@ int main(int argc, char *argv[])
 	std::cout << "Hostname for server at index 0 is: "
 	          << config.getServerStr(0, ServerConfig::EServerDirectives::HOSTNAME).value()
 			  << "\n";
-
 
 	return 0;
 }

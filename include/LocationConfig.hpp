@@ -14,6 +14,7 @@ class LocationConfig
 		std::string 				name_; // url leading to this location
 		std::vector<std::string> 	methods_;
 		bool						autoindex_;
+		std::map<std::string, std::string> 	cgi_types_ {}; // default empty
 		long long					client_max_body_size_;
 		std::map<int, std::string>	error_pages_;
 		std::string					index_;
@@ -21,19 +22,13 @@ class LocationConfig
 		std::string					root_;
 		std::string					upload_path_;
 
-		/** Directives allowed in location context.
-		 * Differs from server by disallowing hostname and listen,
-		 * and allowing return. Is a vector to allow both find() and [index].
-		 */
-		const std::vector<std::string> directivesLoc = {"allow_methods", "autoindex",
-			"client_max_body_size", "error_page", "index", "return", "root",
-			"upload_path"};
-		
-		/** Location directives. Make sure these are in the same order as directivesLoc! */
+		/** Location directives. Differs from server by disallowing hostname and listen,
+		 * and allowing return and cgi_types. */
 		enum class ELocationDirectives
 		{
 			ALLOW_METHODS,
 			AUTOINDEX,
+			CGI_TYPES,
 			CLIENT_MAX_BODY_SIZE,
 			ERROR_PAGE,
 			INDEX,
@@ -41,7 +36,21 @@ class LocationConfig
 			ROOT,
 			UPLOAD_PATH,
 			ELOCATIONDIRECTIVES_SIZE
-		};	
+		};
+
+		/** Location directives stored by {name, enum} */
+		// TODO: see if we can make this const without messing up the copy assignment constructor
+		std::map<std::string, ELocationDirectives> directivesLoc = {
+			{"allow_methods", ELocationDirectives::ALLOW_METHODS},
+			{"autoindex", ELocationDirectives::AUTOINDEX}, 
+			{"cgi", ELocationDirectives::CGI_TYPES},
+			{"client_max_body_size", ELocationDirectives::CLIENT_MAX_BODY_SIZE},
+			{"error_page", ELocationDirectives::ERROR_PAGE},
+			{"index", ELocationDirectives::INDEX},
+			{"return", ELocationDirectives::RETURN},
+			{"root", ELocationDirectives::ROOT},
+			{"upload_path", ELocationDirectives::UPLOAD_PATH}
+		};
 
 		/** For each directive, stores true or false depending on whether it
 		 * was defined in the config file. */
@@ -51,9 +60,8 @@ class LocationConfig
 		// parsing round 1
 		int			parseLocation(std::ifstream &configFile, std::string serverLine);
 		int			parseLine(std::string locationLine);
-		int 		parseSingleStringDirectiveLocation(std::string str,
-	                  ELocationDirectives directive, std::string &dirContent);
 		int 		parseReturn(std::string str, std::pair<int, std::string> &objReturn);
+		int 		parseCGI(std::string str, std::map<std::string, std::string> &objCgiTypes);
 
 		// parsing round 2
 		int		completeFromServer(ServerConfig server);
@@ -64,6 +72,15 @@ class LocationConfig
 
 		// constructor
 		LocationConfig(void);
+
+		// getters - TODO: eval which we need
+		std::map<std::string, std::string>	getCgiTypes() const;
+		std::string	getName() const;
+		std::vector<std::string> 	getMethods() const;
+		std::string getRoot() const;
+		std::string getIndex() const;
+		std::string	getUploadPath() const;
+		bool		getAutoIndex() const;
 
 };
 

@@ -4,9 +4,11 @@
 #include "enum_utils.hpp"
 #include <string>
 #include <filesystem>
-// #include "HTTPRequest.hpp"
+// #include "HTTPParser.hpp"
+#include <vector>
 
-class HTTPRequest;
+class HTTPParser;
+class HTTPExecute;
 
 /** TODO: Eventually base this around HTTP request class.
  * My suggestion would be:
@@ -18,8 +20,10 @@ class HTTPResponse
 {
 	public:
 		HTTPResponse();
-		HTTPResponse(HTTPRequest request); // constructor input: should be HTTP request object
+		HTTPResponse(HTTPExecute execute); // constructor input: should be HTTP request object
 		int	buildResponse(); // return an error code or something just in case?
+
+		std::string	buildGenericErrorPage();
 
 		/* getters */
 		std::string getResponse() const;
@@ -44,12 +48,14 @@ class HTTPResponse
 		// std::string request_target_;
 		std::string http_version_ {"HTTP/1.1"};
 		std::string field_line_;
+		std::vector<std::string> allowed_methods_;
 
 		/** Items that will actually end up in the response itself */
 		EHTTPStatusCode code_ {EHTTPStatusCode::OK};
 		std::string contentType_ {"image/vnd.microsoft.icon"}; // normal default should probably text/html
 		int			contentLength_ {0};
 		std::string body_ {"This is a default response!\n"};
+		std::string cgi_response_ {}; // can contain headers & body, provided if request was CGI
 };
 
 #endif /* HTTPResponse_HPP */

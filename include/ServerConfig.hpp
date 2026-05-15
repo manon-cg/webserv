@@ -11,14 +11,6 @@
 class ServerConfig
 {
 	private:
-		/** Server directives. Make sure these are in the same order as the matching
-		 * enum! Needs to be vector so you can both iterate through it, and grab
-		 * items by [index].
-		 */
-		const std::vector<std::string> directivesServ = {"allow_methods", "autoindex",
-			"client_max_body_size", "error_page", "hostname", "index", "listen", "root",
-			"upload_path"};
-
 		std::vector<LocationConfig> 		locationVec_ {}; // default: empty
 		std::vector<std::string> 	methods_ {"GET"};
 		bool						autoindex_ {false}; // on/off, off by default
@@ -47,12 +39,22 @@ class ServerConfig
 			ESERVERDIRECTIVES_SIZE
 		};
 
+		const std::map<std::string, EServerDirectives> directivesServ = {
+			{"allow_methods", EServerDirectives::ALLOW_METHODS},
+			{"autoindex", EServerDirectives::AUTOINDEX}, 
+			{"client_max_body_size", EServerDirectives::CLIENT_MAX_BODY_SIZE},
+			{"error_page", EServerDirectives::ERROR_PAGE},
+			{"hostname", EServerDirectives::HOSTNAME},
+			{"index", EServerDirectives::INDEX},
+			{"listen", EServerDirectives::LISTEN},
+			{"root", EServerDirectives::ROOT},
+			{"upload_path", EServerDirectives::UPLOAD_PATH}
+		};
+
 		// parsing round 1	
 		int		parseServer(std::ifstream &configFile, std::string &remainder);
 		int		parseLine(std::string serverLine);
 		int		handleRemains(std::string remainder);
-		int		parseSingleStringDirective(std::string str, EServerDirectives directive,
-										   std::string &dirContent);
 		int 	parseListenPort(std::string str, int &objListen);
 		
 		// parsing round 2
@@ -72,7 +74,6 @@ class ServerConfig
 		std::string					getRoot() const;
 		std::string					getUploadPath() const;
 		std::vector<LocationConfig>	getLocations() const {return locationVec_;}
-
 };
 
 #endif /* SERVER_CONFIG_HPP */

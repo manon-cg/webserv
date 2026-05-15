@@ -1,5 +1,6 @@
 #include "HTTPResponse.hpp"
-#include "HTTPRequest.hpp"
+#include "HTTPParser.hpp"
+#include "HTTPExecute.hpp"
 #include <iostream>
 
 #include "colors.hpp"
@@ -7,42 +8,86 @@
 /** Default constructor */
 HTTPResponse::HTTPResponse()
 {
-	
+
 }
 
-/** Construct a HTTPResponse object out of a HTTPRequest object. */
-HTTPResponse::HTTPResponse(HTTPRequest request) : filepath_(request.getTargetPath()),
-												e_method_(request.getMethod()),
+/** Construct a HTTPResponse object out of a HTTPParser object. */
+HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPath()),
+												e_method_(execute.getMethod()),
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
-												field_line_(request.getFieldLine()),
-												code_(request.getStatusCode()),
-												body_(request.getResponseBody())
+												field_line_(execute.getFieldLine()),
+												allowed_methods_(execute.getAllowedMethods()),												
+												code_(execute.getStatusCode()),
+												body_(execute.getResponseBody()),
+												cgi_response_(execute.getCgiResponse())
+												
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";
 }
 
+/** Creates a HTML page containing the status code and message, to be used 
+ * as the body for a response. TODO: instead of return string, we could 
+ * store the error pages as response_body_? 
+ */
+std::string	HTTPResponse::buildGenericErrorPage()
+{
+	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
+	page_content += toString(code_);
+	page_content += "</h1>\n<p>This is where we would put a cat picture.</p>\n";
+	page_content += "</body>\n</html>\n";
+
+	std::cout << BRIGHT_YELLOW "ERROR PAGE GENERATED::\n" RESET;
+	std::cout << page_content;
+	std::cout << BRIGHT_YELLOW "---------\nEND PAGE:\n" RESET;
+
+	return page_content;
+}
+
 /** Create a response_ string from the other variables stored in the object. */
 int	HTTPResponse::buildResponse()
 {
-	// set length properly
-	contentLength_ = body_.length();
+	if (cgi_response_.length() > 0)
+	{
+		response_ = http_version_ + " " + toString(code_) + "\r\n";
+		response_ += cgi_response_;
+		/** could possibly move this to a second function where the cgi_response_
+		is properly parsed and we can add missing headers if needed ? */
+	}
+	else
+	{
+		// set length properly
+		contentLength_ = body_.length();
 
-	// compose the message
-	// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
-	response_ = http_version_ + " " + toString(code_) + "\r\n";
-	
-	// check if each header exists and otherwise don't print it
-	response_ += "Content-Type: " + getContentType() + "\r\n";
-	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
-	/** add each existing header, some kind of check to see which exist or just
-	add all of them and some are empty strings? */
-	// response_ += "And now the other headers, etc, etc.\r\n";
+		// compose the message
+		// response_ = http_version_ + " " + std::to_string(code_) + " " + codeMessage_ + "\r\n";
+		response_ = http_version_ + " " + toString(code_) + "\r\n";
 
-	/** body grabbed from request */
-	response_ += "\r\n" + body_ + "\r\n";
-	//printResponse();
+		// check if each header exists and otherwise don't print it
+		response_ += "Content-Type: " + getContentType() + "\r\n";
+		response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
+		if (code_ == EHTTPStatusCode::METHOD_NOT_ALLOWED)
+		{
+			response_ += "Allow: ";
+			for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
+			{
+				if (idx > 0)
+					response_ += ", ";
+				response_ += allowed_methods_[idx];
+			}
+			response_ += "\r\n";
+		}
+
+		/** add each existing header, some kind of check to see which exist or just
+		add all of them and some are empty strings? */
+		// response_ += "And now the other headers, etc, etc.\r\n";
+
+		/** body grabbed from request */
+		response_ += "\r\n" + body_ + "\r\n";
+		//printResponse();
+	}
+
 	return 0;
 }
 
