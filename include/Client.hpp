@@ -7,7 +7,7 @@
 # include <filesystem>
 # include <chrono>
 //# include "enum_utils.hpp"
-# include "HTTPRequest.hpp"
+# include "HTTPParser.hpp"
 # include "HTTPResponse.hpp"
 
 // enum class
@@ -30,7 +30,7 @@ class Client
 		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
 		std::chrono::steady_clock::time_point		cgiStartTime_; /*CGI start time*/
-		HTTPRequest									cRequest_;
+		HTTPParser									cRequest_;
 		HTTPResponse								cResponse_;
 		EClientStatus								status_; /*current status of the client*/
 		ERequestStatus								reqStatus_ {ERequestStatus::INCOMPLETE};
