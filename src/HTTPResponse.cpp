@@ -27,6 +27,24 @@ HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPat
 	std::cout << "Response constructor.\n";
 }
 
+/** Creates a HTML page containing the status code and message, to be used 
+ * as the body for a response. TODO: instead of return string, we could 
+ * store the error pages as response_body_? 
+ */
+std::string	HTTPResponse::buildGenericErrorPage()
+{
+	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
+	page_content += toString(code_);
+	page_content += "</h1>\n<p>This is where we would put a cat picture.</p>\n";
+	page_content += "</body>\n</html>\n";
+
+	std::cout << BRIGHT_YELLOW "ERROR PAGE GENERATED::\n" RESET;
+	std::cout << page_content;
+	std::cout << BRIGHT_YELLOW "---------\nEND PAGE:\n" RESET;
+
+	return page_content;
+}
+
 /** Create a response_ string from the other variables stored in the object. */
 int	HTTPResponse::buildResponse()
 {

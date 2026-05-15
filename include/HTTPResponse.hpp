@@ -23,6 +23,8 @@ class HTTPResponse
 		HTTPResponse(HTTPExecute execute); // constructor input: should be HTTP request object
 		int	buildResponse(); // return an error code or something just in case?
 
+		std::string	buildGenericErrorPage();
+
 		/* getters */
 		std::string getResponse() const;
 		std::string getContentType() const;
