@@ -6,7 +6,7 @@ AlignAfterOpenBracket: true
 AlignArrayOfStructures: None
 AlignConsecutiveAssignments: None
 AlignConsecutiveBitFields: None
-AlignConsecutiveDeclarations: None
+AlignConsecutiveDeclarations: true 
 AlignConsecutiveMacros: None
 AlignEscapedNewlines: Left
 AlignOperands: AlignAfterOperator
