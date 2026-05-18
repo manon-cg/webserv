@@ -77,9 +77,9 @@ std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& co
 	}
 
 	/* ===== BIND =====
-// // 	* Assign the configured address to the socket.
-// // 	* After this, the socket "owns" this IP:port combination.
-// // 	*/
+	* Assign the configured address to the socket.
+	* After this, the socket "owns" this IP:port combination.
+	*/
 	if (bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1)
 	{
 		std::cerr << "bind failed\n";
@@ -116,6 +116,118 @@ void printClientDebug(const Client* client, int active_fd)
     std::cout << "===================\n";
 }
 
+void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
+{
+	for (auto& [serverFD, server] : serverList)
+	{
+		auto check = server.getClients().begin();
+		while (check != server.getClients().end())
+		{
+			bool	clientTimedOut = false;
+			int		timeoutSeconds = 0;
+
+			switch (check->second.getClientStatus())
+			{
+				case EClientStatus::LISTENING:
+				{
+					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					timeoutSeconds = 3000;
+					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
+					break;
+				}
+				case EClientStatus::PENDING:
+				{
+					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					timeoutSeconds = 1000;
+					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);					break;
+				}
+				case EClientStatus::WORKING:
+				{
+					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					timeoutSeconds = 15;
+					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);					break;
+				}
+			}
+			if (clientTimedOut)
+			{
+				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
+				close(check->first);
+				check = server.removeClient(check->first);
+			}
+			else
+				check++;
+		}
+	}
+}
+
+void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, int epoll_fd)
+{
+	char buffer[2048];
+	ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
+	if (bytesread == 0)
+	{
+		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+		server.removeClient(active_fd);
+		close(active_fd);
+	}
+	else if (bytesread > 0)
+	{
+		//turns this into a client thing?
+		buffer[bytesread] = '\0';
+		activeClient.addInputToRequest(buffer);
+		if (activeClient.isRequestComplete() == true)
+		{
+			activeClient.setRequestStatus(ERequestStatus::COMPLETE);
+			/** new stuff where i'm trying to integrate response request */
+			HTTPParser request(activeClient, server);
+			// HTTPParser request(active_client->getRequest());
+			request.parse(); // add check for possible errors
+
+			// if request target matches a location from config file, add to obj
+			request.setLocation(server.getLocations());
+
+			HTTPExecute executor(request);
+			executor.executeRequest(activeClient.getCurrentDirectory(), request.getMethod());
+
+			HTTPResponse response(executor);
+
+			response.buildResponse(); // check success!
+
+			std::cout << "The response we have created is: "
+						<< response.getResponse()
+						<< "\n";
+
+			activeClient.addResponse(response.getResponse());
+			activeClient.setResponseStatus(ERequestStatus::COMPLETE);
+			//switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
+
+			epoll_event	ev;
+			ev.events = EPOLLOUT;
+			ev.data.fd = active_fd;
+			epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+		}
+	}
+}
+
+void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
+{
+	ssize_t written = write(active_fd, activeClient.getResponse().c_str(), activeClient.getResponseLength());
+	if (written == 0)
+	{
+		std::cerr << "No data written to fd\n";
+	}
+	else if (written > 0)
+	{
+		activeClient.resetRequest();
+		activeClient.resetResponse();
+
+		epoll_event	ev;
+		ev.events = EPOLLIN;
+		ev.data.fd = active_fd;
+		epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+	}
+}
+
 int	start_server(Config configData)
 {
 	std::map<int, Server>	serverList;
@@ -139,12 +251,6 @@ int	start_server(Config configData)
 	}
 	while (true)
 	{
-		// std::cout << "______debug info______\n";
-		// std::cout << "monitored fds:\n";
-		// for (auto& [serverFD, server] : serverList)
-		// {
-		// 	std::cout << server.getHostname() << " : " << server.getClientCount() << std::endl;
-		// }
 		int nfds = epoll_wait(epoll_fd, events, 128, 500); // set this to 5000 for 5 second checks. Maybe 10000 for 10 secs? 30000 for half a minute?
 		if (nfds == -1)
 		{
@@ -153,65 +259,8 @@ int	start_server(Config configData)
 		}
 		if (nfds == 0)
 		{
-			for (auto& [serverFD, server] : serverList)
-			{
-				for (auto check = server.getClients().begin(); check != server.getClients().end();)
-				{
-					switch (check->second.getClientStatus())
-					{
-						case EClientStatus::LISTENING:
-						{
-							if (check->second.hasTimedOut(3000))
-							{
-								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-								close(check->first);
-								check = server.removeClient(check->first);
-							}
-							else
-								check++;
-							break;
-						}
-						case EClientStatus::PENDING:
-						{
-							if (check->second.hasTimedOut(1000))
-							{
-								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-								close(check->first);
-								check = server.removeClient(check->first);
-							}
-							else
-								check++;
-							break;
-						}
-						case EClientStatus::WORKING:
-						{
-							if (check->second.hasTimedOut(15))
-							{
-								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-								close(check->first);
-								check = server.removeClient(check->first);
-							}
-							else
-								check++;
-							break;
-						}
-						default:
-							// this....should not be possible?
-							check++;
-					}
-				}
-			}
+			checkClientTimeouts(serverList, epoll_fd);
 		}
-		// for (auto& [serverFD, server] : serverList)
-		// {
-		// 	for (auto& [clientFD, client] : server.getClients())
-		// 	{
-		// 		printClientDebug(&client, clientFD);
-		// 	}
-		// }
 		for (int i = 0; i < nfds; i++)
 		{
 			int	active_fd = events[i].data.fd;
@@ -226,7 +275,6 @@ int	start_server(Config configData)
 			}
 			else if (events[i].events & (EPOLLIN | EPOLLOUT))
 			{
-				//split this into client_fd_parsing or something?
 				auto active_client = findActiveClient(active_fd, serverList);
 				if (active_client == nullptr)
 				{
@@ -242,89 +290,17 @@ int	start_server(Config configData)
 					continue;
 				}
 				if (events[i].events & EPOLLIN)
-				{
-					char buffer[2048];
-					ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
-					if (bytesread == 0)
-					{
-						epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
-						matching_server->second.removeClient(active_fd);
-						close(active_fd);
-					}
-					else if (bytesread > 0)
-					{
-						//turns this into a client thing?
-						buffer[bytesread] = '\0';
-						active_client->addInputToRequest(buffer);
-						if (active_client->isRequestComplete() == true)
-						{
-							active_client->setRequestStatus(ERequestStatus::COMPLETE);
-							/** add response default for testing: */
-							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-
-							/** new stuff where i'm trying to integrate response request */
-							HTTPParser request(*active_client, matching_server->second);
-							// HTTPParser request(active_client->getRequest());
-							request.parse(); // add check for possible errors
-
-							// if request target matches a location from config file, add to obj
-							request.setLocation(matching_server->second.getLocations());
-
-							HTTPExecute executor(request);
-							executor.executeRequest(active_client->getCurrentDirectory(), request.getMethod());
-
-							// active_client->addResponse("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nHello\n");
-							HTTPResponse response(executor);
-
-							response.buildResponse(); // check success!
-
-							std::cout << "The response we have created is: "
-							          << response.getResponse()
-									  << "\n";
-
-							active_client->addResponse(response.getResponse());
-							/** new stuff done **/
-
-
-							active_client->setResponseStatus(ERequestStatus::COMPLETE);
-							//write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
-							//switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
-
-							epoll_event	ev;
-							ev.events = EPOLLOUT;
-							ev.data.fd = active_fd;
-							epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
-						}
-					}
+					handleClientEventIn(*active_client, matching_server->second ,active_fd, epoll_fd);
 					//else if (errno != EAGAIN)
-				}
 				else if (events[i].events & EPOLLOUT)
 				{
 					if (active_client->getResponseStatus() == ERequestStatus::INCOMPLETE)
 					{
 						continue;
 					}
-					//turn this into a client thing as well?
 					std::cout << "EPOLLOUT recieved\n";
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
-					{
-						ssize_t written = write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
-						if (written == 0)
-						{
-							std::cerr << "No data written to fd\n";
-							continue ;
-						}
-						else if (written > 0)
-						{
-							active_client->resetRequest();
-							active_client->resetResponse();
-
-							epoll_event	ev;
-							ev.events = EPOLLIN;
-							ev.data.fd = active_fd;
-							epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
-						}
-					}
+						sendResponse(*active_client, active_fd, epoll_fd);
 				}
 			}
 		}

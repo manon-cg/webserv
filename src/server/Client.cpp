@@ -23,6 +23,16 @@ int	Client::getServerFD(void) const
 	return serverFD_;
 }
 
+std::string	Client::getClientAddress(void) const
+{
+	return clientAddress_;
+}
+
+int	Client::getClientPort(void) const
+{
+	return clientPort_;
+}
+
 std::string	Client::getRequest(void) const
 {
 	return request_;
@@ -46,6 +56,16 @@ int	Client::getResponseLength(void) const
 void	Client::setServerFD(int newserverfd)
 {
 	serverFD_ = newserverfd;
+}
+
+void	Client::setClientAddress(std::string address)
+{
+	clientAddress_ = address;
+}
+
+void	Client::setClientPort(int port)
+{
+	clientPort_ = port;
 }
 
 int	Client::addInputToRequest(const std::string input)

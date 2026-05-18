@@ -19,9 +19,9 @@ class	Server
 	std::string				uploadPath_ {"/uploads"};
 	std::map<int, Client>	clients_;
 	std::vector<LocationConfig>	locations_;
-	int						bodyLimit_ {1000};
+	int						bodyLimit_ {8192};
 	int						URILimit_ {2048};
-	int						fieldlineLimit_ {120};
+	int						fieldlineLimit_ {8192};
 	std::vector<std::string> 	allowed_methods_;
 	std::string				index_;
 	bool					auto_index_;
@@ -45,7 +45,7 @@ class	Server
 		std::vector<LocationConfig>		getLocations() const;
 		//LocationConfig					getLocationOnIndex(int index) const;
 		std::map<int, Client>&			getClients();
-		std::map<int, Client>			getClients() const;
+		const std::map<int, Client>&	getClients() const;
 		int								getClientCount() const;
 		int								getBodyLimit() const;
 		int								getURILimit() const;

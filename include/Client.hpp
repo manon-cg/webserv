@@ -25,6 +25,7 @@ class Client
 		int											serverFD_; /*the fd linking to the correct server*/
 		const int									fd_; /*the file descriptor associated with the client*/
 		std::string									clientAddress_;
+		int											clientPort_;
 		std::string									request_; /*the (partial) request is store here. Can be replaced with the request object*/
 		std::string									response_; /*the reply is store here. Can be replaced with the response object*/
 		std::string									activeDirectory_; /*the current directory*/
@@ -38,13 +39,18 @@ class Client
 	public:
 		Client(const int fd, int serverFD, std::string rootDir);
 		~Client();
+
 		int			getFD(void) const;
 		int			getServerFD(void) const;
+		std::string	getClientAddress(void) const;
+		int			getClientPort(void) const;
 		std::string	getRequest(void) const;
 		std::string	getResponse(void) const;
 		std::string	getCurrentDirectory(void) const;
 		int			getResponseLength(void) const;
 		void		setServerFD(int newserverfd);
+		void		setClientAddress(std::string address);
+		void		setClientPort(int port);
 		int			addInputToRequest(const std::string input);
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
