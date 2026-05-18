@@ -178,6 +178,13 @@ namespace ft
 		return random_string.substr(0, size);
 	}
 
+	/** Trims whitespace from start and end of inputStr. */
+	void	trimSpace(std::string &inputStr)
+	{
+		inputStr.erase(inputStr.find_last_not_of(" \n\t\r\v\f") + 1);
+		inputStr.erase(0, inputStr.find_first_not_of(" \n\t\r\v\f"));
+	}
+
 	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
 	{
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;

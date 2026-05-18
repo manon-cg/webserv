@@ -1,6 +1,6 @@
 #include "Config.hpp"
-#include "utils_manon.hpp"
 #include "config_parsing.hpp"
+#include "ft.hpp"
 
 #include <iostream> // for cout
 #include <fstream> // for ifstream
@@ -15,13 +15,13 @@ int	Config::parseConfig(std::ifstream &configFile)
 	// std::cout << "line: '" << firstLine << "'\n";
 
 	// check for DEBUG mode
-	trimSpace(firstLine);
+	ft::trimSpace(firstLine);
 	if (firstLine.find("DEBUG") != std::string::npos)
 	{
 		std::cout << "DEBUG MODE ON.\n";
 		debugMode_ = true;
 		firstLine = firstLine.substr(5);
-		trimSpace(firstLine);
+		ft::trimSpace(firstLine);
 	}
 	// std::cout << "line: '" << firstLine << "'\n";
 

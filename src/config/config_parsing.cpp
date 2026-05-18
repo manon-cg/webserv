@@ -1,5 +1,6 @@
 #include "config_parsing.hpp"
-#include "utils_manon.hpp"
+#include "enum_utils.hpp"
+#include "ft.hpp"
 #include <stdexcept>
 #include <iostream> // for testing
 #include <sstream> // for stringstream
@@ -37,7 +38,7 @@ int parseMaxSize(std::string str, long long &objMaxSize)
 		// std::cout << "endptr: '" << endPtr << "'\n";
 		// std::cout << "maxsize: '" << maxSize << "'\n";
 		std::string unit = endPtr;
-		trimSpace(unit);
+		ft::trimSpace(unit);
 		// check if it's valid
 		if (!unit.compare("MB"))
 			maxSize = maxSize * pow(10, 6);
@@ -110,7 +111,7 @@ int	parseErrorPages(std::string str, std::map<int, std::string> &currentMap)
 	// std::cout << "string: '" << str << "'\nfinal index: " << finalIndex << "\n";
 	std::string page = str.substr(finalIndex);
 	std::string codes = str.substr(0, finalIndex);
-	trimSpace(codes);
+	ft::trimSpace(codes);
 	// std::cout << "page: '" << page << "'\n";
 	// std::cout << "codes: '" << codes << "'\n";
 	std::istringstream codeStream(codes);

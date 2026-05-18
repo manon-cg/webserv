@@ -1,8 +1,7 @@
 #include "LocationConfig.hpp"
 #include "config_parsing.hpp"
-#include "utils_manon.hpp"
 #include "ServerConfig.hpp"
-
+#include "ft.hpp"
 #include <iostream>
 #include <string>
 #include <fstream> // for getline()
@@ -39,61 +38,52 @@ int	LocationConfig::parseLine(std::string locationLine)
 						<< directiveName << "' in location context.\n";
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
-	trimSpace(directiveContent);
+	ft::trimSpace(directiveContent);
 	// parse the specific line found and store it in the directive variable.
 	switch (directive->second)
 	{
 		case ELocationDirectives::ALLOW_METHODS:
-			// std::cout << "allow_methods handling here!\n";
 			if (parseAllowMethods(directiveContent, methods_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::ALLOW_METHODS] = true;
 			break ;
 		case ELocationDirectives::AUTOINDEX:
-			// std::cout << "autoindex found !\n";
 			if (parseAutoIndex(directiveContent, autoindex_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
 			break ;
 		case ELocationDirectives::CGI_TYPES:
-			// std::cout << "cgi types found !\n";
 			if (parseCGI(directiveContent, cgi_types_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::CGI_TYPES] = true;
 			break ;
 		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
-			// std::cout << "maxbody found !\n";
 			if (parseMaxSize(directiveContent, client_max_body_size_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::CLIENT_MAX_BODY_SIZE] = true;
 			break ;
 		case ELocationDirectives::ERROR_PAGE:
-			// std::cout << "error_page handling here!\n";
 			parseErrorPages(directiveContent, error_pages_);
 			// currently not doing anything with the returns from this since parsing is VERY lenient here
 			// TODO: decide if we want to keep it that way
 			isDirDefined_[ELocationDirectives::ERROR_PAGE] = true;
 			break ;
 		case ELocationDirectives::INDEX:
-			// std::cout << "index found !\n";
 			if (parseSingleStringDirective(directiveContent, "index", index_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::INDEX] = true;
 			break ;
 		case ELocationDirectives::RETURN:
-			// std::cout << "return found !\n";
 			if (parseReturn(directiveContent, return_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::RETURN] = true;
 			break ;
 		case ELocationDirectives::ROOT:
-			// std::cout << "root found !\n";
 			if (parseSingleStringDirective(directiveContent, "root", root_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::ROOT] = true;
 			break ;
 		case ELocationDirectives::UPLOAD_PATH:
-			// std::cout << "upload found !\n";
 			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
@@ -105,7 +95,6 @@ int	LocationConfig::parseLine(std::string locationLine)
 	}
 	return (int)EReturnValues::SUCCESS;
 }
-
 
 /** Parse location context and store info in location object. serverLine variable
  * is the leftovers from reading done by the server context.
@@ -124,7 +113,7 @@ int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverL
 	std::string directive;
 	std::getline(remainder, directive); // this just gets a newline, gotta be a cleaner way
 	std::getline(remainder, directive);
-	trimSpace(directive);
+	ft::trimSpace(directive);
 	// TODO: specific error handling options: check if delim == '{'
 
 	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
@@ -140,7 +129,7 @@ int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverL
 	for (int i = 0; i < count; i++)
 	{
 		getline(locationStream, directive, ';');
-		trimSpace(directive);
+		ft::trimSpace(directive);
 		if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
@@ -162,7 +151,7 @@ int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &ob
 	char *endPtr;
 	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
 
-	trimSpace(rest);
+	ft::trimSpace(rest);
 	if (*endPtr != 0 || codeInt < 0)
 	{
 		std::cerr << "Config file error: " << code
@@ -192,8 +181,8 @@ int LocationConfig::parseCGI(std::string str, std::map<std::string, std::string>
 	int spaceIndex = str.find_first_of(" \n\t\r\v\f");
 	std::string cgiPath = str.substr(spaceIndex);
 	std::string cgiType = str.substr(0, spaceIndex);
-	trimSpace(cgiType);
-	trimSpace(cgiPath);
+	ft::trimSpace(cgiType);
+	ft::trimSpace(cgiPath);
 
 	// if the cgi is valid, it is added to the vector -> TODO: broaden this list; check if we even want a list
 	// if (!cgiType.compare(".py") || !cgiType.compare(".php"))

@@ -51,6 +51,13 @@ enum class EMessageBody
 	CHUNKED,
 };
 
+enum class EReturnValues
+{
+	SUCCESS,
+	FAILURE_NONFATAL,
+	FAILURE_FATAL
+};
+
 // random code to string stuff
 const std::string toString(EHTTPStatusCode code) noexcept;
 const std::string toString(EMethod code) noexcept;
