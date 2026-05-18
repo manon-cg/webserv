@@ -13,6 +13,7 @@
 
 class HTTPParser;
 class HTTPResponse;
+class Client;
 
 class HTTPExecute
 {
@@ -25,7 +26,6 @@ class HTTPExecute
 		};
 
 		HTTPExecute(const HTTPParser& parser, const Client& client);
-		HTTPResponse generateHTTPResponse();
 		void executeRequest(std::string activeDirectory, EMethod e_method);
 		bool checkIfMethodAllowed(EMethod e_method);
 

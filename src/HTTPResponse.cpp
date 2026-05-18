@@ -17,19 +17,19 @@ HTTPResponse::HTTPResponse(HTTPExecute execute) : filepath_(execute.getTargetPat
 												// request_target_(request.getRequestTarget()),
 												// http_version_(request.getHTTPVersion()),
 												field_line_(execute.getFieldLine()),
-												allowed_methods_(execute.getAllowedMethods()),												
+												allowed_methods_(execute.getAllowedMethods()),
 												code_(execute.getStatusCode()),
 												body_(execute.getResponseBody()),
 												cgi_response_(execute.getCgiResponse())
-												
+
 {
 	// when there's a getter for field_line_map, copy that as well
 	std::cout << "Response constructor.\n";
 }
 
-/** Creates a HTML page containing the status code and message, to be used 
- * as the body for a response. TODO: instead of return string, we could 
- * store the error pages as response_body_? 
+/** Creates a HTML page containing the status code and message, to be used
+ * as the body for a response. TODO: instead of return string, we could
+ * store the error pages as response_body_?
  */
 std::string	HTTPResponse::buildGenericErrorPage()
 {

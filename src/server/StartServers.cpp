@@ -186,14 +186,14 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			// if request target matches a location from config file, add to obj
 			request.setLocation(server.getLocations());
 
-			HTTPExecute executor(request);
+			HTTPExecute executor(request, activeClient);
 			executor.executeRequest(activeClient.getCurrentDirectory(), request.getMethod());
 
 			HTTPResponse response(executor);
 
 			response.buildResponse(); // check success!
 
-			std::cout << "The response we have created is: "
+			std::cout << "The response we have created is:\n"
 						<< response.getResponse()
 						<< "\n";
 

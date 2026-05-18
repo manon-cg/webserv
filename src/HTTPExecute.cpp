@@ -29,6 +29,7 @@ HTTPExecute::HTTPExecute(const HTTPParser& parser, const Client& client) :
 	index_(parser.getIndex()),
 	upload_path_(parser.getUploadPath()),
 	auto_index_(parser.getAutoIndex()),
+	client_address_(client.getClientAddress())
 {
 	if (parser.getValidLocation())
 	{
@@ -49,9 +50,8 @@ bool HTTPExecute::checkIfMethodAllowed(EMethod e_method)
 	std::cout << "Method being checked: " << methodString << " with nbr " << (int)e_method << "\n";
 
 	// try to find method in allowed_methods_ vector
-	if (std::find(allowed_methods_.begin(), allowed_methods_.end(), methodString) == allowed_methods_.end())
-		return false;
-	return true;
+	auto it = std::find(allowed_methods_.begin(), allowed_methods_.end(), methodString);
+	return it != allowed_methods_.end();
 }
 
 /** Updates the request_target_ variable by removing the location name from
@@ -95,15 +95,6 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 		case EMethod::DELETE: break;
 		default: break;
 	}
-}
-
-HTTPResponse HTTPExecute::generateHTTPResponse()
-{
-	HTTPResponse response(*this);
-
-	response.buildResponse();
-
-	return response;
 }
 
 std::string HTTPExecute::getResponseBody() const
@@ -222,9 +213,14 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 		if (returnVal == EHandleDirReturn::NONE_AVAILABLE) return;
 	}
 	else
+	{
+		activeDirectory.erase(0, 1);
 		target_path_ = activeDirectory + request_target_;
+	}
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
+	{
 		return; // with a code to demonstrate we have a response body now
+	}
 
 	std::cout << "trying to open: " << target_path_ << "\n";
 
