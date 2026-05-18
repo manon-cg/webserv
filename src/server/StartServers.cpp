@@ -116,6 +116,72 @@ void printClientDebug(const Client* client, int active_fd)
     std::cout << "===================\n";
 }
 
+void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
+{
+	for (auto& [serverFD, server] : serverList)
+	{
+		auto check = server.getClients().begin();
+		while (check != server.getClient.end())
+		{
+			bool	clientTimedOut = false;
+			int		timeoutSeconds = 0;
+
+			switch (check->second.getClientStatus())
+			{
+				case EClientStatus::LISTENING:
+				{
+					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					timeoutSeconds = 3000;
+					clientTimedOut = check.second->hasTimedOut(timeoutSeconds);		
+					break;
+				}
+				case EClientStatus::PENDING:
+				{
+					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					timeoutSeconds = 1000;
+					clientTimedOut = check.second->hasTimedOut(timeoutSeconds);		
+					break;
+				}
+				case EClientStatus::WORKING:
+				{
+					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					timeoutSeconds = 15;
+					clientTimedOut = check.second->hasTimedOut(timeoutSeconds);		
+					break;
+				}
+			}
+			if (clientTimedOut)
+			{
+				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
+				close(check->first);
+				check = server.removeClient(check->first);
+			}
+			else
+				check++;
+		}
+	}
+}
+
+void	sendResponse(Client& activeClient, int epoll_fd)
+{
+	ssize_t written = write(active_fd, active_client.getResponse().c_str(), active_client.getResponseLength());
+	if (written == 0)
+	{
+		std::cerr << "No data written to fd\n";
+		continue ;
+	}
+	else if (written > 0)
+	{
+		active_client->resetRequest();
+		active_client->resetResponse();
+
+		epoll_event	ev;
+		ev.events = EPOLLIN;
+		ev.data.fd = active_fd;
+		epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+	}
+}
+
 int	start_server(Config configData)
 {
 	std::map<int, Server>	serverList;
@@ -139,12 +205,6 @@ int	start_server(Config configData)
 	}
 	while (true)
 	{
-		// std::cout << "______debug info______\n";
-		// std::cout << "monitored fds:\n";
-		// for (auto& [serverFD, server] : serverList)
-		// {
-		// 	std::cout << server.getHostname() << " : " << server.getClientCount() << std::endl;
-		// }
 		int nfds = epoll_wait(epoll_fd, events, 128, 500); // set this to 5000 for 5 second checks. Maybe 10000 for 10 secs? 30000 for half a minute?
 		if (nfds == -1)
 		{
@@ -153,65 +213,8 @@ int	start_server(Config configData)
 		}
 		if (nfds == 0)
 		{
-			for (auto& [serverFD, server] : serverList)
-			{
-				for (auto check = server.getClients().begin(); check != server.getClients().end();)
-				{
-					switch (check->second.getClientStatus())
-					{
-						case EClientStatus::LISTENING:
-						{
-							if (check->second.hasTimedOut(3000))
-							{
-								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-								close(check->first);
-								check = server.removeClient(check->first);
-							}
-							else
-								check++;
-							break;
-						}
-						case EClientStatus::PENDING:
-						{
-							if (check->second.hasTimedOut(1000))
-							{
-								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-								close(check->first);
-								check = server.removeClient(check->first);
-							}
-							else
-								check++;
-							break;
-						}
-						case EClientStatus::WORKING:
-						{
-							if (check->second.hasTimedOut(15))
-							{
-								std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-								epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-								close(check->first);
-								check = server.removeClient(check->first);
-							}
-							else
-								check++;
-							break;
-						}
-						default:
-							// this....should not be possible?
-							check++;
-					}
-				}
-			}
+			checkClientTimeouts(serverList, epoll_fd);
 		}
-		// for (auto& [serverFD, server] : serverList)
-		// {
-		// 	for (auto& [clientFD, client] : server.getClients())
-		// 	{
-		// 		printClientDebug(&client, clientFD);
-		// 	}
-		// }
 		for (int i = 0; i < nfds; i++)
 		{
 			int	active_fd = events[i].data.fd;
@@ -307,24 +310,25 @@ int	start_server(Config configData)
 					//turn this into a client thing as well?
 					std::cout << "EPOLLOUT recieved\n";
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
-					{
-						ssize_t written = write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
-						if (written == 0)
-						{
-							std::cerr << "No data written to fd\n";
-							continue ;
-						}
-						else if (written > 0)
-						{
-							active_client->resetRequest();
-							active_client->resetResponse();
+						sendResponse(active_client, epoll_fd);
+					// {
+					// 	ssize_t written = write(active_fd, active_client->getResponse().c_str(), active_client->getResponseLength());
+					// 	if (written == 0)
+					// 	{
+					// 		std::cerr << "No data written to fd\n";
+					// 		continue ;
+					// 	}
+					// 	else if (written > 0)
+					// 	{
+					// 		active_client->resetRequest();
+					// 		active_client->resetResponse();
 
-							epoll_event	ev;
-							ev.events = EPOLLIN;
-							ev.data.fd = active_fd;
-							epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
-						}
-					}
+					// 		epoll_event	ev;
+					// 		ev.events = EPOLLIN;
+					// 		ev.data.fd = active_fd;
+					// 		epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+					// 	}
+					// }
 				}
 			}
 		}

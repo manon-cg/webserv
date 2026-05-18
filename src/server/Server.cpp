@@ -123,7 +123,7 @@ std::map<int, Client>& Server::getClients()
 	return clients_;
 }
 
-std::map<int, Client> Server::getClients() const
+const std::map<int, Client>& Server::getClients() const
 {
 	return clients_;
 }

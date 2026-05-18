@@ -45,7 +45,7 @@ class	Server
 		std::vector<LocationConfig>		getLocations() const;
 		//LocationConfig					getLocationOnIndex(int index) const;
 		std::map<int, Client>&			getClients();
-		std::map<int, Client>			getClients() const;
+		const std::map<int, Client>&	getClients() const;
 		int								getClientCount() const;
 		int								getBodyLimit() const;
 		int								getURILimit() const;
