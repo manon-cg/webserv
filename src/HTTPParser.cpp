@@ -275,7 +275,6 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 	{
 		if (!field_line_map_.contains(field)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
-
 	auto host_header = field_line_map_.find("Host");
 	auto host_values = host_header->second;
 	if (host_values.size() != 1) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
