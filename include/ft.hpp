@@ -61,6 +61,11 @@ namespace ft
 	 */
 	std::string generateString(unsigned int size);
 
+	/**
+	 * @brief Cuts starting and trailing whitespace off inputStr.
+	 */	
+	void	trimSpace(std::string &inputStr);
+
 	struct CaseInsensitiveHash
 	{
 		std::size_t operator()(std::string_view str) const;

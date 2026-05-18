@@ -40,8 +40,8 @@ const std::string toString(EMethod code) noexcept
 		case EMethod::DELETE: return "DELETE"s;
 		case EMethod::CONNECT: return "CONNECT"s; // unused
 		case EMethod::OPTIONS: return "OPTIONS"s; // unused
-		case EMethod::TRACE: return "TRACE"s; // unused
-		case EMethod::PATCH: return "PATCH"s; // unused
+		case EMethod::TRACE: return "TRACE"s;     // unused
+		case EMethod::PATCH: return "PATCH"s;     // unused
 		default: break;
 	}
 	return "Unknown Method (This shouldn't happen)"s;
