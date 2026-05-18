@@ -1,16 +1,18 @@
 #ifndef HTTP_UTILS_HPP
-# define HTTP_UTILS_HPP
+#define HTTP_UTILS_HPP
 
-# include "enum_utils.hpp"
-# include "ft.hpp"
-# include <unordered_map>
-# include <unordered_set>
-# include <algorithm>
-# include <ctime>
+#include "enum_utils.hpp"
+#include "ft.hpp"
+#include <algorithm>
+#include <ctime>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace http
 {
 	using namespace std::string_view_literals;
+
+	// clang-format off
 
 	inline const std::unordered_map<std::string_view, EMethod> supported_methods =
 	{
@@ -121,7 +123,7 @@ namespace http
 	{
 		{"GATEWAY_INTERFACE"sv, "CGI/1.1"sv},
 		{"SERVER_PROTOCOL"sv, "HTTP/1.1"sv},
-		{"SERVER_SOFTWARE"sv, "WebServ/1.0"sv},
+		{"SERVER_SOFTWARE"sv, "Webserv/1.0"sv},
 	};
 
 	inline const std::unordered_set config_meta_values =
@@ -156,16 +158,28 @@ namespace http
 
 	inline const std::unordered_set supported_cgi_extensions =
 	{
-		"py"sv,
-		"php"sv,
+		".py"sv,
+		".php"sv,
 	};
+
+	inline const std::unordered_map<std::string_view, std::string_view> mime_to_extension_map =
+	{
+		{"text/html", ".html"},
+		{"text/htm", ".htm"},
+		{"image/png", ".png"},
+		{"image/jpeg", ".jpg"},
+		{"image/vnd.microsoft.icon", ".ico"},
+		{"application/pdf", ".pdf"},
+		{"text/plain", ".txt"},
+	};
+
+	// clang-format on
 
 	inline std::string generateIMFFixdate()
 	{
 		std::time_t time = std::time(nullptr);
 		std::string time_string = "Www, Dd Mmm Yyyy Hh:Mm:Ss GMT";
-		std::strftime(time_string.data(), time_string.size(),
-					"%a, %d %b %Y %H:%M:%S GMT", std::gmtime(&time));
+		std::strftime(time_string.data(), time_string.size(), "%a, %d %b %Y %H:%M:%S GMT", std::gmtime(&time));
 		return time_string;
 	}
 
@@ -175,33 +189,33 @@ namespace http
 		while (idx < field_lines.length())
 		{
 			std::size_t colon_pos = field_lines.find(':', idx);
-			if (colon_pos == std::string_view::npos)
-				break;
+			if (colon_pos == std::string_view::npos) break;
 
 			std::string_view name = field_lines.substr(idx, colon_pos - idx);
 			if (ft::ciEqual(name, field_name))
 			{
 				std::size_t value_start = colon_pos + 1;
-				if (value_start < field_lines.length() && (field_lines[value_start] == ' ' || field_lines[value_start] == '\t'))
+				if (value_start < field_lines.length()
+					&& (field_lines[value_start] == ' ' || field_lines[value_start] == '\t'))
 					value_start += 1;
 
 				std::size_t crlf_pos = field_lines.find("\r\n", value_start);
 				std::size_t value_end = (crlf_pos == std::string_view::npos) ? field_lines.length() : crlf_pos;
-				if (value_end > value_start && (field_lines[value_end - 1] == ' ' || field_lines[value_end - 1] == '\t'))
+				if (value_end > value_start
+					&& (field_lines[value_end - 1] == ' ' || field_lines[value_end - 1] == '\t'))
 					value_start += 1;
 
 				return field_lines.substr(value_start, value_end - value_start);
 			}
 
 			std::size_t crlf_pos = field_lines.find("\r\n", colon_pos);
-			if (crlf_pos == std::string_view::npos)
-				break;
+			if (crlf_pos == std::string_view::npos) break;
 
 			idx = crlf_pos + 2;
 		}
 
 		return {};
 	}
-}
+} // namespace http
 
 #endif /* HTTP_UTILS_HPP */

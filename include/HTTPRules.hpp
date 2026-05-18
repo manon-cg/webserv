@@ -1,10 +1,10 @@
 #ifndef HTTPRULES_HPP
-# define HTTPRULES_HPP
+#define HTTPRULES_HPP
 
-# include "enum_utils.hpp"
-# include <string_view>
-# include <expected>
-# include <optional>
+#include "enum_utils.hpp"
+#include <expected>
+#include <optional>
+#include <string_view>
 
 class HTTPRules
 {
@@ -147,4 +147,3 @@ class HTTPRules
 };
 
 #endif /* HTTPRULES_HPP */
-
