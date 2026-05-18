@@ -11,9 +11,8 @@ class ServerConfig;
 class LocationConfig
 {
 	public:
-		// public parsing
-		int parseLocation(std::ifstream& configFile, std::string serverLine);
-		int completeFromServer(ServerConfig server);
+		int		parseLocation(std::ifstream& configFile, std::string serverLine);
+		void	completeFromServer(ServerConfig server);
 
 		// debugging
 		void printLocation(void);

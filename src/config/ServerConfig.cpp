@@ -70,7 +70,6 @@ int ServerConfig::parseLine(std::string serverLine)
 		case EServerDirectives::UPLOAD_PATH:
 			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
-			;
 			break;
 		default:
 			std::cerr << "Config file error: no known directive '"
@@ -87,14 +86,12 @@ int ServerConfig::parseLine(std::string serverLine)
 int ServerConfig::handleRemains(std::string remainder)
 {
 	ft::trimSpace(remainder);
-	// std::cout << "remains = '" << remainder << "'\n";
 	std::istringstream remainStream(remainder);
 	std::string        serverStart;
 	std::string        directiveLine;
 
 	// get the context line and cut off the { and any whitespaces
 	getline(remainStream, serverStart);
-	// std::cout << "orig server start before cleaning: " << serverStart << "\n";
 	if (serverStart.find('{') != std::string::npos)
 		serverStart.erase(serverStart.find('{'));
 	ft::trimSpace(serverStart);
@@ -123,7 +120,6 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
 	{
-		// std::cout << "found remainder : " << remainder << "\n";
 		if (handleRemains(remainder) == (int)EReturnValues::FAILURE_FATAL)
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
@@ -137,12 +133,8 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 		std::getline(configFile, serverLine, ';');
 		// std::cout << "line: '" << serverLine << "'\n";
 		ft::trimSpace(serverLine);
-
 		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
-			// std::cout << "done with the server!\n";
-
-			// multiple closing brackets should be an issue
 			if (count(serverLine.begin(), serverLine.end(), '}') > 1)
 			{
 				std::cerr << "Config file error: multiple context closing brackets "

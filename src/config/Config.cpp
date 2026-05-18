@@ -23,12 +23,6 @@ int	Config::parseConfig(std::ifstream &configFile)
 		firstLine = firstLine.substr(5);
 		ft::trimSpace(firstLine);
 	}
-	// std::cout << "line: '" << firstLine << "'\n";
-
-	// check if what was found is indeed a server context.
-	// if not, end programme (this would also forbid 'user', which idk if we wanna do?)
-
-	// std::cout << "line: '" << firstLine << "'\n";
 	if (firstLine.compare("server"))
 	{
 		std::cerr <<\
@@ -69,14 +63,12 @@ int	Config::parseConfig(std::ifstream &configFile)
 	return (int)EReturnValues::SUCCESS;
 }
 
-/** For each server, check the listen port. If it's a double of one that has
+/** For each server, check the listen port. If it's a repeat of one that has
  * previously been used, return a fatal error.
 */
 int Config::validateListenPorts(void)
 {
-	std::vector<int> listenPorts; // TODO: this could be made a variable in config class
-	// if thats helpful.
-
+	std::vector<int> listenPorts; // TODO: this could be made a variable in config class?
 	for (auto &server : serverVec_)
 	{
 		// std::cout << "checking server " << server.getListen() << "\n";	
@@ -111,12 +103,21 @@ int Config::fillOutLocations(void)
 	return 0;
 }
 
+/** Adds the server passed as parameter to the end of the config object.
+ * Mostly to use to add a default server to an empty config file.
+ */
+void	Config::addServer(ServerConfig serverConfig)
+{
+	serverVec_.push_back(serverConfig);
+}
+
 /** Function to return the amount of servers the config obj contains. */
 int		Config::getServerCount() const
 {
 	return serverVec_.size();
 }
 
+/** Returns the server object at the passed index. */
 std::expected<ServerConfig, EReturnValues>	Config::getServerOnIndex(int index) const
 {
 	if (index >= getServerCount())
@@ -128,16 +129,14 @@ std::expected<ServerConfig, EReturnValues>	Config::getServerOnIndex(int index) c
 }
 
 /** Function to return the int variable of the server at index idx. (only used
- * for listen so we might shorten it). */
+ * for listen). For debugging. */
 std::expected<int, EReturnValues>	Config::getServerInt(int idx, ServerConfig::EServerDirectives directive) const
 {
 	if (idx >= getServerCount())
 	{
 		std::cerr << "Index out of bounds\n";
-		// find a way to return error code, maybe use expected here
 		return std::unexpected(EReturnValues::FAILURE_NONFATAL);
 	}
-
 	switch (directive)
 	{
 		case ServerConfig::EServerDirectives::LISTEN:
@@ -145,22 +144,19 @@ std::expected<int, EReturnValues>	Config::getServerInt(int idx, ServerConfig::ES
 			break ;
 		default:
 			std::cerr << "Directive doesn't return int!\n";
-			// find a way to return error code, maybe use expected here
 			return std::unexpected(EReturnValues::FAILURE_NONFATAL);
 	}
 }
 
-/** Function to return the int variable of the server at index idx. (only used
- * for autoindex so we might shorten it). */
+/** Function to return the bool variable of the server at index idx
+ * (only used for autoindex). For debugging. */
 std::expected<bool, EReturnValues>	Config::getServerBool(int idx, ServerConfig::EServerDirectives directive) const
 {
 	if (idx >= getServerCount())
 	{
 		std::cerr << "Index out of bounds\n";
-		// find a way to return error code, maybe use expected here
 		return std::unexpected(EReturnValues::FAILURE_NONFATAL);
 	}
-
 	switch (directive)
 	{
 		case ServerConfig::EServerDirectives::AUTOINDEX:
@@ -168,7 +164,6 @@ std::expected<bool, EReturnValues>	Config::getServerBool(int idx, ServerConfig::
 			break ;
 		default:
 			std::cerr << "Directive doesn't return bool!\n";
-			// find a way to return error code, maybe use expected here
 			return std::unexpected(EReturnValues::FAILURE_NONFATAL);
 	}
 }
@@ -181,7 +176,6 @@ std::expected<std::string, EReturnValues>	Config::getServerStr(int idx, ServerCo
 	if (idx >= getServerCount())
 	{
 		std::cerr << "Index out of bounds\n";
-		// find a way to return error code, maybe use expected here
 		return std::unexpected(EReturnValues::FAILURE_NONFATAL);
 	}
 
@@ -201,17 +195,8 @@ std::expected<std::string, EReturnValues>	Config::getServerStr(int idx, ServerCo
 			break ;
 		default:
 			std::cerr << "Directive doesn't return string!\n";
-			// find a way to return error code, maybe use expected here
 			return std::unexpected(EReturnValues::FAILURE_NONFATAL);
 	}
-}
-
-/** Adds the server passed as parameter to the end of the config object.
- * Mostly to use to add a default server to an empty config file.
- */
-void	Config::addServer(ServerConfig serverConfig)
-{
-	serverVec_.push_back(serverConfig);
 }
 
 /** For debugging. Print server info for every server in the config obj. */
@@ -223,5 +208,4 @@ void	Config::printConfig()
 		std::cout << "\nServer " << i << ":\n";
 		serverVec_[i].printServer();
 	}
-
 }
