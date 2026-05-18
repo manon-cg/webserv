@@ -295,10 +295,13 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		if (!field_line_map_.contains(field))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
-
 	auto host_header = field_line_map_.find("Host");
-	if (host_header->second.size() != 1 || host_header->second.at(0) != hostname_)
-		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	auto host_values = host_header->second;
+	if (host_values.size() != 1) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	std::size_t hostname_start = host_values.at(0).find_first_not_of(" \t");
+	std::size_t hostname_len = host_values.at(0).find(':', hostname_start);
+	std::string_view hostname_sv = host_values.at(0).substr(hostname_start, hostname_len);
+	if (hostname_sv != hostname_) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 	// Figure out what the message body is
 	// Transfer-Encoding takes precedence over Content-Length if both are provided.
