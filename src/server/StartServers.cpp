@@ -130,20 +130,20 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::LISTENING:
 				{
-					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					std::cout << "client has been idle for too long. Disconnecting to save resources\n";
 					timeoutSeconds = 3000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					break;
 				}
 				case EClientStatus::PENDING:
 				{
-					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					std::cout << "client has been idle for too long. Disconnecting to save resources\n";
 					timeoutSeconds = 1000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);					break;
 				}
 				case EClientStatus::WORKING:
 				{
-					//std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+					std::cout << "CGI runtime exceeded timout. Disconnecting to save resources\n";
 					timeoutSeconds = 15;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);					break;
 				}
@@ -172,7 +172,6 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	}
 	else if (bytesread > 0)
 	{
-		//turns this into a client thing?
 		buffer[bytesread] = '\0';
 		activeClient.addInputToRequest(buffer);
 		if (activeClient.isRequestComplete() == true)
@@ -234,7 +233,6 @@ int	start_server(Config configData)
 	int						epoll_fd;
 	epoll_event				events[128];
 
-	std::cout << "Starting server loop\n";
 	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
 	for (int i = 0; i < configData.getServerCount(); i++)
 	{
@@ -258,9 +256,7 @@ int	start_server(Config configData)
 			break ;
 		}
 		if (nfds == 0)
-		{
 			checkClientTimeouts(serverList, epoll_fd);
-		}
 		for (int i = 0; i < nfds; i++)
 		{
 			int	active_fd = events[i].data.fd;
