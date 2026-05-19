@@ -14,6 +14,7 @@ Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort
 	bodyLimit_ = Config.getClientMaxBodySize();
 	allowed_methods_ = Config.getMethods();
 	index_ = Config.getIndex();
+	auto_index_ = Config.getAutoindex();
 }
 
 int Server::addClient(int fd, Client& newClient)
