@@ -56,44 +56,94 @@ std::string HTTPResponse::buildGenericErrorPage()
  */
 int HTTPResponse::buildResponse()
 {
-	if (cgi_response_.length() > 0) // TODO: change this to checking was_cgi_ instead
+	std::cout << "generating response with status " << toString(code_) << "\n";
+	response_ = http_version_ + ' ' + toString(code_) + "\r\n";
+
+	switch (code_)
 	{
-		response_ = http_version_ + " " + toString(code_) + "\r\n";
-
-		// TODO: replace with a parse CGI response function where we separately add headers & body
-		response_ += cgi_response_;
+		case EHTTPStatusCode::OK:
+			response_ += "Content-Type: " + getContentType() + "\r\n"
+					  + "Content-Length: " + std::to_string(body_.length()) + "\r\n"
+					  + "Date: " + http::generateIMFFixdate() + "\r\n";
+			break;
+		case EHTTPStatusCode::CREATED:
+			response_ += "Content-Type: " + getContentType() + "\r\n";
+			break;
+		case EHTTPStatusCode::NO_CONTENT:
+			response_ += "Date: " + http::generateIMFFixdate() + "\r\n";
+		case EHTTPStatusCode::BAD_REQUEST:
+			response_ += "Content-Type: " + getContentType() + "\r\n"
+					  + "Content-Length: " + std::to_string(body_.length()) + "\r\n";
+			break;
+		case EHTTPStatusCode::UNAUTHORIZED:
+			response_ += "Date: " + http::generateIMFFixdate() + "\r\n";
+			break;
+		case EHTTPStatusCode::FORBIDDEN:
+			break;
+		case EHTTPStatusCode::NOT_FOUND:
+			break;
+		case EHTTPStatusCode::METHOD_NOT_ALLOWED:
+			break;
+		case EHTTPStatusCode::REQUEST_TIMEOUT:
+			break;
+		case EHTTPStatusCode::CONTENT_TOO_LARGE:
+			break;
+		case EHTTPStatusCode::URI_TOO_LONG:
+			break;
+		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE:
+			break;
+		case EHTTPStatusCode::IM_A_TEAPOT:
+			break;
+		case EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE:
+			break;
+		case EHTTPStatusCode::INTERNAL_SERVER_ERROR:
+			break;
+		case EHTTPStatusCode::NOT_IMPLEMENTED:
+			break;
+		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED:
+			break;
+		default:
+			break;
 	}
-	else
-	{
-		// set length properly
-		contentLength_ = body_.length();
+	response_ += "\r\n";
+	// if (cgi_response_.length() > 0) // TODO: change this to checking was_cgi_ instead
+	// {
+	// 	response_ = http_version_ + " " + toString(code_) + "\r\n";
 
-		// compose the message
-		response_ = http_version_ + " " + toString(code_) + "\r\n";
+	// 	// TODO: replace with a parse CGI response function where we separately add headers & body
+	// 	response_ += cgi_response_;
+	// }
+	// else
+	// {
+	// 	// set length properly
+	// 	contentLength_ = body_.length();
 
-		// content type will return based on requested filepath, if filepath
-		// has no type: text/html
-		response_ += "Content-Type: " + getContentType() + "\r\n";
-		response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
-		if (code_ == EHTTPStatusCode::METHOD_NOT_ALLOWED)
-		{
-			response_ += "Allow: ";
-			for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
-			{
-				if (idx > 0)
-					response_ += ", ";
-				response_ += allowed_methods_[idx];
-			}
-			response_ += "\r\n";
-		}
-		/** add each existing header, some kind of check to see which exist or just
-		add all of them and some are empty strings? */
-		// response_ += "And now the other headers, etc, etc.\r\n";
+	// 	// compose the message
+	// 	response_ = http_version_ + " " + toString(code_) + "\r\n";
 
-		/** body grabbed from execute, which stores the response body it generates */
-		response_ += "\r\n" + body_ + "\r\n";
-		// printResponse();
-	}
+	// 	// content type will return based on requested filepath, if filepath
+	// 	// has no type: text/html
+	// 	response_ += "Content-Type: " + getContentType() + "\r\n";
+	// 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
+	// 	if (code_ == EHTTPStatusCode::METHOD_NOT_ALLOWED)
+	// 	{
+	// 		response_ += "Allow: ";
+	// 		for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
+	// 		{
+	// 			if (idx > 0)
+	// 				response_ += ", ";
+	// 			response_ += allowed_methods_[idx];
+	// 		}
+	// 		response_ += "\r\n";
+	// 	}
+	// 	/** add each existing header, some kind of check to see which exist or just
+	// 	add all of them and some are empty strings? */
+	// 	// response_ += "And now the other headers, etc, etc.\r\n";
+
+	// 	/** body grabbed from execute, which stores the response body it generates */
+	// 	response_ += "\r\n" + body_ + "\r\n";
+	// 	// printResponse();
+	// }
 	return 0;
 }
 
@@ -110,21 +160,10 @@ std::string HTTPResponse::getContentType() const
 	std::string           ext = p.extension().string();
 
 	// std::cout << "extension is " << ext << std::endl;
-	if (ext == ".html")
-		return "text/html";
-	if (ext == ".htm")
-		return "text/htm";
-	if (ext == ".png")
-		return "image/png";
-	if (ext == ".jpeg" || ext == "jpg")
-		return "image/jpeg";
-	if (ext == ".ico")
-		return "image/vnd.microsoft.icon";
-	if (ext == ".pdf")
-		return "application/pdf";
-	if (ext == ".txt")
-		return "text/plain";
-	return ("text/html");
+	auto it = http::extension_to_mime_map.find(ext);
+	if (it != http::extension_to_mime_map.end())
+		return std::string(it->second);
+	return ("text/plain");
 }
 
 /* Debugging */

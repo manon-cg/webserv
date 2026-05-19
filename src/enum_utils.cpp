@@ -8,6 +8,7 @@ const std::string toString(EHTTPStatusCode code) noexcept
 	{
 		case EHTTPStatusCode::OK: return "200 OK"s;
 		case EHTTPStatusCode::CREATED: return "201 Created"s;
+		case EHTTPStatusCode::NO_CONTENT: return "204 No Content"s;
 		case EHTTPStatusCode::BAD_REQUEST: return "400 Bad Request"s;
 		case EHTTPStatusCode::UNAUTHORIZED: return "401 Unauthorized"s;
 		case EHTTPStatusCode::FORBIDDEN: return "403 Forbidden"s;
@@ -24,7 +25,7 @@ const std::string toString(EHTTPStatusCode code) noexcept
 		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED: return "505 HTTP Version Not Supported"s;
 		default: break;
 	}
-	return "How did we get here?"s;
+	return "Missing status code string"s;
 }
 
 const std::string toString(EMethod code) noexcept

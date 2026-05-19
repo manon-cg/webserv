@@ -164,13 +164,25 @@ namespace http
 
 	inline const std::unordered_map<std::string_view, std::string_view> mime_to_extension_map =
 	{
-		{"text/html", ".html"},
-		{"text/htm", ".htm"},
-		{"image/png", ".png"},
-		{"image/jpeg", ".jpg"},
-		{"image/vnd.microsoft.icon", ".ico"},
-		{"application/pdf", ".pdf"},
-		{"text/plain", ".txt"},
+		{"text/html"sv, ".html"sv},
+		{"text/htm"sv, ".htm"sv},
+		{"image/png"sv, ".png"sv},
+		{"image/jpeg"sv, ".jpg"sv},
+		{"image/vnd.microsoft.icon"sv, ".ico"sv},
+		{"application/pdf"sv, ".pdf"sv},
+		{"text/plain"sv, ".txt"sv},
+	};
+
+	inline const std::unordered_map<std::string_view, std::string_view> extension_to_mime_map =
+	{
+		{".html"sv, "text/html"sv},
+		{".htm"sv, "text/htm"sv},
+		{".png"sv, "image/png"sv},
+		{".jpg"sv, "image/jpeg"sv},
+		{".jpeg"sv, "image/jpeg"sv},
+		{".ico"sv, "image/vnd.microsoft.icon"sv},
+		{".pdf"sv, "application/pdf"sv},
+		{".txt"sv, "text/plain"sv},
 	};
 
 	// clang-format on

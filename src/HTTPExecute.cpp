@@ -267,7 +267,7 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	// overwrite upload_path with the one from location if relevant
 	if (valid_location_) upload_path_ = request_location_.getUploadPath();
 
-	
+
 	upload_path_ = std::filesystem::relative(upload_path_, "/"); // clip / off the path
 	std::cout << "upload path: " << upload_path_ << "\n";
 	// check if upload_path folder exists in case there needs to be an error
@@ -321,21 +321,37 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 
 void HTTPExecute::handleDELETE(std::string activeDirectory) noexcept
 {
-	(void)activeDirectory;
-	std::string extension = ft::getFileExtension(request_target_);
-	std::cout << "EXTENSION FOUND: " << extension << "\n";
-	if (extension.length() > 0 && valid_location_
-		&& request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
+	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
+	// determine if this is CGI
+	std::string target_extension = ft::getFileExtension(request_target_);
+	if (target_extension.length() > 0 && valid_location_ &&
+			request_location_.getCgiTypes().size() &&
+			request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
-		// cgi_path_ = request_location_.getCgiTypes()[extension];
+		std::cout << "CGI Delete\n";
+		// cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		// std::cout << "stored cgi path: " << cgi_path_ << "\n";
-		// handleGetCgi(activeDirectory);
-		// return;
+		// handlePostCgi(activeDirectory);
+		return;
 	}
-	std::cout << "ACTIVE DIRECTORY: " << activeDirectory << "\n";
-	request_target_.erase(0, 1);
-	std::cout << "REQUEST TARGET: " << request_target_ << "\n";
-	std::filesystem::remove(request_target_);
+	target_path_ = activeDirectory + request_target_;
+	std::cout << "Deleting target path: " << target_path_ << "\n";
+	if (!std::filesystem::exists(target_path_))
+	{
+		std::cout << "File doesn't exist\n";
+	}
+	else if (std::filesystem::is_directory(target_path_))
+	{
+		std::cout << "Target is a directory\n";
+	}
+	else if (access(activeDirectory.c_str(), W_OK) != 0)
+	{
+		std::cout << "Target Directory does not have write permissions\n";
+	}
+	else
+	{
+		std::filesystem::remove(target_path_);
+	}
 }
 
 /** DEBUGGING ONLY. TODO: remove when we're confident it all works, since

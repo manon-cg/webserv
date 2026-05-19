@@ -94,10 +94,21 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::checkResult(std::expected<bool, EHTTPStatusCode> result) noexcept
 {
-	if (!result.has_value()) return std::unexpected(result.error());
+	if (!result.has_value())
+	{
+		std::cout << "Parse error: " << toString(result.error()) << "\n";
+		return std::unexpected(result.error());
+	}
 	if (!result.value() && e_request_status_ == ERequestStatus::TIMEOUT)
+	{
+		std::cout << "Parse timeout\n";
 		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
-	if (!result.value()) return false;
+	}
+	if (!result.value())
+	{
+		std::cout << "Parse incomplete\n";
+		return false;
+	}
 
 	return true;
 }
