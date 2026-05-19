@@ -81,6 +81,8 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 		updateRequestTarget(request_location_.getName());
 		std::cout << "request target is now: '" << request_target_ << "'\n";
 	}
+	if (activeDirectory.compare("/"))
+		activeDirectory = std::filesystem::relative(activeDirectory, "/");
 	switch (e_method)
 	{
 		case EMethod::GET:
@@ -125,10 +127,6 @@ std::filesystem::path HTTPExecute::getTargetPath() const
 HTTPExecute::EHandleDirReturn HTTPExecute::handleDirectory(std::string activeDirectory)
 {
 	std::cout << "In handledirectory\n";
-
-	/** Testing: echo -e "GET /new-page/ HTTP/1.1\r\n\r\n" | nc localhost 8080 */
-	/** with config file middlelocation */
-
 	std::filesystem::path fullDir;
 	if (request_target_ != "/")
 	{
@@ -136,13 +134,8 @@ HTTPExecute::EHandleDirReturn HTTPExecute::handleDirectory(std::string activeDir
 	}
 	else
 		fullDir = std::filesystem::path(activeDirectory);
-
-	// take the / off the start of the path so exists will properly find it
-	fullDir = std::filesystem::relative(fullDir, "/");
-
 	std::cout << "full dir we're going for: " << fullDir << "\n";
 	std::cout << "active dir: " << activeDirectory << "\n";
-
 	if (!std::filesystem::exists(fullDir))
 	{
 		std::cout << "directory not found!\n";
@@ -169,9 +162,12 @@ HTTPExecute::EHandleDirReturn HTTPExecute::handleDirectory(std::string activeDir
 		}
 
 		// if that file doesn't exist, see if autoindex is on
-		if (valid_location_) auto_index_ = request_location_.getAutoIndex();
+		if (valid_location_)
+			auto_index_ = request_location_.getAutoIndex();
+		std::cout << "autoindex: " << auto_index_ << "\n";
 		if (auto_index_)
 		{
+			std::cout << "going to gen autoindex\n";
 			generateAutoIndex(fullDir); // return val for possible errors?
 			return EHandleDirReturn::STORED_AUTOINDEX;
 		}
@@ -199,12 +195,13 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
 	// determine if this is CGI
-	std::string extension = ft::getFileExtension(request_target_);
-	std::cout << "EXTENSION FOUND: " << extension << "\n";
-	if (extension.length() > 0 && valid_location_
-		&& request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
+	std::string target_extension = ft::getFileExtension(request_target_);
+	std::cout << "EXTENSION FOUND: " << target_extension << "\n";
+	if (target_extension.length() > 0 && valid_location_ &&
+			request_location_.getCgiTypes().size() &&
+			request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
-		cgi_path_ = request_location_.getCgiTypes()[extension];
+		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		handleGetCgi(activeDirectory);
 		return;
@@ -212,12 +209,11 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 	EHandleDirReturn returnVal = EHandleDirReturn::STORED_FILE;
 	if (request_target_.back() == '/') // requested resource is a directory
 	{
-		returnVal = handleDirectory(activeDirectory);
+		returnVal = handleDirectory(activeDirectory); // UNCLIPPED
 		if (returnVal == EHandleDirReturn::NONE_AVAILABLE) return;
 	}
 	else
 	{
-		activeDirectory.erase(0, 1);
 		target_path_ = activeDirectory + request_target_;
 	}
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
@@ -257,8 +253,9 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
-	if (target_extension.length() > 0 && valid_location_
-		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
+	if (target_extension.length() > 0 && valid_location_ &&
+			request_location_.getCgiTypes().size() &&
+			request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
@@ -270,9 +267,9 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	// overwrite upload_path with the one from location if relevant
 	if (valid_location_) upload_path_ = request_location_.getUploadPath();
 
+	
+	upload_path_ = std::filesystem::relative(upload_path_, "/"); // clip / off the path
 	std::cout << "upload path: " << upload_path_ << "\n";
-
-	upload_path_ = std::filesystem::relative(upload_path_, "/");
 	// check if upload_path folder exists in case there needs to be an error
 	if (!std::filesystem::exists(upload_path_))
 	{
@@ -362,7 +359,8 @@ void printCwd()
 void HTTPExecute::handleGetCgi(std::string activeDirectory)
 {
 	std::cout << "active dir: " << activeDirectory << "\n";
-	target_path_ = request_target_.substr(1);
+
+	target_path_ = std::filesystem::relative(request_target_, "/");
 	std::cout << "target path: " << target_path_ << "\n";
 
 	// TODO: implement epoll with these pipes
@@ -391,7 +389,7 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 
 		// chdir into the active directory so CGI is run in the correct directory
 		printCwd();
-		if (::chdir((activeDirectory.substr(1)).c_str()) < 0)
+		if (::chdir(activeDirectory.c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
@@ -451,7 +449,8 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 	// execute can just be the request_target_ minus /.
 	std::cout << "active dir: " << activeDirectory << "\n";
 	// target_path_ = activeDirectory.substr(1) + request_target_;
-	target_path_ = request_target_.substr(1);
+
+	target_path_ = std::filesystem::relative(request_target_, "/");
 	std::cout << "target path: " << target_path_ << "\n";
 
 	int input_pipe[2];
@@ -485,7 +484,7 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		std::cout << "\n\nIn handlePOST child process!\n\n";
 
 		printCwd();
-		if (::chdir((activeDirectory.substr(1)).c_str()) < 0)
+		if (::chdir((activeDirectory).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
