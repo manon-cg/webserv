@@ -92,7 +92,10 @@ void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 			std::cout << "executeRequest found: POST!\n";
 			handlePOST(activeDirectory);
 			break;
-		case EMethod::DELETE: break;
+		case EMethod::DELETE:
+			std::cout << "executeRequest found: DELETE!\n";
+			handleDELETE(activeDirectory);
+			break;
 		default: break;
 	}
 }
@@ -317,6 +320,25 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	// TODO: any other relevant info from headers that should be put in the file
 	// TODO: make sure we a way to get 'location' into the response
 	e_status_code_ = EHTTPStatusCode::CREATED;
+}
+
+void HTTPExecute::handleDELETE(std::string activeDirectory) noexcept
+{
+	(void)activeDirectory;
+	std::string extension = ft::getFileExtension(request_target_);
+	std::cout << "EXTENSION FOUND: " << extension << "\n";
+	if (extension.length() > 0 && valid_location_
+		&& request_location_.getCgiTypes().find(extension) != request_location_.getCgiTypes().end())
+	{
+		// cgi_path_ = request_location_.getCgiTypes()[extension];
+		// std::cout << "stored cgi path: " << cgi_path_ << "\n";
+		// handleGetCgi(activeDirectory);
+		// return;
+	}
+	std::cout << "ACTIVE DIRECTORY: " << activeDirectory << "\n";
+	request_target_.erase(0, 1);
+	std::cout << "REQUEST TARGET: " << request_target_ << "\n";
+	std::filesystem::remove(request_target_);
 }
 
 /** DEBUGGING ONLY. TODO: remove when we're confident it all works, since

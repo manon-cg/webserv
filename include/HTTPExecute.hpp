@@ -92,6 +92,7 @@ class HTTPExecute
 
 		void handlePOST(std::string activeDirectory) noexcept;
 		void handleGET(std::string activeDirectory);
+		void handleDELETE(std::string activeDirectory) noexcept;
 		void handlePostCgi(std::string activeDirectory);
 		void handleGetCgi(std::string activeDirectory);
 };
