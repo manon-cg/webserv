@@ -51,16 +51,113 @@ std::string HTTPResponse::buildGenericErrorPage()
 	return page_content;
 }
 
+/** Store the content of the page listed in the config file as corresponding
+ * to the status code in body_. Return true if done successfully, false if 
+ * there was no page listed or if the file doesn't exist/open.
+ */
+bool	HTTPResponse::grabConfigDefinedPage()
+{
+	std::map<int, std::string> error_pages = {{404, "/www/defaulterror.html"}, {500, "/www/a_to_b.html"}};
+	// TODO: REPLACE WITH error_pages_ from object when it has been passed correctly: 
+	// after we know what the constructors're gonna look like
+	// TODO: make sure we're grabbing the correct one (server or location), depending
+	auto it = error_pages.find(toInt(code_));
+	if (it != error_pages.end())
+	{
+		std::cout << "Error pages listed in map: " << it->second << "\n";
+
+		std::filesystem::path page = std::filesystem::relative(it->second, "/");
+		if (!std::filesystem::exists(page))
+			return false;
+		
+		// open file -> if fail, just break out of it
+		std::cout << "GOING TO OPEN & READ FILE " << page << "\n";
+		// copy file contents into body
+		// ??? store content_type somewhere? since it doesn't Have to be a html file
+
+		return true;
+	}
+	return false;
+}
+
+/** Stores the correct response body in body_. Body can already be passed by execute,
+ * be a specific status code error page passed in the config file, or built
+ * by using the buildGenericErrorPage() function.
+ */
+int HTTPResponse::buildResponseBody()
+{
+	if (body_.length() > 0)
+	{
+		std::cout << "Body already exists.\n"; // this would happen in GET requests
+		return 0;
+	}
+	if (grabConfigDefinedPage())
+		return 0;
+
+	buildGenericErrorPage(); // TODO: allow for passing relevant info into this error page?
+
+	return 0;
+}
+
 /** Create a response_ string from the other variables stored in the object.
  * TODO: check if anything can break? if not -> void return
  */
 int HTTPResponse::buildResponse()
 {
+	code_ = EHTTPStatusCode::NOT_FOUND; // hardcoding for tests
 	std::cout << "generating response with status " << toString(code_) << "\n";
+
+	// step 1: generate the correct body (for use in header variables)	
+	if (cgi_response_.length() > 0) // TODO: change this to checking was_cgi_ instead when implemented
+	{
+		// TODO: replace with a parse CGI response function where we separately add headers & body
+		body_ += cgi_response_;
+		std::cerr << "Watch out! CGI response not fully implemented.\n";
+	}
+	else
+	{
+		std::cout << "Current body: " << body_ << "\n";
+		buildResponseBody();
+
+	}
+
 	response_ = http_version_ + ' ' + toString(code_) + "\r\n";
 
+	/** Starts with codes that have headers for date, content-type and content-length */
 	switch (code_)
 	{
+		case EHTTPStatusCode::NOT_IMPLEMENTED:
+			[[fallthrough]];
+		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED:
+			// A request identifier is contained in the response body for
+			// illustration of a way that may help server administrators
+			// narrow down the root cause of the problem
+			[[fallthrough]];			
+		case EHTTPStatusCode::INTERNAL_SERVER_ERROR:
+			// "An identifier is contained in the response body for illustration of
+			// a method that may help server administrators narrow down the root
+			// cause of the problem"
+			[[fallthrough]];
+		case EHTTPStatusCode::IM_A_TEAPOT:
+			[[fallthrough]];
+		case EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE:
+			// no specific headers, but body will ideally contain WHICH header was too large
+			[[fallthrough]];
+		case EHTTPStatusCode::REQUEST_TIMEOUT:
+			[[fallthrough]];
+		case EHTTPStatusCode::CONTENT_TOO_LARGE:
+			[[fallthrough]];
+		case EHTTPStatusCode::URI_TOO_LONG:
+			[[fallthrough]];	
+		case EHTTPStatusCode::FORBIDDEN:
+			// TODO: seems most logical to have a failure message in the body
+			// this would require us to already have generated a body so we can grab
+			// content-length & type here
+		case EHTTPStatusCode::BAD_REQUEST:
+			// reason for failure message in body
+			[[fallthrough]];
+		case EHTTPStatusCode::NOT_FOUND:
+			[[fallthrough]];
 		case EHTTPStatusCode::OK:
 			response_ += "Content-Type: " + getContentType() + "\r\n"
 					  + "Content-Length: " + std::to_string(body_.length()) + "\r\n"
@@ -68,82 +165,44 @@ int HTTPResponse::buildResponse()
 			break;
 		case EHTTPStatusCode::CREATED:
 			response_ += "Content-Type: " + getContentType() + "\r\n";
+			// must be locatable by the URL of the initiating request or
+			// by the URL in the value of the Location header
 			break;
-		case EHTTPStatusCode::NO_CONTENT:
+		case EHTTPStatusCode::NO_CONTENT: // does this inherently mean no response body ?
 			response_ += "Date: " + http::generateIMFFixdate() + "\r\n";
-		case EHTTPStatusCode::BAD_REQUEST:
-			response_ += "Content-Type: " + getContentType() + "\r\n"
-					  + "Content-Length: " + std::to_string(body_.length()) + "\r\n";
-			break;
 		case EHTTPStatusCode::UNAUTHORIZED:
 			response_ += "Date: " + http::generateIMFFixdate() + "\r\n";
-			break;
-		case EHTTPStatusCode::FORBIDDEN:
-			break;
-		case EHTTPStatusCode::NOT_FOUND:
+			response_ += "WWW-Authenticate: <auth-scheme>\r\n"; // TODO: replace with actual auth scheme
 			break;
 		case EHTTPStatusCode::METHOD_NOT_ALLOWED:
-			break;
-		case EHTTPStatusCode::REQUEST_TIMEOUT:
-			break;
-		case EHTTPStatusCode::CONTENT_TOO_LARGE:
-			break;
-		case EHTTPStatusCode::URI_TOO_LONG:
+			// and type + length + maybe date ?
+			response_ += "Allow: ";
+			for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
+			{
+				if (idx > 0)
+					response_ += ", ";
+				response_ += allowed_methods_[idx];
+			}
+			response_ += "\r\n";
 			break;
 		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE:
-			break;
-		case EHTTPStatusCode::IM_A_TEAPOT:
-			break;
-		case EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE:
-			break;
-		case EHTTPStatusCode::INTERNAL_SERVER_ERROR:
-			break;
-		case EHTTPStatusCode::NOT_IMPLEMENTED:
-			break;
-		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED:
+			// TODO: use an Accept-Post header: application/json; charset=UTF-8
 			break;
 		default:
 			break;
 	}
 	response_ += "\r\n";
-	// if (cgi_response_.length() > 0) // TODO: change this to checking was_cgi_ instead
-	// {
-	// 	response_ = http_version_ + " " + toString(code_) + "\r\n";
 
-	// 	// TODO: replace with a parse CGI response function where we separately add headers & body
-	// 	response_ += cgi_response_;
-	// }
-	// else
-	// {
-	// 	// set length properly
-	// 	contentLength_ = body_.length();
-
-	// 	// compose the message
-	// 	response_ = http_version_ + " " + toString(code_) + "\r\n";
+	// add body
 
 	// 	// content type will return based on requested filepath, if filepath
 	// 	// has no type: text/html
-	// 	response_ += "Content-Type: " + getContentType() + "\r\n";
-	// 	response_ += "Content-Length: " + std::to_string(body_.length()) + "\r\n";
-	// 	if (code_ == EHTTPStatusCode::METHOD_NOT_ALLOWED)
-	// 	{
-	// 		response_ += "Allow: ";
-	// 		for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
-	// 		{
-	// 			if (idx > 0)
-	// 				response_ += ", ";
-	// 			response_ += allowed_methods_[idx];
-	// 		}
-	// 		response_ += "\r\n";
-	// 	}
-	// 	/** add each existing header, some kind of check to see which exist or just
-	// 	add all of them and some are empty strings? */
-	// 	// response_ += "And now the other headers, etc, etc.\r\n";
 
 	// 	/** body grabbed from execute, which stores the response body it generates */
 	// 	response_ += "\r\n" + body_ + "\r\n";
-	// 	// printResponse();
-	// }
+
+
+	// printResponse();
 	return 0;
 }
 

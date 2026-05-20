@@ -17,6 +17,8 @@ class HTTPResponse
 
 		int         buildResponse();
 		std::string buildGenericErrorPage();
+		int			buildResponseBody();
+		bool		grabConfigDefinedPage();
 
 		/* getters */
 		std::string getResponse() const;

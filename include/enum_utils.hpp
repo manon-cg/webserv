@@ -63,4 +63,7 @@ enum class EReturnValues
 const std::string toString(EHTTPStatusCode code) noexcept;
 const std::string toString(EMethod code) noexcept;
 
+// code to int
+int toInt(EHTTPStatusCode code) noexcept;
+
 #endif /* ENUM_UTILS_HPP */
