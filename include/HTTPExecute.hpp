@@ -45,6 +45,7 @@ class HTTPExecute
 						   ft::CaseInsensitiveEqual>
 			getFieldLineMap() const;
 		std::string getCgiResponse() const;
+		std::string getCreatedPost() const;
 
 		void generateAutoIndex(std::string folderName);
 		std::string_view getExtensionFromType(std::string_view content_type) const;
@@ -84,6 +85,7 @@ class HTTPExecute
 		std::string upload_path_;  // from config file
 		bool auto_index_;          // from config file
 		std::string client_address_;
+		std::string created_post_ {""}; // is stored when running a successful handlePOST, used in response 201
 
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::string generateEnvConfig(std::string_view meta_variable) noexcept;

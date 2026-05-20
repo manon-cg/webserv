@@ -169,6 +169,7 @@ HTTPExecute::EHandleDirReturn HTTPExecute::handleDirectory(std::string activeDir
 		{
 			std::cout << "going to gen autoindex\n";
 			generateAutoIndex(fullDir); // return val for possible errors?
+			// TODO: set contenttype to text/html
 			return EHandleDirReturn::STORED_AUTOINDEX;
 		}
 
@@ -314,8 +315,11 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	// content of the file should be the entire body
 	// std::cout << "going to write into file!!!: " << message_body_ << "\n";
 	outfile << message_body_;
-	// TODO: any other relevant info from headers that should be put in the file
-	// TODO: make sure we a way to get 'location' into the response
+	// TODO: any other relevant info from headers that should be put in the file?
+	created_post_ = new_file_path; /* if possible, prefix with 'localhost:8080/' equivalent
+	* could get it from parser (hostname + port), or directly from server (client?)
+	* if the new structure allows it.
+	*/
 	e_status_code_ = EHTTPStatusCode::CREATED;
 }
 
@@ -343,13 +347,17 @@ void HTTPExecute::handleDELETE(std::string activeDirectory) noexcept
 	else if (std::filesystem::is_directory(target_path_))
 	{
 		std::cout << "Target is a directory\n";
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN; // ?
 	}
 	else if (access(activeDirectory.c_str(), W_OK) != 0)
 	{
 		std::cout << "Target Directory does not have write permissions\n";
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN; // ?
 	}
 	else
 	{
+		// check target against our unordered_map of file extensions and only 
+		// delete if it's in there? that way we won't get cpp files etc
 		std::filesystem::remove(target_path_);
 	}
 }
@@ -835,4 +843,9 @@ std::vector<std::string> HTTPExecute::getEnvpVec() const
 std::vector<char*> HTTPExecute::getEnvp() const
 {
 	return envp_;
+}
+
+std::string HTTPExecute::getCreatedPost() const
+{
+	return created_post_;
 }
