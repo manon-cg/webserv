@@ -39,6 +39,7 @@ class HTTPParser : public HTTPRules
 		std::string_view getRequestLine() const;
 		std::string_view getFieldLine() const;
 		std::string getMessageBody() const;
+		std::string getMessageError() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
 		std::string_view getHTTPVersion() const;
@@ -69,6 +70,7 @@ class HTTPParser : public HTTPRules
 		EMessageBody e_message_body_type_;
 		std::string request_; // Stores start_line and field_line except for message_body;
 		std::string message_body_;
+		std::string message_error_;
 		std::string hostname_;
 		std::string_view request_line_;
 		std::string request_target_;

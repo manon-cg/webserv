@@ -60,7 +60,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			request_line_ = std::string_view(request_.data(), request_line_len);
 
 			result = checkResult(parseRequestLine());
-			if (result != true) return result;
+			if (result != true)
+			{
+				message_error_ = "Request start line could not be read properly.";
+				return result;
+			}
 			e_request_state_ = ERequestState::FIELD_LINE;
 
 			[[fallthrough]];
@@ -73,7 +77,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
 			result = checkResult(parseFieldLine());
-			if (result != true) return result;
+			if (result != true)
+			{
+				message_error_ = "Request field lines could not be read properly.";
+				return result;
+			}
 			e_request_state_ = ERequestState::MESSAGE_BODY;
 
 			[[fallthrough]];
@@ -81,7 +89,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 		case ERequestState::MESSAGE_BODY:
 		{
 			result = checkResult(parseMessageBody());
-			if (result != true) return result;
+			if (result != true)
+			{
+				message_error_ = "Request body could not be read properly.";
+				return result;
+			}
 			e_request_state_ = ERequestState::END;
 
 			break;
@@ -496,6 +508,11 @@ std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInse
 std::string HTTPParser::getMessageBody() const
 {
 	return message_body_;
+}
+
+std::string HTTPParser::getMessageError() const
+{
+	return message_error_;
 }
 
 EMessageBody HTTPParser::getMessageBodyType() const

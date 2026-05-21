@@ -55,13 +55,13 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 }
 
 /** Store the content of the page listed in the config file as corresponding
- * to the status code in body_. Return true if done successfully, false if 
+ * to the status code in body_. Return true if done successfully, false if
  * there was no page listed or if the file doesn't exist/open.
  */
 bool	HTTPResponse::grabConfigDefinedPage()
 {
 	std::map<int, std::string> error_pages = {{404, "/www/defaulterror.html"}, {500, "/www/a_to_b.html"}};
-	// TODO: REPLACE WITH error_pages_ from object when it has been passed correctly: 
+	// TODO: REPLACE WITH error_pages_ from object when it has been passed correctly:
 	// after we know what the constructors're gonna look like
 	// TODO: make sure we're grabbing the correct one (server or location), depending
 	// on if we're in a location or not.
@@ -138,7 +138,7 @@ int HTTPResponse::buildResponse()
 	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
 	std::cout << "generating response with status " << toString(code_) << "\n";
 
-	// step 1: generate the correct body (for use in header variables)	
+	// step 1: generate the correct body (for use in header variables)
 	if (cgi_response_.length() > 0) // TODO: change this to checking was_cgi_ instead when implemented
 	{
 		// TODO: replace with a parse CGI response function where we separately add headers & body
@@ -149,9 +149,15 @@ int HTTPResponse::buildResponse()
 	{
 		// std::cout << "Current body: " << body_ << "\n";
 		buildResponseBody();
+		content_length_ = body_.length();
 	}
 
-	response_ = http_version_ + ' ' + toString(code_) + "\r\n";
+	response_ = http_version_ + ' ' + toString(code_) + "\r\n"
+			  + "Date: " + http::generateIMFFixdate() + "\r\n"
+			  + "Content-Length: " + std::to_string(content_length_) + "\r\n";
+	if (content_length_ != 0)
+		response_ += "Content-Type: " + content_type_ + "\r\n";
+
 
 	/** Starts with codes that have headers for date, content-type and content-length */
 	switch (code_)
@@ -160,45 +166,41 @@ int HTTPResponse::buildResponse()
 			response_ += "Location: " + created_post_ + "\r\n";
 			// TODO: does not contain full path yet; implement -> either here or
 			// in execute when setting up created_post_
+			break;
 		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED:
-			[[fallthrough]];			
+			break; // No special behavior
 		case EHTTPStatusCode::INTERNAL_SERVER_ERROR:
 			// "An identifier is contained in the response body for illustration of
 			// a method that may help server administrators narrow down the root
 			// cause of the problem"
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE:
 			// no specific headers, but body will ideally contain WHICH header was too large
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::FORBIDDEN:
 			// TODO: seems most logical to have a failure message in the body
 			// this would require us to already have generated a body so we can grab
 			// content-length & type here
 		case EHTTPStatusCode::BAD_REQUEST:
 			// reason for failure message in body
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::NOT_IMPLEMENTED:
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::IM_A_TEAPOT:
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::REQUEST_TIMEOUT:
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::CONTENT_TOO_LARGE:
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::URI_TOO_LONG:
-			[[fallthrough]];	
+			break;
 		case EHTTPStatusCode::NOT_FOUND:
-			[[fallthrough]];
+			break;
 		case EHTTPStatusCode::OK:
-			response_ += "Content-Type: " + getContentType() + "\r\n"
-					  + "Content-Length: " + std::to_string(body_.length()) + "\r\n"
-					  + "Date: " + http::generateIMFFixdate() + "\r\n";
 			break;
 		case EHTTPStatusCode::NO_CONTENT: // does this inherently mean no response body ?
-			response_ += "Date: " + http::generateIMFFixdate() + "\r\n";
 			break;
 		case EHTTPStatusCode::UNAUTHORIZED:
-			response_ += "Date: " + http::generateIMFFixdate() + "\r\n";
 			response_ += "WWW-Authenticate: <auth-scheme>\r\n"; // TODO: replace with actual auth scheme
 			break;
 		case EHTTPStatusCode::METHOD_NOT_ALLOWED:
@@ -252,7 +254,7 @@ void HTTPResponse::printResponse()
 			  << "method: " << static_cast<int>(e_method_) << "\n"
 			  << "return code: '" << static_cast<int>(code_) << "'\n"
 			  << "contentType_: '" << getContentType() << "'\n"
-			  << "contentLength: '" << contentLength_ << "'\n"
+			  << "contentLength: '" << content_length_ << "'\n"
 			  << "body_: '" << body_ << "'\n";
 
 	std::cout << BRIGHT_BLUE "END response object print:" << RESET << "\n";
