@@ -3,6 +3,31 @@
 #include <charconv>
 #include <iostream>
 
+namespace {
+	std::size_t skipBWS(std::string_view sv, std::size_t idx) noexcept
+	{
+		while (idx < sv.length())
+		{
+			const unsigned char chr = static_cast<unsigned char>(sv[idx]);
+			if (!(chr == 0x20 || chr == 0x09)) break;
+			idx += 1;
+		}
+		return idx;
+	}
+
+	std::optional<std::size_t> hexToDec(std::string_view sv) noexcept
+	{
+		std::size_t dec;
+
+		const auto [ptr, error_code] = std::from_chars(sv.data(), sv.data() + sv.size(), dec, 16);
+		if (error_code != std::errc() || ptr != sv.data() + sv.size())
+		{
+			return std::nullopt;
+		}
+		return dec;
+	}
+}
+
 /**
  * ABNF: `HTTP-message = start-line CRLF *( field-line CRLF ) CRLF [ message-body ]`
  *
@@ -1756,27 +1781,4 @@ std::string_view HTTPRules::trim(std::string_view sv, std::string_view delimiter
 	}
 	const std::size_t last = sv.find_last_not_of(delimiters);
 	return sv.substr(first, last - first + 1);
-}
-
-std::size_t HTTPRules::skipBWS(std::string_view sv, std::size_t idx) noexcept
-{
-	while (idx < sv.length())
-	{
-		const unsigned char chr = static_cast<unsigned char>(sv[idx]);
-		if (!(isSP(chr) || isHTAB(chr))) break;
-		idx += 1;
-	}
-	return idx;
-}
-
-std::optional<std::size_t> HTTPRules::hexToDec(std::string_view sv) noexcept
-{
-	std::size_t dec;
-
-	const auto [ptr, error_code] = std::from_chars(sv.data(), sv.data() + sv.size(), dec, 16);
-	if (error_code != std::errc() || ptr != sv.data() + sv.size())
-	{
-		return std::nullopt;
-	}
-	return dec;
 }

@@ -15,108 +15,108 @@ namespace http
 	// clang-format off
 
 	inline const std::unordered_map<std::string_view, EMethod> supported_methods =
-		{
-			{"GET"sv, EMethod::GET},
-			{"HEAD"sv, EMethod::HEAD},
-			{"POST"sv, EMethod::POST},
-			{"DELETE"sv, EMethod::DELETE},
+	{
+		{"GET"sv, EMethod::GET},
+		{"HEAD"sv, EMethod::HEAD},
+		{"POST"sv, EMethod::POST},
+		{"DELETE"sv, EMethod::DELETE},
 	};
 
 	inline const std::unordered_set unsupported_methods =
-		{
-			"PUT"sv,
-			"CONNECT"sv,
-			"OPTIONS"sv,
-			"TRACE"sv,
-			"PATCH"sv,
+	{
+		"PUT"sv,
+		"CONNECT"sv,
+		"OPTIONS"sv,
+		"TRACE"sv,
+		"PATCH"sv,
 	};
 
 	inline const std::unordered_set required_fields =
-		{
-			"Host"sv,
+	{
+		"Host"sv,
 	};
 
 	inline const std::unordered_set supported_http_versions =
-		{
-			"HTTP/1.1"sv,
+	{
+		"HTTP/1.1"sv,
 	};
 
 	inline const std::unordered_set supported_content_types =
-		{
-			"text/html"sv,
-			"text/plain"sv,
-			"text/css"sv,
-			"text/csv"sv,
-			"text/javascript"sv,
-			"text/markdown"sv,
+	{
+		"text/html"sv,
+		"text/plain"sv,
+		"text/css"sv,
+		"text/csv"sv,
+		"text/javascript"sv,
+		"text/markdown"sv,
 	};
 
 	inline const std::unordered_set unique_fields =
-		{
-			"Host"sv,
-			"Content-Type"sv,
-			"Content-Length"sv,
-			"Authorization"sv,
-			"Transfer-Encoding"sv,
+	{
+		"Host"sv,
+		"Content-Type"sv,
+		"Content-Length"sv,
+		"Authorization"sv,
+		"Transfer-Encoding"sv,
 	};
 
 	inline const std::unordered_set supported_status_codes =
-		{
-			"200"sv,
-			"201"sv,
-			"400"sv,
-			"401"sv,
-			"403"sv,
-			"404"sv,
-			"405"sv,
-			"408"sv,
-			"413"sv,
-			"414"sv,
-			"415"sv,
-			"418"sv,
-			"431"sv,
-			"500"sv,
-			"501"sv,
-			"505"sv,
+	{
+		"200"sv,
+		"201"sv,
+		"400"sv,
+		"401"sv,
+		"403"sv,
+		"404"sv,
+		"405"sv,
+		"408"sv,
+		"413"sv,
+		"414"sv,
+		"415"sv,
+		"418"sv,
+		"431"sv,
+		"500"sv,
+		"501"sv,
+		"505"sv,
 	};
 
 	inline const std::unordered_set error_status_codes =
-		{
-			EHTTPStatusCode::BAD_REQUEST,
-			EHTTPStatusCode::UNAUTHORIZED,
-			EHTTPStatusCode::FORBIDDEN,
-			EHTTPStatusCode::NOT_FOUND,
-			EHTTPStatusCode::METHOD_NOT_ALLOWED,
-			EHTTPStatusCode::REQUEST_TIMEOUT,
-			EHTTPStatusCode::CONTENT_TOO_LARGE,
-			EHTTPStatusCode::URI_TOO_LONG,
-			EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE,
-			EHTTPStatusCode::IM_A_TEAPOT,
-			EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE,
-			EHTTPStatusCode::INTERNAL_SERVER_ERROR,
-			EHTTPStatusCode::NOT_IMPLEMENTED,
-			EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED,
+	{
+		EHTTPStatusCode::BAD_REQUEST,
+		EHTTPStatusCode::UNAUTHORIZED,
+		EHTTPStatusCode::FORBIDDEN,
+		EHTTPStatusCode::NOT_FOUND,
+		EHTTPStatusCode::METHOD_NOT_ALLOWED,
+		EHTTPStatusCode::REQUEST_TIMEOUT,
+		EHTTPStatusCode::CONTENT_TOO_LARGE,
+		EHTTPStatusCode::URI_TOO_LONG,
+		EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE,
+		EHTTPStatusCode::IM_A_TEAPOT,
+		EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE,
+		EHTTPStatusCode::INTERNAL_SERVER_ERROR,
+		EHTTPStatusCode::NOT_IMPLEMENTED,
+		EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED,
 	};
 
 	inline const std::unordered_set meta_variable_names =
-		{
-			"AUTH_TYPE"sv,
-			"CONTENT_LENGTH"sv,
-			"CONTENT_TYPE"sv,
-			"GATEWAY_INTERFACE"sv,
-			"PATH_INFO"sv,
-			"PATH_TRANSLATED"sv,
-			"QUERY_STRING"sv,
-			"REMOTE_ADDR"sv,
-			"REMOTE_HOST"sv,
-			"REMOTE_IDENT"sv,
-			"REMOTE_USER"sv,
-			"REQUEST_METHOD"sv,
-			"SCRIPT_NAME"sv,
-			"SERVER_NAME"sv,
-			"SERVER_PORT"sv,
-			"SERVER_PROTOCOL"sv,
-			"SERVER_SOFTWARE"sv,
+	{
+		"AUTH_TYPE"sv,
+		"CONTENT_LENGTH"sv,
+		"CONTENT_TYPE"sv,
+		"GATEWAY_INTERFACE"sv,
+		"PATH_INFO"sv,
+		"PATH_TRANSLATED"sv,
+		"QUERY_STRING"sv,
+		"REMOTE_ADDR"sv,
+		"REMOTE_HOST"sv,
+		"REMOTE_IDENT"sv,
+		"REMOTE_USER"sv,
+		"REQUEST_METHOD"sv,
+		"SCRIPT_NAME"sv,
+		"SERVER_NAME"sv,
+		"SERVER_PORT"sv,
+		"SERVER_PROTOCOL"sv,
+		"SERVER_SOFTWARE"sv,
 	};
 
 	inline const std::unordered_map<std::string_view, std::string_view> hardcoded_meta_values =
@@ -127,33 +127,33 @@ namespace http
 	};
 
 	inline const std::unordered_set config_meta_values =
-		{
-			"PATH_INFO"sv,
-			"PATH_TRANSLATED"sv,
-			"SERVER_NAME"sv,
-			"SERVER_PORT"sv,
+	{
+		"PATH_INFO"sv,
+		"PATH_TRANSLATED"sv,
+		"SERVER_NAME"sv,
+		"SERVER_PORT"sv,
 	};
 
 	inline const std::unordered_set request_meta_values =
-		{
-			"REQUEST_METHOD"sv,
-			"QUERY_STRING"sv,
-			"SCRIPT_NAME"sv,
-			"CONTENT_TYPE"sv,
-			"CONTENT_LENGTH"sv,
+	{
+		"REQUEST_METHOD"sv,
+		"QUERY_STRING"sv,
+		"SCRIPT_NAME"sv,
+		"CONTENT_TYPE"sv,
+		"CONTENT_LENGTH"sv,
 	};
 
 	inline const std::unordered_set network_meta_values =
-		{
-			"REMOTE_ADDR"sv,
-			"REMOTE_HOST"sv,
+	{
+		"REMOTE_ADDR"sv,
+		"REMOTE_HOST"sv,
 	};
 
 	inline const std::unordered_set unsupported_meta_values =
-		{
-			"AUTH_TYPE"sv,
-			"REMOTE_IDENT"sv,
-			"REMOTE_USER"sv,
+	{
+		"AUTH_TYPE"sv,
+		"REMOTE_IDENT"sv,
+		"REMOTE_USER"sv,
 	};
 
 	inline const std::unordered_set supported_cgi_extensions =

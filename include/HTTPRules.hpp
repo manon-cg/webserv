@@ -142,8 +142,6 @@ class HTTPRules
 
 	private:
 		static bool isPcharChar(unsigned char chr) noexcept;
-		static std::size_t skipBWS(std::string_view sv, std::size_t idx) noexcept;
-		static std::optional<std::size_t> hexToDec(std::string_view sv) noexcept;
 };
 
 #endif /* HTTPRULES_HPP */
