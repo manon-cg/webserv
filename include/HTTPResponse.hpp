@@ -20,6 +20,7 @@ class HTTPResponse
 		std::string buildGenericErrorPage(std::string extraBody);
 		int			buildResponseBody();
 		bool		grabConfigDefinedPage();
+		int			buildCgiResponse();
 
 		/* getters */
 		std::string getResponse() const;
@@ -43,6 +44,8 @@ class HTTPResponse
 		std::string              cgi_response_{""}; // can contain headers & body, provided if request was CGI
 		std::map<int, std::string>	error_pages_;
 		std::string created_post_ {""}; // is stored when running a successful handlePOST, used in response 201
+		std::map<std::string, std::string>	cgi_headers_;
+		std::string					cgi_body_;
 };
 
 #endif /* HTTPResponse_HPP */

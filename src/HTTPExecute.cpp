@@ -557,9 +557,7 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
 		// child content should be stored in response -> can contain headers & a body
 		// cgi.setCgiResponse(childContent);
-		/** for response builder, it seems more practical to store cgi response in execute
-		object instead of cgi object */
-		response_body_ = childContent;
+		cgi_response_ = childContent;
 
 		return;
 	}
@@ -713,13 +711,14 @@ void HTTPExecute::generateEnvRemaining() noexcept
 /** Reads all input from pipe and stores in a string. Could be a general function? */
 int HTTPExecute::readFromPipe(int fd, std::string& content)
 {
-	char readContent[READSIZE];
+	char readContent[READSIZE + 1];
 	int readAmount = 0;
 	// keep reading until no longer reaching readsize
 	int readReturn = READSIZE;
 	while (readReturn == READSIZE)
 	{
-		readReturn = read(fd, readContent, READSIZE);
+		readReturn = ::read(fd, readContent, READSIZE);
+		readContent[READSIZE] = '\0';
 		if (readReturn < 0) return -1;
 		content += readContent;
 		readAmount++;
