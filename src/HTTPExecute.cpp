@@ -442,7 +442,6 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 	else
 	{
 		::wait(NULL);
-		// print what was put in stdout by the child process
 		std::string childContent;
 		if (HTTPExecute::readFromPipe(fds[0], childContent) < 0)
 		{
@@ -450,18 +449,7 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 			return; // error code!
 		}
 		std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-		// store response
-		// cgi.setCgiResponse(childContent);
 		cgi_response_ = childContent;
-
-		/**
-		from subj "If no content_length is returned from the CGI,
-		EOF will mark the end of the returned data."
-
-		i think we should probably read the entire thing since we don't know
-		when body starts? and then figure it out on parsing
-		*/
-
 		return;
 	}
 }

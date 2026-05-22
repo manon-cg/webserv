@@ -1,6 +1,7 @@
 #include "HTTPResponse.hpp"
 #include "HTTPExecute.hpp"
 #include "HTTPParser.hpp"
+#include "HTTPRules.hpp"
 #include "colors.hpp"
 #include <iostream>
 #include <fstream>
@@ -145,6 +146,12 @@ int HTTPResponse::buildCgiResponse()
 	std::stringstream cgiStream(cgi_response_);
 	std::string line;
 
+	// if (!HTTPRules::isDocumentResponse(cgi_response_))
+	// {
+	// 	std::cerr << "ERROR: cgi response not well-formatted\n";
+	// 	return -1;
+	// }
+
 	while (std::getline(cgiStream, line))
 	{
 		std::cout << "LINE: " << line << "\n";
@@ -154,7 +161,7 @@ int HTTPResponse::buildCgiResponse()
 		std::string field_name = line.substr(0, colon_pos);
 		std::string field_value = line.substr(colon_pos + 1);
 
-		//TODO: if name contains spaces: INVALID
+		// TODO: if name contains spaces: INVALID
 		ft::trimSpace(field_value);
 		// std::cout << "NAME: '" << field_name << "' & content '" << field_value << "'\n";
 		if (cgi_headers_.find(field_name) != cgi_headers_.end())
@@ -198,7 +205,7 @@ int HTTPResponse::buildCgiResponse()
 	response_ += cgi_body_; // does this need another \r\n at the end?
 
 	// there are some weird redirect type cgi responses as well, look at those too :(
-	
+
 	return 0;
 }
 
@@ -214,6 +221,7 @@ int HTTPResponse::buildResponse()
 	if (cgi_response_.length() > 0) // TODO: change this to checking was_cgi_ instead when implemented
 	{
 		buildCgiResponse();
+		response_ = "NO!!!!!!!!!!!!!!!\n";
 		std::cerr << "Watch out! CGI response not fully implemented.\n";
 		return 0;
 	}
