@@ -1,10 +1,11 @@
 #include "HTTPResponse.hpp"
 #include "HTTPExecute.hpp"
 #include "HTTPParser.hpp"
-#include "Server.hpp"
+#include "HTTPRules.hpp"
 #include "colors.hpp"
 #include <fstream>
-#include <iostream>
+#include <sstream> // for stringstream
+#include <bits/stdc++.h>
 
 /** Default constructor */
 HTTPResponse::HTTPResponse()
@@ -106,6 +107,82 @@ int HTTPResponse::buildResponseBody()
 	return 0;
 }
 
+/** Function that takes the existing CGI response, parses it to check which
+ * headers / status code it already contains, and stores a proper complete
+ * response in the response_ variable.
+ *
+ * TODO: there are probably situations of CGI failure where we would skip this
+ * and just serve an error page instead. Make sure that's properly led to in buildResponse()
+ * TODO: if this stays one function, cgi_headers & cgi_body don't need to be class vars
+ */
+int HTTPResponse::buildCgiResponse()
+{
+	std::stringstream cgiStream(cgi_response_);
+	std::string line;
+
+	// if (!HTTPRules::isDocumentResponse(cgi_response_))
+	// {
+	// 	std::cerr << "ERROR: cgi response not well-formatted\n";
+	// 	return -1;
+	// }
+
+	while (std::getline(cgiStream, line))
+	{
+		std::cout << "LINE: " << line << "\n";
+		const std::size_t colon_pos = line.find(':');
+		if (colon_pos == std::string::npos)
+			break ;
+		std::string field_name = line.substr(0, colon_pos);
+		std::string field_value = line.substr(colon_pos + 1);
+
+		// TODO: if name contains spaces: INVALID
+		ft::trimSpace(field_value);
+		// std::cout << "NAME: '" << field_name << "' & content '" << field_value << "'\n";
+		if (cgi_headers_.find(field_name) != cgi_headers_.end())
+		{
+			std::cerr << "ERROR: CGI response contains multiple headers for " << field_name << ".\n";
+			return -1;
+		}
+		cgi_headers_.insert({field_name, field_value});
+	}
+	if (line == "")
+	{
+		// std::cout << "rest of the file will be body!\n";
+		const std::size_t double_newl_pos = cgi_response_.find("\n\n");
+		if (double_newl_pos == std::string::npos)
+			cgi_body_ = "";
+		else
+			cgi_body_ = cgi_response_.substr(double_newl_pos);
+	}
+	else
+	{
+		std::cerr << "Invalid CGI response!\n";
+		return -1; // decide what to do with invalid cgi responses outside
+	}
+	// check out "status" header -> use to build first line of the response
+	auto it = cgi_headers_.find("status"); // case insensitive!!
+	if (it != cgi_headers_.end())
+		response_ = http_version_ + ' ' + cgi_headers_["status"] + "\r\n";
+	else
+	{
+		// build non-cgi status line -> is there a reason for it not to be OK?
+		response_ = http_version_ + ' ' + toString(EHTTPStatusCode::OK) + "\r\n";
+	}
+	// every other item: just print as is
+	for (auto &header : cgi_headers_)
+	{
+		if (header.first != "status" && header.second != "") // case insensitive!
+			response_ += header.first + ": " + header.second + "\r\n";
+	}
+	// then the body
+	response_ += "\r\n";
+	response_ += cgi_body_; // does this need another \r\n at the end?
+
+	// there are some weird redirect type cgi responses as well, look at those too :(
+
+	return 0;
+}
+
 /** Create a response_ string from the other variables stored in the object.
  * TODO: check if anything can break? if not -> void return
  */
@@ -117,9 +194,10 @@ int HTTPResponse::buildResponse()
 	// step 1: generate the correct body (for use in header variables)
 	if (was_cgi_) // TODO: change this to checking was_cgi_ instead when implemented
 	{
-		// TODO: replace with a parse CGI response function where we separately add headers & body
-		body_ += cgi_response_;
+		buildCgiResponse();
+		response_ = "NO!!!!!!!!!!!!!!!\n";
 		std::cerr << "Watch out! CGI response not fully implemented.\n";
+		return 0;
 	}
 	else
 	{

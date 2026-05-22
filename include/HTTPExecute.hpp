@@ -80,7 +80,8 @@ class HTTPExecute
 		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
 		std::string cgi_path_;     // stored at a later point if it is CGI
-		std::string cgi_response_; // string read from CGI
+		std::string cgi_response_; // string read from CGI -> TODO: change everywehre to 'cgi_output_' or smth
+		// to differentiate from a FULL cgi response
 		std::string index_;        // from config file
 		std::string upload_path_;  // from config file
 		bool auto_index_;          // from config file

@@ -442,7 +442,6 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 	else
 	{
 		::wait(NULL);
-		// print what was put in stdout by the child process
 		std::string childContent;
 		if (HTTPExecute::readFromPipe(fds[0], childContent) < 0)
 		{
@@ -450,18 +449,7 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 			return; // error code!
 		}
 		std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-		// store response
-		// cgi.setCgiResponse(childContent);
 		cgi_response_ = childContent;
-
-		/**
-		from subj "If no content_length is returned from the CGI,
-		EOF will mark the end of the returned data."
-
-		i think we should probably read the entire thing since we don't know
-		when body starts? and then figure it out on parsing
-		*/
-
 		return;
 	}
 }
@@ -557,9 +545,7 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
 		// child content should be stored in response -> can contain headers & a body
 		// cgi.setCgiResponse(childContent);
-		/** for response builder, it seems more practical to store cgi response in execute
-		object instead of cgi object */
-		response_body_ = childContent;
+		cgi_response_ = childContent;
 
 		return;
 	}
@@ -713,13 +699,14 @@ void HTTPExecute::generateEnvRemaining() noexcept
 /** Reads all input from pipe and stores in a string. Could be a general function? */
 int HTTPExecute::readFromPipe(int fd, std::string& content)
 {
-	char readContent[READSIZE];
+	char readContent[READSIZE + 1];
 	int readAmount = 0;
 	// keep reading until no longer reaching readsize
 	int readReturn = READSIZE;
 	while (readReturn == READSIZE)
 	{
-		readReturn = read(fd, readContent, READSIZE);
+		readReturn = ::read(fd, readContent, READSIZE);
+		readContent[READSIZE] = '\0';
 		if (readReturn < 0) return -1;
 		content += readContent;
 		readAmount++;
