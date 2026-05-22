@@ -8,7 +8,7 @@
 
 class HTTPRules
 {
-	protected:
+	public:
 		static constexpr std::size_t CRLF_LEN = 2;
 
 		// HTTP Message (RFC 9112)
@@ -42,6 +42,7 @@ class HTTPRules
 
 		// CGI Response (RFC 3875)
 		static bool isDocumentResponse(std::string_view sv) noexcept;
+		static bool isContentTypeCGI(std::string_view sv) noexcept;
 		static bool isStatus(std::string_view sv) noexcept;
 		static bool isExtensionCode(std::string_view sv) noexcept;
 		static bool isReasonPhraseCGI(std::string_view sv) noexcept;
@@ -138,6 +139,7 @@ class HTTPRules
 		static bool isGenDelims(unsigned char chr) noexcept;
 		static bool isSubDelims(unsigned char chr) noexcept;
 
+	protected:
 		static std::string_view trim(std::string_view sv, std::string_view delimiters) noexcept;
 
 	private:

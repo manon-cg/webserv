@@ -37,7 +37,7 @@ class HTTPResponse
 		std::string field_line_;
 		std::vector<std::string> allowed_methods_;
 		EHTTPStatusCode          code_{EHTTPStatusCode::OK};
-		int						contentLength_{0};
+		int						content_length_{0};
 		std::string				content_type_{""};
 		std::string              body_{""};
 		bool                     was_cgi_{false};   // TODO: add to execute and set to true there if CGI

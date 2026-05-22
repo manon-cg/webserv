@@ -1,5 +1,6 @@
 #include "HTTPRules.hpp"
 #include "http_utils.hpp"
+#include "colors.hpp"
 #include <charconv>
 #include <iostream>
 
@@ -423,12 +424,16 @@ bool HTTPRules::isOBSText(unsigned char chr) noexcept
 bool HTTPRules::isDocumentResponse(std::string_view sv) noexcept
 {
 	std::size_t crlf_pos = sv.find("\r\n");
-	if (crlf_pos == std::string_view::npos) return false;
+	if (crlf_pos == std::string_view::npos)
+	{
+		std::cerr << RED "Error: " RESET "Document missing CRLF\n";
+		return false;
+	}
 
 	const std::size_t content_type_start = 0;
 	const std::size_t content_type_len = crlf_pos - content_type_start;
 	const std::string_view content_type_sv = sv.substr(content_type_start, content_type_len);
-	if (!isContentType(content_type_sv)) return false;
+	if (!isContentTypeCGI(content_type_sv)) return false;
 
 	std::size_t idx = content_type_len + CRLF_LEN;
 
@@ -472,6 +477,33 @@ bool HTTPRules::isDocumentResponse(std::string_view sv) noexcept
 	return true;
 }
 
+
+/**
+ * ABNF: `Content-Type = "Content-Type:" media-type NL`
+ */
+bool HTTPRules::isContentTypeCGI(std::string_view sv) noexcept
+{
+	const std::size_t colon_pos = sv.find(':');
+	if (colon_pos == std::string_view::npos) return false;
+
+	const std::size_t content_type_start = 0;
+	const std::size_t content_type_len = colon_pos - content_type_start;
+	const std::string_view content_type_sv = sv.substr(content_type_start, content_type_len);
+	if (!ft::ciEqual(content_type_sv, "Content-Type")) return false;
+
+	const std::size_t crlf_pos = sv.find("\r\n", colon_pos);
+	if (crlf_pos == std::string_view::npos) return false;
+
+	const std::size_t media_type_start = colon_pos + 1;
+	const std::size_t media_type_len = crlf_pos - media_type_start;
+	const std::string_view media_type_sv = sv.substr(media_type_start, media_type_len);
+	if (!isMediaType(media_type_sv)) return false;
+
+	if (crlf_pos + CRLF_LEN != sv.length()) return false;
+
+	return true;
+}
+
 /**
  * ABNF: `Status = "Status:" status-code SP reason-phrase NL`
  */
@@ -502,8 +534,7 @@ bool HTTPRules::isStatus(std::string_view sv) noexcept
 	const std::string_view reason_phrase_sv = sv.substr(reason_phrase_start, reason_phrase_len);
 	if (!isReasonPhrase(reason_phrase_sv)) return false;
 
-	const std::string_view crlf = sv.substr(reason_phrase_start + reason_phrase_len, CRLF_LEN);
-	if (!isCRLF(crlf)) return false;
+	if (crlf_pos + CRLF_LEN != sv.length()) return false;
 
 	return true;
 }
