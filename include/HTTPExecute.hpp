@@ -88,6 +88,8 @@ class HTTPExecute
 		std::string client_address_;
 		std::string created_post_ {""}; // is stored when running a successful handlePOST, used in response 201
 
+		char *cgi_commands_[3] {nullptr}; // for freeing
+
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::string generateEnvConfig(std::string_view meta_variable) noexcept;
 		std::string generateEnvNetwork(std::string_view meta_variable) noexcept;

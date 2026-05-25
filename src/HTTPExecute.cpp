@@ -205,6 +205,7 @@ void HTTPExecute::handleGET(std::string activeDirectory)
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		handleGetCgi(activeDirectory);
+		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
 	EHandleDirReturn returnVal = EHandleDirReturn::STORED_FILE;
@@ -261,6 +262,7 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		handlePostCgi(activeDirectory);
+		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
 	std::cout << "handlePOST non-cgi time (not doing anything yet)\n";
@@ -332,10 +334,8 @@ void HTTPExecute::handleDELETE(std::string activeDirectory) noexcept
 			request_location_.getCgiTypes().size() &&
 			request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
-		std::cout << "CGI Delete\n";
-		// cgi_path_ = request_location_.getCgiTypes()[target_extension];
-		// std::cout << "stored cgi path: " << cgi_path_ << "\n";
-		// handlePostCgi(activeDirectory);
+		std::cout << "CGI Delete is not implemented\n";
+		// not implemented? let people know?
 		return;
 	}
 	target_path_ = activeDirectory + request_target_;
@@ -405,6 +405,10 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 	// std::cout << "trying to get target path '" << target_path_ << "' from cgi path '"
 	// 			<< cgi_path_ << "'\n";
 
+	cgi_commands_[0] = ::strdup(cgi_path_.c_str());
+	cgi_commands_[1] = ::strdup(target_path_.c_str());
+	cgi_commands_[2] = NULL;
+
 	pid_t pid = ::fork();
 
 	if (pid == 0)
@@ -425,13 +429,7 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 		::dup2(fds[0], STDIN_FILENO);
 		::dup2(fds[1], STDOUT_FILENO);
 
-		// find another way to make the inputs so we don't malloc stuff
-		char* cmds[3];
-
-		cmds[0] = strdup(cgi_path_.c_str());
-		cmds[1] = strdup(target_path_.c_str());
-		cmds[2] = NULL;
-		if (::execve(cgi_path_.c_str(), cmds, getEnvp().data()) < 0)
+		if (::execve(cgi_path_.c_str(), cgi_commands_, getEnvp().data()) < 0)
 		{
 			// TODO: if python tries to run a file that doesn't exist it stalls the whole thing
 			//  will probably be solved by cgi timeout?
@@ -479,15 +477,10 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 	}
 
 	generateEnv();
-	// CGI cgi((*this));
-	// cgi.generateEnv();
-	// auto ret = cgi.getEnvpVec();
-	// for (auto i : ret)
-	// {
-	// 	std::cout << i << "\n";
-	// }
+	cgi_commands_[0] = ::strdup(cgi_path_.c_str());
+	cgi_commands_[1] = ::strdup(target_path_.c_str());
+	cgi_commands_[2] = NULL;
 
-	// also we need to pass env somehow
 	pid_t pid = fork();
 
 	if (pid == 0)
@@ -514,13 +507,8 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		// find another way to make the inputs so we don't malloc stuff
 		std::cerr << "target_path_: " << target_path_ << "\n";
 		std::cerr << "cgi_path: " << cgi_path_ << "\n";
-		char* cmds[3];
-		cmds[0] = strdup(cgi_path_.c_str());
-		// cmds[1] = strdup(target_path_.c_str());
-		cmds[1] = strdup(target_path_.c_str());
-		cmds[2] = NULL;
 
-		if (::execve(cmds[0], cmds, getEnvp().data()) < 0)
+		if (::execve(cgi_path_.c_str(), cgi_commands_, getEnvp().data()) < 0)
 		{
 			std::cerr << "Debug: execve failed\n";
 			exit(1);

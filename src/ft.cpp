@@ -185,6 +185,15 @@ namespace ft
 		inputStr.erase(0, inputStr.find_first_not_of(" \n\t\r\v\f"));
 	}
 
+	/** Frees all items in an array. */
+	void	freeArrayContent(char **array)
+	{
+		if (!array)
+			return ;
+		for (int i = 0; array[i] != NULL; i++)
+			::free(array[i]);
+	}
+
 	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
 	{
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
