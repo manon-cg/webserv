@@ -4,9 +4,8 @@ import fileinput
 import sys
 
 if __name__ == "__main__":
-	print("content-type: text/plain");
-	print("status:   201 FAKE CGI STATUS\n");
-	print("request content:\n'");
+	print("content-type: text/plain]\r");
+	print("status:   201 FAKE CGI STATUS\r\nrequest content:\r\n\r'");
 
 	for line in fileinput.input():
 		# print("here comes a line:");
