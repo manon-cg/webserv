@@ -121,16 +121,17 @@ int HTTPResponse::buildCgiResponse()
 	// 	std::cerr << "ERROR: cgi response not well-formatted\n";
 	// 	return -1;
 	// }
+	// std::cout << "Made it through 'isdocumentresponse'!\n";
 
 	while (std::getline(cgiStream, line))
 	{
-		std::cout << "LINE: " << line << "\n";
+		// std::cout << "LINE: " << line << "\n";
 		const std::size_t colon_pos = line.find(':');
 		if (colon_pos == std::string::npos) break;
 		std::string field_name = line.substr(0, colon_pos);
 		std::string field_value = line.substr(colon_pos + 1);
 
-		// TODO: if name contains spaces: INVALID
+		// TODO: if name contains spaces: INVALID -> if this is not checked by isdocumentresponse yet
 		ft::trimSpace(field_value);
 		// std::cout << "NAME: '" << field_name << "' & content '" << field_value << "'\n";
 		if (cgi_headers_.find(field_name) != cgi_headers_.end())
@@ -143,11 +144,11 @@ int HTTPResponse::buildCgiResponse()
 	if (line.empty())
 	{
 		// std::cout << "rest of the file will be body!\n";
-		const std::size_t double_newl_pos = cgi_response_.find("\n\n");
-		if (double_newl_pos == std::string::npos)
+		const std::size_t double_clrf_pos = cgi_response_.find("\r\n\r\n");
+		if (double_clrf_pos == std::string::npos)
 			cgi_body_ = "";
 		else
-			cgi_body_ = cgi_response_.substr(double_newl_pos);
+			cgi_body_ = cgi_response_.substr(double_clrf_pos);
 	}
 	else
 	{
@@ -187,11 +188,12 @@ int HTTPResponse::buildResponse()
 	std::cout << "generating response with status " << toString(parser_.getStatusCode()) << "\n";
 
 	// step 1: generate the correct body (for use in header variables)
-	if (was_cgi_) // TODO: change this to checking was_cgi_ instead when implemented
+	// if (was_cgi_) // TODO: change this to checking was_cgi_ instead when implemented
+	if (cgi_response_.length() > 0)
 	{
-		buildCgiResponse();
-		response_ = "NO!!!!!!!!!!!!!!!\n";
 		std::cerr << "Watch out! CGI response not fully implemented.\n";
+		if (buildCgiResponse() == -1)
+			response_ = "NO!!!!!!!!!!!!!!!\n";
 		return 0;
 	}
 	else

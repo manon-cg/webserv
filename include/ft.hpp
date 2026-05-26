@@ -66,6 +66,11 @@ namespace ft
 	 */	
 	void	trimSpace(std::string &inputStr);
 
+	/**
+	 * @brief Frees each array item.
+	 */
+	void	freeArrayContent(char **array);
+
 	struct CaseInsensitiveHash
 	{
 		std::size_t operator()(std::string_view str) const;
