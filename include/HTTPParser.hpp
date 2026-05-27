@@ -88,7 +88,7 @@ class HTTPParser : public HTTPRules
 		int server_port_;
 		std::string index_;
 		bool valid_location_{false};
-		LocationConfig request_location_; // TODO: default value for when there's no location?
+		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
 		std::string upload_path_;
 		bool auto_index_;

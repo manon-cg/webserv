@@ -66,8 +66,6 @@ void HTTPExecute::updateRequestTarget(std::string locationName)
  * server or location, and if so execute it. */
 void HTTPExecute::executeRequest(std::string activeDirectory, EMethod e_method)
 {
-	// TODO: add a check to see if the parser already set a status code!
-	// if so: probably don't need to try execution
 	if (http::error_status_codes.contains(e_status_code_)) return;
 	if (!checkIfMethodAllowed(e_method))
 	{
@@ -169,23 +167,22 @@ HTTPExecute::EHandleDirReturn HTTPExecute::handleDirectory(std::string activeDir
 		{
 			std::cout << "going to gen autoindex\n";
 			generateAutoIndex(fullDir); // return val for possible errors?
-			// TODO: set contenttype to text/html
+			// TODO: set contenttype to text/html -> execute obj doesnt have type yet
 			return EHandleDirReturn::STORED_AUTOINDEX;
 		}
 
-		// if neither of those, see if the standard names exist? or skip this part?
-		std::array<std::string, 3> index_files = { "index.html", "index.htm", "index.txt" };
-		for (const auto& index : index_files)
-		{
-			fullPath = fullDir / index;
-			if (std::filesystem::exists(fullPath))
-			{
-				target_path_ = fullPath.string();
-				return EHandleDirReturn::STORED_FILE;
-			}
-		}
+		// // if neither of those, see if the standard names exist? or skip this part?
+		// std::array<std::string, 3> index_files = { "index.html", "index.htm", "index.txt" };
+		// for (const auto& index : index_files)
+		// {
+		// 	fullPath = fullDir / index;
+		// 	if (std::filesystem::exists(fullPath))
+		// 	{
+		// 		target_path_ = fullPath.string();
+		// 		return EHandleDirReturn::STORED_FILE;
+		// 	}
+		// }
 
-		// if none of those, 404? TODO: check that this is passed on outside
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		return EHandleDirReturn::NONE_AVAILABLE;
 	}
@@ -265,11 +262,8 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
-	std::cout << "handlePOST non-cgi time (not doing anything yet)\n";
-
 	// overwrite upload_path with the one from location if relevant
 	if (valid_location_) upload_path_ = request_location_.getUploadPath();
-
 
 	upload_path_ = std::filesystem::relative(upload_path_, "/"); // clip / off the path
 	std::cout << "upload path: " << upload_path_ << "\n";
@@ -298,20 +292,19 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	// same one twice? Or create some kind of while loop that keeps generating file names
 	// until success?
 	std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
-	if (std::filesystem::exists(new_file_path))
+	while (std::filesystem::exists(new_file_path))
 	{
 		std::cerr << "File name you're trying to create already exists!\n";
-		// TODO: instead of exiting here, try to find another name.
-		// theoretically someone could try to create 6 * 10^27 files? but we'd have different problems.
-		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT;
-		return;
+		new_file_path = ft::generateString(16) += new_file_extension;
+		// TODO: should some kind of server error be returned after a number of attempts?
+		// or will we wait for timeout? (in a weird situation where there's a stupid amount of files in upload)
 	}
 	std::ofstream outfile;
 	outfile.open(new_file_path);
 	if (outfile.fail())
 	{
 		std::cerr << "File name you're trying to create didn't open!\n";
-		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT; // which error would this be?
+		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT; // TODO: which error would this be?
 		return;
 	}
 	// content of the file should be the entire body
@@ -362,23 +355,6 @@ void HTTPExecute::handleDELETE(std::string activeDirectory) noexcept
 	}
 }
 
-/** DEBUGGING ONLY. TODO: remove when we're confident it all works, since
- * getcwd is not on the function list? or store it in utils somewhere
- */
-void printCwd()
-{
-	char buffer[1024];
-	if (::getcwd(buffer, 1024) != NULL)
-	{
-		std::cout << "Current working directory: " << buffer << "\n";
-	}
-	else
-	{
-		std::cerr << "Error getting current working directory"
-				  << "\n";
-	}
-}
-
 /** Executes a CGI get request. */
 void HTTPExecute::handleGetCgi(std::string activeDirectory)
 {
@@ -416,14 +392,14 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 		std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
 
 		// chdir into the active directory so CGI is run in the correct directory
-		printCwd();
+		ft::printCwd();
 		if (::chdir(activeDirectory.c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
 			exit(1);
 		}
-		printCwd();
+		ft::printCwd();
 
 		// set pipes
 		::dup2(fds[0], STDIN_FILENO);
@@ -488,14 +464,14 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
 		std::cout << "\n\nIn handlePOST child process!\n\n";
 
-		printCwd();
+		ft::printCwd();
 		if (::chdir((activeDirectory).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
 			exit(1);
 		}
-		printCwd();
+		ft::printCwd();
 
 		// set pipes
 		dup2(input_pipe[0], STDIN_FILENO);
