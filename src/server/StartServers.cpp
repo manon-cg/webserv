@@ -12,7 +12,7 @@
 #include "utils_owen.hpp"
 #include "Config.hpp"
 #include "Server.hpp"
-#include "HTTPExecute.hpp"
+#include "HTTPResponse.hpp"
 #include <expected>
 
 // Replace std::vector<pollfd> with epoll file descriptor
@@ -186,10 +186,10 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			// if request target matches a location from config file, add to obj
 			request.setLocation(server.getLocations());
 
-			HTTPExecute executor(request, activeClient);
-			executor.executeRequest(activeClient.getCurrentDirectory(), request.getMethod());
+			HTTPResponse response(request, activeClient);
+			response.executeRequest(activeClient.getCurrentDirectory(), request.getMethod());
 
-			HTTPResponse response(executor);
+			// HTTPResponse response(executor);
 
 			response.buildResponse(); // check success!
 

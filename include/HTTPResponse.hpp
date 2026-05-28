@@ -1,14 +1,20 @@
 #ifndef HTTPResponse_HPP
 #define HTTPResponse_HPP
 
+#include "LocationConfig.hpp"
 #include "enum_utils.hpp"
+#include "ft.hpp"
+#include "http_utils.hpp"
 #include <filesystem>
 #include <map>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class HTTPParser;
 class HTTPExecute;
+class Client;
 
 class HTTPResponse
 {
@@ -20,8 +26,7 @@ class HTTPResponse
 			NONE_AVAILABLE
 		};
 
-		HTTPResponse();
-		HTTPResponse(const HTTPParser& parser, const Client& client);
+		HTTPResponse(HTTPParser& parser, Client& client);
 
 		void executeRequest(std::string activeDirectory, EMethod e_method);
 		bool checkIfMethodAllowed(EMethod e_method);
@@ -77,8 +82,8 @@ class HTTPResponse
 		std::string response_body_; // if execute() generates a body to be used in response
 		std::filesystem::path target_path_;
 
-		HTTPParser parser_;
-		Client client_;
+		HTTPParser* parser_{nullptr};
+		Client* client_{nullptr};
 
 		bool valid_location_;
 		LocationConfig request_location_;
@@ -94,17 +99,19 @@ class HTTPResponse
 
 		std::string filepath_{"/"}; // request target
 		std::string response_;
+		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
 		std::string http_version_{"HTTP/1.1"};
-		std::vector<std::string> allowed_methods_;
+		std::string request_target_;
 		std::string content_type_;
+		std::string message_body_;
 		std::size_t content_length_{0};
 		std::string body_;
-		bool was_cgi_{false};          // TODO: add to execute and set to true there if CGI
-		std::string cgi_response_; // can contain headers & body, provided if request was CGI
+		bool was_cgi_{false}; // TODO: add to execute and set to true there if CGI
 		std::map<int, std::string> error_pages_;
-		std::string created_post_; // is stored when running a successful handlePOST, used in response 201
 		std::map<std::string, std::string> cgi_headers_;
 		std::string cgi_body_;
+
+		char* cgi_commands_[3]{nullptr}; // for freeing
 
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::string generateEnvConfig(std::string_view meta_variable) noexcept;

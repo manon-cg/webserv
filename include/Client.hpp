@@ -31,8 +31,8 @@ class Client
 		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
 		std::chrono::steady_clock::time_point		cgiStartTime_; /*CGI start time*/
-		HTTPParser									cRequest_;
-		HTTPResponse								cResponse_;
+		HTTPParser*									cRequest_ {nullptr};
+		HTTPResponse*								cResponse_ {nullptr};
 		EClientStatus								status_; /*current status of the client*/
 		ERequestStatus								reqStatus_ {ERequestStatus::INCOMPLETE};
 		ERequestStatus								repStatus_{ERequestStatus::INCOMPLETE};
@@ -69,7 +69,7 @@ class Client
 		void			setResponseStatus(ERequestStatus status);
 		void			resetRequest(void);
 		void			resetResponse(void);
-	
+
 		// time tracking functions
 		void			updateLastActivity();
 		bool			hasTimedOut(int timout_seconds) const;

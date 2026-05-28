@@ -8,23 +8,9 @@
 #include <charconv>
 #include <utility>
 
-HTTPParser::HTTPParser()
-{
-}
-
-HTTPParser::HTTPParser(const Client& client, const Server& server) :
-	request_(client.getRequest()),
-	hostname_(server.getHostname()),
-	body_limit_(server.getBodyLimit()),
-	uri_limit_(server.getURILimit()),
-	field_line_limit_(server.getFieldlineLimit()),
-	client_fd_(client.getFD()),
-	server_fd_(server.getServerFD()),
-	server_port_(server.getPort()),
-	index_(server.getIndex()),
-	allowed_methods_(server.getMethods()),
-	upload_path_(server.getUploadPath()),
-	auto_index_(server.getAutoIndex())
+HTTPParser::HTTPParser(Client& client,Server& server) :
+	client_(&client),
+	server_(&server)
 {
 }
 
@@ -167,7 +153,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-	if (request_target_len > static_cast<std::size_t>(uri_limit_))
+	if (request_target_len > static_cast<std::size_t>(server_->getURILimit()))
 		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
@@ -188,7 +174,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractHTTPVersion() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 {
-	if (field_line_.length() > static_cast<std::size_t>(field_line_limit_))
+	if (field_line_.length() > static_cast<std::size_t>(server_->getFieldlineLimit()))
 		return std::unexpected(EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE);
 
 	// Reserve memory in advance.
@@ -379,7 +365,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseEmptyBody() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseContentLengthBody() noexcept
 {
-	if (message_body_.length() > static_cast<std::size_t>(body_limit_))
+	if (message_body_.length() > static_cast<std::size_t>(server_->getBodyLimit()))
 		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
 	if (message_body_.length() < content_length_) return false;
 
@@ -422,6 +408,21 @@ void HTTPParser::print() const
 			  << RED "---MESSAGE BODY END---\n" RESET;
 }
 
+void HTTPParser::setClient(Client& client)
+{
+	client_ = &client;
+}
+
+void HTTPParser::setServer(Server& server)
+{
+	server_ = &server;
+}
+
+void HTTPParser::setLocationConfig(LocationConfig& location_config)
+{
+	request_location_ = &location_config;
+}
+
 void HTTPParser::setRequest(std::string_view request)
 {
 	request_ = request;
@@ -454,13 +455,13 @@ void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 
 	std::cout << "now going to check if '" << requestLoc << "' is a valid location.\n";
 
-	for (const LocationConfig& location : locationVec_)
+	for (LocationConfig& location : locationVec_)
 	{
 		// std::cout << "Location: " << location.getName() << "\n";
 		// std::cout << location.getName() << " vs " << requestLoc << "\n";
 		if (requestLoc == location.getName())
 		{
-			request_location_ = location; // TODO: throw this into another function where we check returns!
+			request_location_ = &location; // TODO: throw this into another function where we check returns!
 			valid_location_ = true;
 			std::cout << "found a matching location\n";
 		}
@@ -527,7 +528,7 @@ std::size_t HTTPParser::getContentLength() const
 
 LocationConfig HTTPParser::getLocation() const
 {
-	return request_location_;
+	return *request_location_;
 }
 
 bool HTTPParser::getValidLocation() const
