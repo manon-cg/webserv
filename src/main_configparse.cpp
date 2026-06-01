@@ -10,29 +10,27 @@
 //  */
 int main(int argc, char *argv[])
 {
-	if (argc == 1)
-	{
-		std::cout << "Using default config...\n";
-		ServerConfig defaultServer; // should set everything to default already
-		Config::addServer(defaultServer);
-		start_server();
-		return 0;
-	}
 	if (argc > 2)
 	{
 		std::cerr << "Config error: please only include 1 config file.\n";
 		return 1;
 	}
+
+	std::ifstream configFile;
 	if (argc == 2)
 	{
-		std::cout << "Now going to parse: " << argv[1] << "\n";
+		std::cout << "Going to use config file: " << argv[1] << "\n";
+		configFile.open(argv[1]);
+	}
+	else
+	{
+		std::cout << "Going to use config file: configs/default.conf\n";
+		configFile.open("configs/default.conf");
 	}
 
-	
-	std::ifstream configFile(argv[1]);
 	if (!configFile.is_open())
 	{
-		std::cerr << "Config error: failed to open file '" << argv[1] << "'.\n";
+		std::cerr << "Config error: failed to open config file.\n";
 		return 1;
 	}
 
