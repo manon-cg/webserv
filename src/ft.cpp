@@ -3,6 +3,8 @@
 #include <vector>
 #include <algorithm>
 #include <random>
+#include <iostream>
+#include <unistd.h> // for getcwd
 
 namespace ft
 {
@@ -185,6 +187,15 @@ namespace ft
 		inputStr.erase(0, inputStr.find_first_not_of(" \n\t\r\v\f"));
 	}
 
+	/** Frees all items in an array. */
+	void	freeArrayContent(char **array)
+	{
+		if (!array)
+			return ;
+		for (int i = 0; array[i] != NULL; i++)
+			::free(array[i]);
+	}
+
 	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
 	{
 		static constexpr std::size_t GOLDEN_RATIO = 0x9e3779b1;
@@ -200,5 +211,20 @@ namespace ft
 	bool CaseInsensitiveEqual::operator()(std::string_view lhs, std::string_view rhs) const
 	{
 		return ciEqual(lhs, rhs);
+	}
+
+	/** For debugging. */
+	void printCwd()
+	{
+		char buffer[1024];
+		if (::getcwd(buffer, 1024) != NULL)
+		{
+			std::cout << "Current working directory: " << buffer << "\n";
+		}
+		else
+		{
+			std::cerr << "Error getting current working directory"
+					<< "\n";
+		}
 	}
 }

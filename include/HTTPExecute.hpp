@@ -45,6 +45,7 @@ class HTTPExecute
 						   ft::CaseInsensitiveEqual>
 			getFieldLineMap() const;
 		std::string getCgiResponse() const;
+		std::string getCreatedPost() const;
 
 		void generateAutoIndex(std::string folderName);
 		std::string_view getExtensionFromType(std::string_view content_type) const;
@@ -79,11 +80,15 @@ class HTTPExecute
 		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
 		std::string cgi_path_;     // stored at a later point if it is CGI
-		std::string cgi_response_; // string read from CGI
+		std::string cgi_response_; // string read from CGI -> TODO: change everywehre to 'cgi_output_' or smth
+		// to differentiate from a FULL cgi response
 		std::string index_;        // from config file
 		std::string upload_path_;  // from config file
 		bool auto_index_;          // from config file
 		std::string client_address_;
+		std::string created_post_ {""}; // is stored when running a successful handlePOST, used in response 201
+
+		char *cgi_commands_[3] {nullptr}; // for freeing
 
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
 		std::string generateEnvConfig(std::string_view meta_variable) noexcept;
@@ -92,6 +97,7 @@ class HTTPExecute
 
 		void handlePOST(std::string activeDirectory) noexcept;
 		void handleGET(std::string activeDirectory);
+		void handleDELETE(std::string activeDirectory) noexcept;
 		void handlePostCgi(std::string activeDirectory);
 		void handleGetCgi(std::string activeDirectory);
 };

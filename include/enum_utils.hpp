@@ -28,6 +28,7 @@ enum class EHTTPStatusCode
 {
 	OK = 200,
 	CREATED = 201,
+	NO_CONTENT = 204,
 	BAD_REQUEST = 400,
 	UNAUTHORIZED = 401,
 	FORBIDDEN = 403,
@@ -61,5 +62,8 @@ enum class EReturnValues
 // random code to string stuff
 const std::string toString(EHTTPStatusCode code) noexcept;
 const std::string toString(EMethod code) noexcept;
+
+// code to int
+int toInt(EHTTPStatusCode code) noexcept;
 
 #endif /* ENUM_UTILS_HPP */

@@ -12,7 +12,7 @@ class ServerConfig
 {
 	public:
 		// TODO: has to be public if we're using it in config; if not, move back to private
-		/** Server directives. Make sure these are in the same order as directivesServ! */
+		/** Server directives. */
 		enum class EServerDirectives
 		{
 			ALLOW_METHODS,

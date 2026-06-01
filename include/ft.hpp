@@ -66,6 +66,16 @@ namespace ft
 	 */	
 	void	trimSpace(std::string &inputStr);
 
+	/**
+	 * @brief Frees each array item.
+	 */
+	void	freeArrayContent(char **array);
+
+	/**
+	 * @brief Print current working directory for debugging.
+	 */
+	void	printCwd();
+
 	struct CaseInsensitiveHash
 	{
 		std::size_t operator()(std::string_view str) const;
