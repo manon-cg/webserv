@@ -18,27 +18,12 @@
 #include <wait.h>
 
 /** Construct a HTTPResponse object out of a HTTPParser object. */
-HTTPResponse::HTTPResponse(const HTTPExecute& execute) :
-	filepath_(execute.getTargetPath()),
-	e_method_(execute.getMethod()),
-	// request_target_(request.getRequestTarget()),
-	// http_version_(request.getHTTPVersion()),
-	field_line_(execute.getFieldLine()),
-	allowed_methods_(execute.getAllowedMethods()),
-	code_(execute.getStatusCode()),
-	body_(execute.getResponseBody()),
-	cgi_response_(execute.getCgiResponse())
+HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client) :
+	parser_(&parser),
+	client_(&client)
 {
 	std::cout << "Response constructor.\n";
-	filepath_ = execute.getTargetPath();
-	e_method_ = (execute.getMethod());
-	field_line_ = (execute.getFieldLine());
-	allowed_methods_ = (execute.getAllowedMethods());
-	code_ = (execute.getStatusCode());
-	body_ = (execute.getResponseBody());
-	cgi_response_ = (execute.getCgiResponse());
-	(void)was_cgi_; // TODO: copy from httpexecute when implemented
-	created_post_ = execute.getCreatedPost();
+	(void)was_cgi_; // TODO: copy from HTTPResponse when implemented
 }
 
 /** Creates a HTML page containing the status code and message, to be used
@@ -48,7 +33,7 @@ HTTPResponse::HTTPResponse(const HTTPExecute& execute) :
 std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
-	page_content += toString(code_);
+	page_content += toString(parser_->getStatusCode());
 	page_content += "</h1>\n<p>This is where we would put a cat picture.</p>\n";
 	page_content += "<p>" + extraBody + "</p>\n";
 	page_content += "</body>\n</html>\n";
