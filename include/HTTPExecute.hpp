@@ -50,7 +50,7 @@ class HTTPExecute
 		void generateAutoIndex(std::string folderName);
 		std::string_view getExtensionFromType(std::string_view content_type) const;
 
-		static int readFromPipe(int fd, std::string& content); // TODO: make nonstatic??
+		static int readFromPipe(int fd, std::string& content);
 		void generateEnv() noexcept;
 
 		std::vector<std::string> getEnvpVec() const;
@@ -80,8 +80,7 @@ class HTTPExecute
 		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
 		std::string cgi_path_;     // stored at a later point if it is CGI
-		std::string cgi_response_; // string read from CGI -> TODO: change everywehre to 'cgi_output_' or smth
-		// to differentiate from a FULL cgi response
+		std::string cgi_output_; // string read from CGI
 		std::string index_;        // from config file
 		std::string upload_path_;  // from config file
 		bool auto_index_;          // from config file

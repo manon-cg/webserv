@@ -41,7 +41,7 @@ class HTTPResponse
 		std::string				content_type_{""};
 		std::string              body_{""};
 		bool                     was_cgi_{false};   // TODO: add to execute and set to true there if CGI
-		std::string              cgi_response_{""}; // can contain headers & body, provided if request was CGI
+		std::string              cgi_output_{""}; // can contain headers & body, provided if request was CGI
 		std::map<int, std::string>	error_pages_;
 		std::string created_post_ {""}; // is stored when running a successful handlePOST, used in response 201
 		std::map<std::string, std::string>	cgi_headers_;

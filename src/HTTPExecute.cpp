@@ -109,19 +109,7 @@ std::filesystem::path HTTPExecute::getTargetPath() const
 {
 	return target_path_;
 }
-
-/**
- * TODO: things to figure out for proper GET handling
- * > check if the request has a field with ....?
- * > if path listed is folder instead of file, do we check index.html & index.htm files within that folder?
- * > find a way to guess content type so we can have a content-type header in the response
- * > if request has an 'accept' header, we need to check if the response is allowed
- * > find a way to pass environmental variables to CGI
- *
- */
-/** Function during execution if the method is GET. Add a return value later. */
-
-/** TODO: split between handledirget and handledirpost? */
+/** Function during execution if the method is GET and the target is a folder. */
 HTTPExecute::EHandleDirReturn HTTPExecute::handleDirectory(std::string activeDirectory)
 {
 	std::cout << "In handledirectory\n";
@@ -288,9 +276,6 @@ void HTTPExecute::handlePOST(std::string activeDirectory) noexcept
 	// unsupported media type thing?
 	std::cout << "going to make a post with type: " << content_type << " and extension " << new_file_extension << "\n";
 	file_name += new_file_extension;
-	// TODO: create some kind of list of existing filenames so we never get the
-	// same one twice? Or create some kind of while loop that keeps generating file names
-	// until success?
 	std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
 	while (std::filesystem::exists(new_file_path))
 	{
@@ -328,7 +313,7 @@ void HTTPExecute::handleDELETE(std::string activeDirectory) noexcept
 			request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
 		std::cout << "CGI Delete is not implemented\n";
-		// not implemented? let people know?
+		// TODO: not implemented? let people know?
 		return;
 	}
 	target_path_ = activeDirectory + request_target_;
@@ -423,7 +408,7 @@ void HTTPExecute::handleGetCgi(std::string activeDirectory)
 			return; // error code!
 		}
 		std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-		cgi_response_ = childContent;
+		cgi_output_ = childContent;
 		return;
 	}
 }
@@ -509,7 +494,7 @@ void HTTPExecute::handlePostCgi(std::string activeDirectory)
 		std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
 		// child content should be stored in response -> can contain headers & a body
 		// cgi.setCgiResponse(childContent);
-		cgi_response_ = childContent;
+		cgi_output_ = childContent;
 
 		return;
 	}
@@ -734,12 +719,6 @@ void HTTPExecute::generateAutoIndex(std::string folderName)
 	return; // success
 }
 
-// /** Store string as cgi_response_ variable. */
-// void	HTTPExecute::setCgiResponse(std::string str)
-// {
-// 	str = cgi_response_;
-// }
-
 EMethod HTTPExecute::getMethod() const
 {
 	return e_method_;
@@ -783,7 +762,7 @@ std::vector<std::string> HTTPExecute::getAllowedMethods() const
 
 std::string HTTPExecute::getCgiResponse() const
 {
-	return cgi_response_;
+	return cgi_output_;
 }
 
 std::vector<std::string> HTTPExecute::getEnvpVec() const

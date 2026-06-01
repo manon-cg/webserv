@@ -11,7 +11,6 @@
 class ServerConfig
 {
 	public:
-		// TODO: has to be public if we're using it in config; if not, move back to private
 		/** Server directives. */
 		enum class EServerDirectives
 		{
