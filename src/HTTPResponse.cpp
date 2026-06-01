@@ -18,12 +18,27 @@
 #include <wait.h>
 
 /** Construct a HTTPResponse object out of a HTTPParser object. */
-HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client) :
-	parser_(&parser),
-	client_(&client)
+HTTPResponse::HTTPResponse(const HTTPExecute& execute) :
+	filepath_(execute.getTargetPath()),
+	e_method_(execute.getMethod()),
+	// request_target_(request.getRequestTarget()),
+	// http_version_(request.getHTTPVersion()),
+	field_line_(execute.getFieldLine()),
+	allowed_methods_(execute.getAllowedMethods()),
+	code_(execute.getStatusCode()),
+	body_(execute.getResponseBody()),
+	cgi_response_(execute.getCgiResponse())
 {
 	std::cout << "Response constructor.\n";
-	(void)was_cgi_; // TODO: copy from HTTPResponse when implemented
+	filepath_ = execute.getTargetPath();
+	e_method_ = (execute.getMethod());
+	field_line_ = (execute.getFieldLine());
+	allowed_methods_ = (execute.getAllowedMethods());
+	code_ = (execute.getStatusCode());
+	body_ = (execute.getResponseBody());
+	cgi_response_ = (execute.getCgiResponse());
+	(void)was_cgi_; // TODO: copy from httpexecute when implemented
+	created_post_ = execute.getCreatedPost();
 }
 
 /** Creates a HTML page containing the status code and message, to be used
@@ -33,7 +48,7 @@ HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client) :
 std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
-	page_content += toString(parser_->getStatusCode());
+	page_content += toString(code_);
 	page_content += "</h1>\n<p>This is where we would put a cat picture.</p>\n";
 	page_content += "<p>" + extraBody + "</p>\n";
 	page_content += "</body>\n</html>\n";
@@ -51,8 +66,6 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
  */
 bool HTTPResponse::grabConfigDefinedPage()
 {
-	// TODO: REPLACE WITH error_pages_ from object when it has been passed correctly:
-	// after we know what the constructors're gonna look like
 	// TODO: make sure we're grabbing the correct one (server or location), depending
 	// on if we're in a location or not.
 	auto it = error_pages_.find(toInt(parser_->getStatusCode()));
@@ -96,7 +109,7 @@ int HTTPResponse::buildResponseBody()
 	return 0;
 }
 
-/** Function that takes the existing CGI response, parses it to check which
+/** Function that takes the existing CGI output, parses it to check which
  * headers / status code it already contains, and stores a proper complete
  * response in the response_ variable.
  *
@@ -106,10 +119,10 @@ int HTTPResponse::buildResponseBody()
  */
 int HTTPResponse::buildCgiResponse()
 {
-	std::stringstream cgiStream(cgi_response_);
+	std::stringstream cgiStream(cgi_output_);
 	std::string line;
 
-	// if (!HTTPRules::isDocumentResponse(cgi_response_))
+	// if (!HTTPRules::isDocumentResponse(cgi_output_))
 	// {
 	// 	std::cerr << "ERROR: cgi response not well-formatted\n";
 	// 	return -1;
@@ -123,8 +136,6 @@ int HTTPResponse::buildCgiResponse()
 		if (colon_pos == std::string::npos) break;
 		std::string field_name = line.substr(0, colon_pos);
 		std::string field_value = line.substr(colon_pos + 1);
-
-		// TODO: if name contains spaces: INVALID -> if this is not checked by isdocumentresponse yet
 		ft::trimSpace(field_value);
 		// std::cout << "NAME: '" << field_name << "' & content '" << field_value << "'\n";
 		if (cgi_headers_.find(field_name) != cgi_headers_.end())
@@ -137,16 +148,16 @@ int HTTPResponse::buildCgiResponse()
 	if (line.empty())
 	{
 		// std::cout << "rest of the file will be body!\n";
-		const std::size_t double_clrf_pos = cgi_response_.find("\r\n\r\n");
+		const std::size_t double_clrf_pos = cgi_output_.find("\r\n\r\n");
 		if (double_clrf_pos == std::string::npos)
 			cgi_body_ = "";
 		else
-			cgi_body_ = cgi_response_.substr(double_clrf_pos);
+			cgi_body_ = cgi_output_.substr(double_clrf_pos);
 	}
 	else
 	{
 		std::cerr << "Invalid CGI response!\n";
-		return -1; // decide what to do with invalid cgi responses outside
+		return -1; // TODO: decide what to do with invalid cgi responses outside
 	}
 	// check out "status" header -> use to build first line of the response
 	auto it = cgi_headers_.find("status"); // case insensitive!!
@@ -166,9 +177,6 @@ int HTTPResponse::buildCgiResponse()
 	// then the body
 	response_ += "\r\n";
 	response_ += cgi_body_; // does this need another \r\n at the end?
-
-	// there are some weird redirect type cgi responses as well, look at those too :(
-
 	return 0;
 }
 
@@ -182,7 +190,7 @@ int HTTPResponse::buildResponse()
 
 	// step 1: generate the correct body (for use in header variables)
 	// if (was_cgi_) // TODO: change this to checking was_cgi_ instead when implemented
-	if (cgi_response_.length() > 0)
+	if (cgi_output_.length() > 0)
 	{
 		std::cerr << "Watch out! CGI response not fully implemented.\n";
 		if (buildCgiResponse() == -1) response_ = "NO!!!!!!!!!!!!!!!\n";
@@ -223,7 +231,7 @@ int HTTPResponse::buildResponse()
 	}
 	if (parser_->getStatusCode() != EHTTPStatusCode::NO_CONTENT)
 	{
-		response_ += "\r\n" + body_ + "\r\n"; // TODO: check if all options need a body
+		response_ += "\r\n" + body_ + "\r\n";
 	}
 	// printResponse(); // debugging
 	return 0;
