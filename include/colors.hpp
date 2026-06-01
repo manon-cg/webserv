@@ -21,4 +21,8 @@
 
 # define RESET "\033[0m"
 
+# define ERROR RED "Error: " RESET
+# define WARNING YELLOW "Warning: " RESET
+# define INFO BLUE "Info: " RESET
+
 #endif /* COLORS_HPP */

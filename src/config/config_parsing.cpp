@@ -8,6 +8,11 @@
 #include <sstream> // for stringstream
 #include <stdexcept>
 
+namespace Config
+{
+
+}
+
 /** Parse the content string attached to the autoindex directive. Anything other
  * than on or off is not allowed.
  */
@@ -37,7 +42,7 @@ int parseMaxSize(std::string str, long long& objMaxSize)
 	if (*endPtr != 0)
 	{
 		std::string unit = endPtr;
-		ft::trimSpace(unit);
+		unit = ft::trim(unit, "\t\n\v\f\r ");
 		// check if it's valid
 		if (!unit.compare("MB"))
 			maxSize = maxSize * pow(10, 6);
@@ -100,12 +105,12 @@ int parseAllowMethods(std::string str, std::vector<std::string>& objMethods)
  * try to include out of range ints, we will keep looking for valid ints after
  * that.
  */
-int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
+EReturnValues parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
 {
 	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
 	std::string page = str.substr(finalIndex);
 	std::string codes = str.substr(0, finalIndex);
-	ft::trimSpace(codes);
+	codes = ft::trim(codes, "\t\n\v\f\r ");
 	// std::cout << "page: '" << page << "'\n";
 	// std::cout << "codes: '" << codes << "'\n";
 	std::istringstream codeStream(codes);
@@ -127,23 +132,23 @@ int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
 		std::cerr << "Config file error: "
 				  << "Make sure to only include valid ints in the 100, 200, 300,"
 				  << " 400 and 500 ranges for the error pages.\n";
-		return (int)EReturnValues::FAILURE_NONFATAL;
+		return EReturnValues::FAILURE_NONFATAL;
 	}
-	return (int)EReturnValues::SUCCESS;
+	return EReturnValues::SUCCESS;
 }
 
 /** Parse the content string attached to the hostname directive. If the hostname
  * contains spaces, an error is returned saying only one arg is allowed.
  * The relevant directives are: hostname, index, root, upload_path.
  */
-int parseSingleStringDirective(std::string str, std::string directive, std::string& dirContent)
+EReturnValues parseSingleStringDirective(std::string str, std::string directive, std::string& dirContent)
 {
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
 		std::cerr << "Config file error: only one argument allowed for "
 				  << directive << ".\n";
-		return (int)EReturnValues::FAILURE_NONFATAL;
+		return EReturnValues::FAILURE_NONFATAL;
 	}
 	dirContent = str;
-	return (int)EReturnValues::SUCCESS;
+	return EReturnValues::SUCCESS;
 }

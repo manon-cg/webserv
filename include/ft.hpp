@@ -62,9 +62,9 @@ namespace ft
 	std::string generateString(unsigned int size);
 
 	/**
-	 * @brief Cuts starting and trailing whitespace off inputStr.
-	 */	
-	void	trimSpace(std::string &inputStr);
+	 * @brief Cuts starting and trailing `delimiters` off `sv`.
+	 */
+	std::string_view trim(std::string_view sv, std::string_view delimiters) noexcept;
 
 	/**
 	 * @brief Frees each array item.

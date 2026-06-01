@@ -38,7 +38,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 	inet_ntop(AF_INET, &client_addr.sin_addr, ip_string, INET_ADDRSTRLEN);
 	std::string client_ip(ip_string);
 	int	client_port = ntohs(client_addr.sin_port);
-	std::cout << "New client connected: " << client_ip << ":" << client_port << std::endl; 
+	std::cout << "New client connected: " << client_ip << ":" << client_port << std::endl;
 	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
 	{
 		std::cerr << "fcntl failed\n";
@@ -84,84 +84,4 @@ const Client* Server::getClient(int fd) const
 		return nullptr;
 	}
 	return &target->second;
-}
-
-int Server::getServerFD() const
-{
-	return serverFd_;
-}
-
-int Server::getPort() const
-{
-	return serverPort_;
-}
-
-std::string Server::getHostname() const
-{
-	return hostname_;
-}
-
-std::string Server::getRoot() const
-{
-	return root_;
-}
-
-std::string Server::getUploadPath() const
-{
-	return uploadPath_;
-}
-
-std::vector<LocationConfig> Server::getLocations() const
-{
-	return locations_;
-}
-
-// LocationConfig Server::getLocationOnIndex(int index) const
-// {
-//		Leaving this empty for now, as I am not sure this is the right approach	
-// }
-
-std::map<int, Client>& Server::getClients()
-{
-	return clients_;
-}
-
-const std::map<int, Client>& Server::getClients() const
-{
-	return clients_;
-}
-
-int Server::getClientCount() const
-{
-	return clients_.size();
-}
-
-int Server::getBodyLimit() const
-{
-	return bodyLimit_;
-}
-
-int Server::getURILimit() const
-{
-	return URILimit_;
-}
-
-int Server::getFieldlineLimit() const
-{
-	return fieldlineLimit_;
-}
-
-std::vector<std::string>	Server::getMethods() const
-{
-	return allowed_methods_;
-}
-
-std::string	Server::getIndex() const
-{
-	return index_;
-}
-
-bool	Server::getAutoIndex() const
-{
-	return auto_index_;
 }

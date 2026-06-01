@@ -1,7 +1,7 @@
 #ifndef ENUM_UTILS_HPP
-# define ENUM_UTILS_HPP
+#define ENUM_UTILS_HPP
 
-# include <string>
+#include <string>
 
 // enum class
 enum class ERequestStatus
@@ -20,8 +20,8 @@ enum class EMethod
 	DELETE,
 	CONNECT, // unused
 	OPTIONS, // unused
-	TRACE, // unused
-	PATCH, // unused
+	TRACE,   // unused
+	PATCH,   // unused
 };
 
 enum class EHTTPStatusCode
@@ -57,6 +57,34 @@ enum class EReturnValues
 	SUCCESS,
 	FAILURE_NONFATAL,
 	FAILURE_FATAL
+};
+
+enum class EServerDirectives
+{
+	ALLOW_METHODS,
+	AUTOINDEX,
+	CLIENT_MAX_BODY_SIZE,
+	ERROR_PAGE,
+	HOSTNAME,
+	INDEX,
+	LISTEN,
+	ROOT,
+	UPLOAD_PATH,
+	ESERVERDIRECTIVES_SIZE
+};
+
+enum class ELocationDirectives
+{
+	ALLOW_METHODS,
+	AUTOINDEX,
+	CGI_TYPES,
+	CLIENT_MAX_BODY_SIZE,
+	ERROR_PAGE,
+	INDEX,
+	RETURN,
+	ROOT,
+	UPLOAD_PATH,
+	ELOCATIONDIRECTIVES_SIZE
 };
 
 // random code to string stuff

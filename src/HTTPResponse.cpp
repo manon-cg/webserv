@@ -125,7 +125,7 @@ int HTTPResponse::buildCgiResponse()
 		std::string field_value = line.substr(colon_pos + 1);
 
 		// TODO: if name contains spaces: INVALID -> if this is not checked by isdocumentresponse yet
-		ft::trimSpace(field_value);
+		field_value = ft::trim(field_value, "\t\n\v\f\r ");
 		// std::cout << "NAME: '" << field_name << "' & content '" << field_value << "'\n";
 		if (cgi_headers_.find(field_name) != cgi_headers_.end())
 		{

@@ -13,19 +13,7 @@ class ServerConfig
 	public:
 		// TODO: has to be public if we're using it in config; if not, move back to private
 		/** Server directives. Make sure these are in the same order as directivesServ! */
-		enum class EServerDirectives
-		{
-			ALLOW_METHODS,
-			AUTOINDEX,
-			CLIENT_MAX_BODY_SIZE,
-			ERROR_PAGE,
-			HOSTNAME,
-			INDEX,
-			LISTEN,
-			ROOT,
-			UPLOAD_PATH,
-			ESERVERDIRECTIVES_SIZE
-		};
+
 
 		const std::map<std::string, EServerDirectives> directivesServ = {
 			{"allow_methods", EServerDirectives::ALLOW_METHODS},
@@ -39,10 +27,10 @@ class ServerConfig
 			{"upload_path", EServerDirectives::UPLOAD_PATH}};
 
 		// parsing round 1
-		int parseServer(std::ifstream& configFile, std::string& remainder);
-		int parseLine(std::string serverLine);
-		int handleRemains(std::string remainder);
-		int parseListenPort(std::string str, int& objListen);
+		EReturnValues parseServer(std::ifstream& configFile, std::string& remainder);
+		EReturnValues parseLine(std::string serverLine);
+		EReturnValues handleRemains(std::string remainder);
+		EReturnValues parseListenPort(std::string str, int& objListen);
 
 		// parsing round 2
 		int fillOutLocations(void);
@@ -63,16 +51,7 @@ class ServerConfig
 		std::vector<LocationConfig> getLocations() const;
 
 	private:
-		std::vector<LocationConfig> locationVec_{}; // default: empty
-		std::vector<std::string>    methods_{"GET"};
-		bool                        autoindex_{false}; // on/off, off by default
-		long long                   client_max_body_size_{8000};
-		std::map<int, std::string>  error_pages_; // default: empty
-		std::string                 hostname_{"localhost"};
-		std::string                 index_{"index.html"};
-		int                         listen_{8080};
-		std::string                 root_{"/"};
-		std::string                 upload_path_{"/upload"};
+
 
 };
 

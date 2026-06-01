@@ -139,9 +139,6 @@ class HTTPRules
 		static bool isGenDelims(unsigned char chr) noexcept;
 		static bool isSubDelims(unsigned char chr) noexcept;
 
-	protected:
-		static std::string_view trim(std::string_view sv, std::string_view delimiters) noexcept;
-
 	private:
 		static bool isPcharChar(unsigned char chr) noexcept;
 };

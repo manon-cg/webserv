@@ -1,51 +1,47 @@
-#include <iostream>
-#include <fstream>
 #include "Config.hpp"
+#include "HTTPParser.hpp"
 #include "colors.hpp"
 #include "utils_owen.hpp"
-#include "HTTPParser.hpp"
+#include <fstream>
+#include <iostream>
 
 // /** Main to take arguments from commandline and parse the config file. Should
 //  * be copied to the real final main.
 //  */
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
-	if (argc == 2)
+	if (argc != 2)
 	{
-		std::cout << "Now going to parse: " << argv[1] << "\n";
+		std::cerr << ERROR "\n"
+				  << "Usage: ./webserv <filename>\n";
+		return EXIT_FAILURE;
 	}
-	if (argc == 1)
-	{
-		std::cout << "Going to use default config.\n";
-		Config config;
-		ServerConfig defaultServer; // should set everything to default already
-		config.addServer(defaultServer); // add default server to config object
-		start_server(config);
-		return 0;
-	}
-	if (argc > 2)
-	{
-		std::cerr << "Config error: please only include 1 config file.\n";
-		return 1;
-	}
+	std::cout << "Parsing '" << argv[1] << "'\n";
+	// if (argc == 1)
+	// {
+	// 	std::cout << "Going to use default config.\n";
+	// 	Config config;
+	// 	ServerConfig defaultServer;      // should set everything to default already
+	// 	config.addServer(defaultServer); // add default server to config object
+	// 	start_server(config);
+	// 	return 0;
+	// }
 
 	std::ifstream configFile(argv[1]);
 	if (!configFile.is_open())
 	{
-		std::cerr << "Config error: failed to open file '" << argv[1] << "'.\n";
-		return 1;
+		std::cerr << ERROR "Couldn't open '" << argv[1] << "'.\n";
+		return EXIT_FAILURE;
 	}
 
-	Config config;
-	if (config.parseConfig(configFile) == 2) // change to enum class
-		return 1;
-	if (config.debugMode_)
-		config.printConfig();
 
-	if (config.validateListenPorts() == 2) // or a larger function that this is one part of.
-		return 1;
-	if (config.fillOutLocations() == 2)  // change to enum class
-		return 1;
+	if (Config::parseConfig(configFile) == EReturnValues::FAILURE_FATAL) // change to enum class
+		return EXIT_FAILURE;
+	if (Config::debugMode_) Config::printConfig();
+
+	if (Config::validateListenPorts() == EReturnValues::FAILURE_FATAL) // or a larger function that this is one part of.
+		return EXIT_FAILURE;
+	Config::fillOutLocations();
 
 	if (config.debugMode_)
 	{
@@ -59,16 +55,13 @@ int main(int argc, char *argv[])
 
 	// testing the config getter
 	std::cout << "Autoindex for server at index 2 is: "
-		      << config.getServerBool(2, ServerConfig::EServerDirectives::AUTOINDEX).value()
-			  << "\n";
+			  << config.getServerBool(2, ServerConfig::EServerDirectives::AUTOINDEX).value() << "\n";
 
 	std::cout << "Listen for server at index 1 is: "
-	          << config.getServerInt(1, ServerConfig::EServerDirectives::LISTEN).value()
-			  << "\n";
+			  << config.getServerInt(1, ServerConfig::EServerDirectives::LISTEN).value() << "\n";
 
 	std::cout << "Hostname for server at index 0 is: "
-	          << config.getServerStr(0, ServerConfig::EServerDirectives::HOSTNAME).value()
-			  << "\n";
+			  << config.getServerStr(0, ServerConfig::EServerDirectives::HOSTNAME).value() << "\n";
 
 	return 0;
 }

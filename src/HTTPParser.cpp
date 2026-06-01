@@ -207,7 +207,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			// Value of Content-Type has special rules.
-			if (!isContentType(trim(field_value, " \t"))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			if (!isContentType(ft::trim(field_value, " \t"))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 			extractFieldValueElements(field_name, field_value, ';');
 		}
 		else
@@ -246,7 +246,7 @@ void HTTPParser::extractFieldValueElements(std::string_view field_name, std::str
 		{
 			field_element_len = idx - field_element_start;
 			const std::string_view element_raw = field_value.substr(field_element_start, field_element_len);
-			const std::string_view element_trimmed = trim(element_raw, " \t");
+			const std::string_view element_trimmed = ft::trim(element_raw, " \t");
 			const std::string_view element_stripped = stripDoubleQuotes(element_trimmed);
 			field_line_map_[field_name].push_back(element_stripped);
 			field_element_start = idx + 1;
@@ -257,7 +257,7 @@ void HTTPParser::extractFieldValueElements(std::string_view field_name, std::str
 	{
 		field_element_len = idx - field_element_start;
 		const std::string_view element_raw = field_value.substr(field_element_start, field_element_len);
-		const std::string_view element_trimmed = trim(element_raw, " \t");
+		const std::string_view element_trimmed = ft::trim(element_raw, " \t");
 		const std::string_view element_stripped = stripDoubleQuotes(element_trimmed);
 		field_line_map_[field_name].push_back(element_stripped);
 	}
