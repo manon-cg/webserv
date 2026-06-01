@@ -1,6 +1,4 @@
 #include "HTTPParser.hpp"
-#include "Client.hpp"
-#include "Server.hpp"
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
@@ -8,9 +6,9 @@
 #include <charconv>
 #include <utility>
 
-HTTPParser::HTTPParser(Client& client,Server& server) :
-	client_(&client),
-	server_(&server)
+HTTPParser::HTTPParser(const std::string& request, int server_idx) :
+	server_idx_(server_idx),
+	request_(request)
 {
 }
 
@@ -153,7 +151,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-	if (request_target_len > static_cast<std::size_t>(server_->getURILimit()))
+	if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
 		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
@@ -174,7 +172,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractHTTPVersion() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 {
-	if (field_line_.length() > static_cast<std::size_t>(server_->getFieldlineLimit()))
+	if (field_line_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
 		return std::unexpected(EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE);
 
 	// Reserve memory in advance.
@@ -365,7 +363,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseEmptyBody() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseContentLengthBody() noexcept
 {
-	if (message_body_.length() > static_cast<std::size_t>(server_->getBodyLimit()))
+	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
 		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
 	if (message_body_.length() < content_length_) return false;
 
@@ -406,16 +404,6 @@ void HTTPParser::print() const
 			  << RESET << RED "---FIELD LINE END---\n" RESET << GREEN "---MESSAGE BODY START---\n" RESET
 			  << message_body_ << "\n"
 			  << RED "---MESSAGE BODY END---\n" RESET;
-}
-
-void HTTPParser::setClient(Client& client)
-{
-	client_ = &client;
-}
-
-void HTTPParser::setServer(Server& server)
-{
-	server_ = &server;
 }
 
 void HTTPParser::setLocationConfig(LocationConfig& location_config)

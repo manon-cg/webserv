@@ -1,6 +1,7 @@
 #ifndef HTTPParser_HPP
 #define HTTPParser_HPP
 
+#include "Config.hpp"
 #include "HTTPRules.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
@@ -13,14 +14,11 @@
 #include <vector>
 
 class LocationConfig;
-class HTTPResponse;
-class Client;
-class Server;
 
 class HTTPParser : public HTTPRules
 {
 	public:
-		HTTPParser(Client& client, Server& server);
+		HTTPParser(const std::string& request, int server_idx);
 
 		std::expected<bool, EHTTPStatusCode>
 			parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
@@ -28,8 +26,6 @@ class HTTPParser : public HTTPRules
 
 		void print() const;
 
-		void setClient(Client& client);
-		void setServer(Server& server);
 		void setLocationConfig(LocationConfig& location_config);
 		void setRequest(std::string_view request);
 		void setMessageBody(std::string_view message_body);
@@ -70,6 +66,7 @@ class HTTPParser : public HTTPRules
 		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
 		EMethod e_method_;
 		EMessageBody e_message_body_type_;
+		int server_idx_;
 		std::string request_; // Stores start_line and field_line except for message_body;
 		std::string message_body_;
 		std::string message_error_;
@@ -83,8 +80,6 @@ class HTTPParser : public HTTPRules
 			field_line_map_;
 		std::size_t content_length_{0};
 
-		Client* client_{nullptr};
-		Server* server_{nullptr};
 		LocationConfig* request_location_{nullptr}; // TODO: default value for when there's no location?
 		std::vector<std::string> allowed_methods_;
 		std::string index_;
