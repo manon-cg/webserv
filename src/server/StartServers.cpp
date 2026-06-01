@@ -228,7 +228,7 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 	}
 }
 
-int	start_server(Config configData)
+int	start_server()
 {
 	std::map<int, Server>	serverList;
 	int						epoll_fd;
@@ -236,9 +236,9 @@ int	start_server(Config configData)
 
 	std::cout << "Starting server loop\n";
 	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
-	for (int i = 0; i < configData.getServerCount(); i++)
+	for (int i = 0; i < Config::getServerCount(); i++)
 	{
-		auto	serverConfig = configData.getServerOnIndex(i);
+		auto	serverConfig = Config::getServerOnIndex(i);
 		if (!serverConfig)
 		{
 			std::cerr << "Error creating server\n";
@@ -313,4 +313,3 @@ int	start_server(Config configData)
 	serverList.clear();
 	return 0;
 }
-

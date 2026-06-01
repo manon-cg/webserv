@@ -1,8 +1,8 @@
 #ifndef UTILS_OWEN_HPP
 # define UTILS_OWEN_HPP
 
-# include "Config.hpp"
+// # include "Config.hpp"
 
-int	start_server(Config config);
+int	start_server();
 
 #endif
