@@ -1,10 +1,10 @@
 /** Temporary main to integrate into the server loop later */
 
-#include "colors.hpp"
-#include "Client.hpp"
-#include "Config.hpp"
-#include "HTTPParser.hpp"
-#include "HTTPResponse.hpp"
+// #include "colors.hpp"
+// #include "Client.hpp"
+// #include "Config.hpp"
+// #include "HTTPParser.hpp"
+// #include "HTTPResponse.hpp"
 
 /**	Little to do list for myself
  *	-create class to bridge the gap and combine everything needed into one

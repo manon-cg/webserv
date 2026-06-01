@@ -6,32 +6,29 @@
 # include <iostream>
 # include <vector>
 
-class Config
+namespace Config
 {
-	public:
 		int	parseConfig(std::ifstream &configFile);
 		int fillOutLocations(void);
 		int validateListenPorts(void);
 
 		// getters
-		int											getServerCount(void) const;
+		int											getServerCount(void);
 		std::expected<int, EReturnValues>			getServerInt(int idx,
-			ServerConfig::EServerDirectives directive) const;
+			ServerConfig::EServerDirectives directive);
 		std::expected<std::string, EReturnValues>	getServerStr(int idx,
-			ServerConfig::EServerDirectives directive) const;
+			ServerConfig::EServerDirectives directive);
 		std::expected<bool, EReturnValues>			getServerBool(int idx,
-			ServerConfig::EServerDirectives directive) const;
-		std::expected<ServerConfig, EReturnValues>	getServerOnIndex(int index) const;
+			ServerConfig::EServerDirectives directive);
+		std::expected<ServerConfig, EReturnValues>	getServerOnIndex(int index);
 
 		// setters
 		void	addServer(ServerConfig serverConfig);
 
 		// for debugging
 		void	printConfig(void);
-		bool	debugMode_ {false};
-
-	private:
-		std::vector<ServerConfig> serverVec_;
+		extern bool	debugMode_; // TODO: set to false somewhere
+		extern std::vector<ServerConfig> serverVec_;
 };
 
 #endif /* CONFIG_HPP */
