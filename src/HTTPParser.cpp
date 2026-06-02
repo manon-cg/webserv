@@ -1,4 +1,6 @@
 #include "HTTPParser.hpp"
+#include "LocationConfig.hpp"
+#include "Config.hpp"
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
@@ -151,8 +153,10 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-	if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
-		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+	
+	// TODO: IMPLEMENT THIS AGAIN! need to get access to max uri, which is not in config
+	// if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
+	// 	return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
 	return true;
@@ -172,7 +176,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractHTTPVersion() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 {
-	if (field_line_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
+	if (field_line_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 		return std::unexpected(EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE);
 
 	// Reserve memory in advance.
@@ -363,7 +367,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseEmptyBody() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseContentLengthBody() noexcept
 {
-	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
+	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
 	if (message_body_.length() < content_length_) return false;
 

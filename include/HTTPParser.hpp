@@ -1,7 +1,7 @@
 #ifndef HTTPParser_HPP
 #define HTTPParser_HPP
 
-#include "Config.hpp"
+// #include "Config.hpp"
 #include "HTTPRules.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
