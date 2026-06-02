@@ -45,6 +45,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			const std::size_t request_line_len = request_.find("\r\n");
 			request_line_ = std::string_view(request_.data(), request_line_len);
 
+			std::cout << "going to parse req. line\n";
 			result = checkResult(parseRequestLine());
 			if (result != true)
 			{
@@ -62,6 +63,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
 			field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
+			std::cout << "going to parse field line\n";
 			result = checkResult(parseFieldLine());
 			if (result != true)
 			{
@@ -74,6 +76,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 		}
 		case ERequestState::MESSAGE_BODY:
 		{
+			std::cout << "going to parse body\n";
 			result = checkResult(parseMessageBody());
 			if (result != true)
 			{
@@ -195,7 +198,10 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 
 		// Some field-name definitions must be unique. So we error if it's already stored.
 		if (http::unique_fields.count(field_name) && field_line_map_.count(field_name))
+		{
+			std::cerr << "error: fields not unique\n";
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		}
 
 		idx = colon_pos + 1;
 
@@ -209,7 +215,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			// Value of Content-Type has special rules.
-			if (!isContentType(trim(field_value, " \t"))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			if (!isContentType(trim(field_value, " \t")))
+			{
+				std::cerr << "Error requeste parsing: Content type\n";
+				return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			}
 			extractFieldValueElements(field_name, field_value, ';');
 		}
 		else
@@ -221,8 +231,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 	}
 
 	auto required_field_names_ret = validateFieldLines();
-	if (!required_field_names_ret.has_value()) return std::unexpected(required_field_names_ret.error());
-
+	if (!required_field_names_ret.has_value())
+	{
+		std::cerr << "req parse error: field names has no value\n";
+		return std::unexpected(required_field_names_ret.error());
+	}
 	return true;
 }
 
@@ -288,13 +301,22 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 	}
 	auto host_header = field_line_map_.find("Host");
 	auto host_values = host_header->second;
+	std::cerr << "hostname validation\n";
 	if (host_values.size() != 1) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	std::size_t hostname_start = 0;
 	std::size_t hostname_len = host_values.at(0).find(':', hostname_start);
+	std::cerr << "hostname validation 2\n";
 	if (hostname_len == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	std::string_view hostname_sv = host_values.at(0).substr(hostname_start, hostname_len);
-	if (hostname_sv != hostname_) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	std::cerr << "hostname validation 3\n";
+	if (hostname_sv != Config::serverVec_[server_idx_].getHostname())
+	{
+		// std::cerr << "Hostnmae sv: '" << hostname_sv << "' & hostname_ is: '" << hostname_ << "'\n";
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	}
 
+
+	std::cerr << "hostname SURVIVED\n";
 	// Figure out what the message body is
 	// Transfer-Encoding takes precedence over Content-Length if both are provided.
 	auto content_length = field_line_map_.find("Content-Length");
@@ -325,6 +347,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		return true;
 	}
 
+	std::cerr << "now going to check content-type\n";
 	auto content_type = field_line_map_.find("Content-Type");
 	if (content_type == field_line_map_.end()) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	if (!http::supported_content_types.count(content_type->second.at(0)))
