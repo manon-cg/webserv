@@ -3,6 +3,7 @@
 
 // #include "Config.hpp"
 #include "HTTPRules.hpp"
+#include "LocationConfig.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
 #include <array>
@@ -52,6 +53,7 @@ class HTTPParser : public HTTPRules
 		std::string getIndex() const;
 		std::string getUploadPath() const;
 		bool getAutoIndex() const;
+		int getServerIdx() const;
 
 	private:
 		enum class ERequestState
@@ -80,7 +82,7 @@ class HTTPParser : public HTTPRules
 			field_line_map_;
 		std::size_t content_length_{0};
 
-		LocationConfig* request_location_{nullptr}; // TODO: default value for when there's no location?
+		LocationConfig request_location_;
 		std::vector<std::string> allowed_methods_;
 		std::string index_;
 		bool valid_location_{false};

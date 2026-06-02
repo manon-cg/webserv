@@ -435,7 +435,7 @@ void HTTPParser::print() const
 
 void HTTPParser::setLocationConfig(LocationConfig& location_config)
 {
-	request_location_ = &location_config;
+	request_location_ = location_config;
 }
 
 void HTTPParser::setRequest(std::string_view request)
@@ -469,16 +469,16 @@ void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 	// std::cout << "requestLoc = " << requestLoc << "\n";
 
 	std::cout << "now going to check if '" << requestLoc << "' is a valid location.\n";
-
 	for (LocationConfig& location : locationVec_)
 	{
 		// std::cout << "Location: " << location.getName() << "\n";
 		// std::cout << location.getName() << " vs " << requestLoc << "\n";
 		if (requestLoc == location.getName())
 		{
-			request_location_ = &location; // TODO: throw this into another function where we check returns!
+			request_location_ = location; // TODO: throw this into another function where we check returns!
 			valid_location_ = true;
 			std::cout << "found a matching location\n";
+			// request_location_->printLocation();
 		}
 		// TODO: do some handling for infinite return loop there as well !
 	}
@@ -543,7 +543,8 @@ std::size_t HTTPParser::getContentLength() const
 
 LocationConfig HTTPParser::getLocation() const
 {
-	return *request_location_;
+	std::cout << "now trying to return location\n";
+	return request_location_;
 }
 
 bool HTTPParser::getValidLocation() const
@@ -570,3 +571,9 @@ bool HTTPParser::getAutoIndex() const
 {
 	return auto_index_;
 }
+
+int HTTPParser::getServerIdx() const
+{
+	return server_idx_;
+}
+

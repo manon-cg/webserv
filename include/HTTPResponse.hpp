@@ -87,15 +87,16 @@ class HTTPResponse
 
 		bool valid_location_;
 		LocationConfig request_location_;
-		std::vector<std::string> allowed_methods_;
+		// std::vector<std::string> allowed_methods_;
 		std::string cgi_path_;     // stored at a later point if it is CGI
 		std::string cgi_output_;
 		// to differentiate from a FULL cgi response
-		std::string index_;       // from config file
-		std::string upload_path_; // from config file
-		bool auto_index_;         // from config file
+		// std::string index_;       // from config file
+		// std::string upload_path_; // from config file
+		// bool auto_index_;         // from config file
 		std::string client_address_;
 		std::string created_post_; // is stored when running a successful handlePOST, used in response 201
+		int server_idx_; // for grabbing proper server from Config
 
 		std::string filepath_{"/"}; // request target
 		std::string response_;

@@ -1,6 +1,7 @@
 #include "HTTPResponse.hpp"
 #include "Client.hpp"
 #include "HTTPParser.hpp"
+#include "Config.hpp"
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
@@ -21,9 +22,29 @@
 HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client) :
 	parser_(&parser),
 	client_(&client)
+	// request_location_(parser.getLocation())
 {
 	std::cout << "Response constructor.\n";
+
+	// replace these by just passing them as variables instead of parser obj
+	valid_location_ = parser.getValidLocation();
+	if (valid_location_)
+		request_location_ = parser.getLocation();
+
+	// request_location_ = std::move(parser.getLocation());
+
+	server_idx_ = parser.getServerIdx();
+
+	// other items needed from parser:
+	// status_code_, 
+	request_target_ = parser.getRequestTarget();
+
+	// things we build in response:
+	// content_length_, content_type_, 
+
 	(void)was_cgi_; // TODO: copy from HTTPResponse when implemented
+
+	std::cout << "Done constructing response\n";
 }
 
 /** Creates a HTML page containing the status code and message, to be used
@@ -75,9 +96,10 @@ bool HTTPResponse::grabConfigDefinedPage()
  */
 int HTTPResponse::buildResponseBody()
 {
-	if (body_.length() > 0)
+	if (response_body_.length() > 0)
 	{
 		std::cout << "Body already exists.\n"; // this would happen in GET requests
+		body_ = response_body_;
 		return 0;
 	}
 	if (grabConfigDefinedPage()) return 0;
@@ -189,8 +211,8 @@ int HTTPResponse::buildResponse()
 	}
 
 	response_ = http_version_ + ' ' + toString(parser_->getStatusCode()) + "\r\n" + "Date: " + http::generateIMFFixdate()
-			  + "\r\n" + "Content-Length: " + std::to_string(parser_->getContentLength()) + "\r\n";
-	if (parser_->getContentLength() != 0) response_ += "Content-Type: " + content_type_ + "\r\n";
+			  + "\r\n" + "Content-Length: " + std::to_string(content_length_) + "\r\n";
+	if (content_length_ != 0) response_ += "Content-Type: " + content_type_ + "\r\n";
 
 	/** Starts with codes that have headers for date, content-type and content-length */
 	switch (parser_->getStatusCode())
@@ -202,10 +224,10 @@ int HTTPResponse::buildResponse()
 			break;
 		case EHTTPStatusCode::METHOD_NOT_ALLOWED:
 			response_ += "Allow: ";
-			for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
+			for (std::size_t idx = 0; idx < parser_->getAllowedMethods().size(); idx += 1)
 			{
 				if (idx > 0) response_ += ", ";
-				response_ += allowed_methods_[idx];
+				response_ += parser_->getAllowedMethods()[idx];
 			}
 			response_ += "\r\n";
 			break;
@@ -265,8 +287,9 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 	std::cout << "Method being checked: " << methodString << " with nbr " << (int)e_method << "\n";
 
 	// try to find method in allowed_methods_ vector
-	auto it = std::find(allowed_methods_.begin(), allowed_methods_.end(), methodString);
-	return it != allowed_methods_.end();
+	auto it = std::find(Config::serverVec_[server_idx_].getMethods().begin(), Config::serverVec_[server_idx_].getMethods().end(), methodString);
+	std::cout << "checked metohd\n";
+	return it != Config::serverVec_[server_idx_].getMethods().end();
 }
 
 /** Updates the request_target_ variable by removing the location name from
@@ -293,6 +316,8 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method)
 	{
 		activeDirectory = request_location_.getRoot();
 		std::cout << "replaced active dir with: " << activeDirectory << "\n";
+		// std::cout << "GETTING ROOT: " << request_location_->getRoot() << "\n";
+		// std::cout << "GETTING NAME: " << request_location_->getName() << "\n";
 		updateRequestTarget(request_location_.getName());
 		std::cout << "request target is now: '" << request_target_ << "'\n";
 	}
@@ -365,7 +390,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 		if (valid_location_)
 			index_file = request_location_.getIndex();
 		else
-			index_file = index_;
+			index_file = Config::serverVec_[server_idx_].getIndex();
 		std::filesystem::path fullPath = fullDir / index_file;
 		std::cout << "now looking for the file: " << index_file << "\n";
 		if (std::filesystem::exists(fullPath))
@@ -376,7 +401,10 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 		}
 
 		// if that file doesn't exist, see if autoindex is on
+		bool auto_index_;
 		if (valid_location_) auto_index_ = request_location_.getAutoIndex();
+		else
+			auto_index_ = Config::serverVec_[server_idx_].getAutoindex();
 		std::cout << "autoindex: " << auto_index_ << "\n";
 		if (auto_index_)
 		{
@@ -429,6 +457,7 @@ void HTTPResponse::handleGET(std::string activeDirectory)
 	else
 	{
 		target_path_ = activeDirectory + request_target_;
+		std::cout << "request target: " << request_target_ << " & target_path: " << target_path_ << "\n";
 	}
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
 	{
@@ -443,9 +472,6 @@ void HTTPResponse::handleGET(std::string activeDirectory)
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		return;
 	}
-	// do something with the file content? just storing it as the response body now
-	// if the type is an image we need to do something different bc it looks Bad
-
 	std::ifstream infile;
 	infile.open(target_path_);
 	if (infile.fail())
@@ -457,6 +483,7 @@ void HTTPResponse::handleGET(std::string activeDirectory)
 	while (std::getline(infile, line)) response_body_ += line += "\n";
 	// check success of creating body? in case we need to change the status code from SUCCESS
 	infile.close();
+	std::cout << "resopnsebody at the end of GET: " << response_body_ << "\n";
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should
@@ -464,6 +491,7 @@ void HTTPResponse::handleGET(std::string activeDirectory)
  */
 void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 {
+	(void)activeDirectory;
 	std::cout << "Body from request to be passed: '" << parser_->getMessageBody() << "'\n";
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
@@ -478,8 +506,9 @@ void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 	}
 	std::cout << "handlePOST non-cgi time (not doing anything yet)\n";
 
+	std::string upload_path_ = Config::serverVec_[server_idx_].getUploadPath();
 	// overwrite upload_path with the one from location if relevant
-	if (valid_location_) upload_path_ = request_location_.getUploadPath();
+	// if (valid_location_) upload_path_ = request_location_.getUploadPath();
 
 	upload_path_ = std::filesystem::relative(upload_path_, "/"); // clip / off the path
 	std::cout << "upload path: " << upload_path_ << "\n";
@@ -543,7 +572,7 @@ void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
 		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
-		std::cout << "CGI Delete\n";
+		std::cout << "CGI Delete not implemented\n";
 		// cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		// std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		// handlePostCgi(activeDirectory);
@@ -1009,7 +1038,7 @@ std::string HTTPResponse::getMessageBody() const
 
 std::vector<std::string> HTTPResponse::getAllowedMethods() const
 {
-	return allowed_methods_;
+	return parser_->getAllowedMethods();
 }
 
 std::string HTTPResponse::getCgiResponse() const
