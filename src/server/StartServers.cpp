@@ -179,8 +179,8 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 		{
 			activeClient.setRequestStatus(ERequestStatus::COMPLETE);
 			/** new stuff where i'm trying to integrate response request */
-			HTTPParser request(activeClient, server);
-			// HTTPParser request(active_client->getRequest());
+			// HTTPParser request(activeClient, server);
+			HTTPParser request(activeClient.getRequest(), 0); // TODO: CHANGE TO ACTUAL INDEX
 			request.parse(); // add check for possible errors
 
 			// if request target matches a location from config file, add to obj

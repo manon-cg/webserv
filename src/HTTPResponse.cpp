@@ -660,7 +660,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory)
 			return; // error code!
 		}
 		std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-		cgi_response_ = childContent;
+		cgi_output_ = childContent;
 		return;
 	}
 }
@@ -756,7 +756,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory)
 		std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
 		// child content should be stored in response -> can contain headers & a body
 		// cgi.setCgiResponse(childContent);
-		cgi_response_ = childContent;
+		cgi_output_ = childContent;
 
 		return;
 	}
@@ -981,10 +981,10 @@ void HTTPResponse::generateAutoIndex(std::string folderName)
 	return; // success
 }
 
-// /** Store string as cgi_response_ variable. */
+// /** Store string as cgi_output_ variable. */
 // void	HTTPResponse::setCgiResponse(std::string str)
 // {
-// 	str = cgi_response_;
+// 	str = cgi_output_;
 // }
 
 std::string HTTPResponse::getRequestTarget() const
@@ -1014,7 +1014,7 @@ std::vector<std::string> HTTPResponse::getAllowedMethods() const
 
 std::string HTTPResponse::getCgiResponse() const
 {
-	return cgi_response_;
+	return cgi_output_;
 }
 
 std::vector<std::string> HTTPResponse::getEnvpVec() const
