@@ -363,7 +363,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseEmptyBody() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseContentLengthBody() noexcept
 {
-	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
+	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
 	if (message_body_.length() < content_length_) return false;
 
