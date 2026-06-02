@@ -10,7 +10,11 @@
 
 HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 	server_idx_(server_idx),
-	request_(request)
+	request_(request),
+	allowed_methods_(Config::serverVec_[server_idx].getMethods()),
+	index_(Config::serverVec_[server_idx].getIndex()),
+	upload_path_(Config::serverVec_[server_idx].getUploadPath()),
+	auto_index_(Config::serverVec_[server_idx].getAutoindex())
 {
 }
 
@@ -156,7 +160,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-	
+
 	// TODO: IMPLEMENT THIS AGAIN! need to get access to max uri, which is not in config
 	// if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
 	// 	return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
