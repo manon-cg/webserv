@@ -28,6 +28,7 @@ class LocationConfig
 		std::string                        getIndex() const;
 		std::string                        getUploadPath() const;
 		bool                               getAutoIndex() const;
+		std::map<int, std::string>  		getErrorPages() const;
 
 	private:
 		std::string                        name_; // url leading to this location

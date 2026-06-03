@@ -36,6 +36,7 @@ HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client)
 	request_body_ = parser.getMessageBody();
 	request_field_line_map_ = parser.getFieldLineMap();
 	request_field_line_ = parser.getFieldLine();
+	request_content_length_ = parser.getContentLength();
 
 	// grab from client
 	client_address_ = client.getClientAddress();
@@ -66,8 +67,12 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
  */
 bool HTTPResponse::grabConfigDefinedPage()
 {
-	// TODO: make sure we're grabbing the correct one (server or location), depending
-	// on if we're in a location or not.
+	std::map<int, std::string>         error_pages_;
+	if (valid_location_)
+		error_pages_ = request_location_.getErrorPages();
+	else
+		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
+
 	auto it = error_pages_.find(toInt(e_status_code_));
 	if (it != error_pages_.end())
 	{
@@ -78,7 +83,7 @@ bool HTTPResponse::grabConfigDefinedPage()
 		if (page_file.fail()) return false;
 		std::string line;
 		while (std::getline(page_file, line)) body_ += line += "\n";
-		filepath_ = page_path;
+		error_page_file_path_ = page_path;
 		return true;
 	}
 	return false;
@@ -198,6 +203,7 @@ int HTTPResponse::buildResponse()
 {
 	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
 	std::cout << "generating response with status " << toString(e_status_code_) << "\n";
+	std::size_t	content_length_;
 
 	// step 1: generate the correct body (for use in header variables)
 	if (was_cgi_)
@@ -259,10 +265,10 @@ std::string HTTPResponse::getResponse() const
 	return response_;
 }
 
-/** Returns content type based on filepath_ extension. */
+/** Returns content type based on error_page_file_path_ extension. */
 std::string HTTPResponse::getContentType() const
 {
-	std::filesystem::path p(filepath_);
+	std::filesystem::path p(error_page_file_path_);
 	std::string ext = p.extension().string();
 
 	// std::cout << "extension is " << ext << std::endl;
@@ -577,8 +583,8 @@ void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 		return;
 	}
 	// content of the file should be the entire body
-	// std::cout << "going to write into file!!!: " << message_body_ << "\n";
-	outfile << message_body_;
+	// std::cout << "going to write into file!!!: " << request_body_ << "\n";
+	outfile << request_body_;
 	// TODO: any other relevant info from headers that should be put in the file?
 	created_post_ = new_file_path; /* if possible, prefix with 'localhost:8080/' equivalent
 									* could get it from parser (hostname + port), or directly from server (client?)
@@ -589,7 +595,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 
 void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 {
-	std::cout << "Body from request to be passed: '" << message_body_ << "'\n";
+	std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
@@ -795,7 +801,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory)
 	{
 		::close(input_pipe[0]);
 		// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
-		::write(input_pipe[1], message_body_.c_str(), message_body_.length());
+		::write(input_pipe[1], request_body_.c_str(), request_body_.length());
 		// write(input_pipe[1], "hello", 5);
 		::close(input_pipe[1]);
 
@@ -891,7 +897,7 @@ std::string HTTPResponse::generateEnvRequest(std::string_view meta_variable) noe
 	else if (meta_variable == "CONTENT_LENGTH")
 	{
 		char buf[20];
-		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), content_length_);
+		auto [ptr, error_code] = std::to_chars(buf, buf + sizeof(buf), request_content_length_);
 		return std::string(buf, ptr);
 	}
 
@@ -1049,16 +1055,6 @@ std::string HTTPResponse::getRequestTarget() const
 EHTTPStatusCode HTTPResponse::getStatusCode() const
 {
 	return e_status_code_;
-}
-
-std::size_t HTTPResponse::getContentLength() const
-{
-	return content_length_;
-}
-
-std::string HTTPResponse::getMessageBody() const
-{
-	return message_body_;
 }
 
 std::string HTTPResponse::getCgiResponse() const

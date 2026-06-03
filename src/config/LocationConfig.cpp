@@ -286,6 +286,11 @@ bool	LocationConfig::getAutoIndex() const
 	return autoindex_;
 }
 
+std::map<int, std::string> LocationConfig::getErrorPages() const
+{
+	return error_pages_;
+}
+
 /** Debug function for printing location content more easily. */
 void	LocationConfig::printLocation(void)
 {
