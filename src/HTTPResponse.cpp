@@ -19,32 +19,26 @@
 #include <wait.h>
 
 /** Construct a HTTPResponse object out of a HTTPParser object. */
-HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client) :
-	parser_(&parser),
-	client_(&client)
-	// request_location_(parser.getLocation())
+HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client)
 {
 	std::cout << "Response constructor.\n";
-
-	// replace these by just passing them as variables instead of parser obj
+	// grab from parser
 	valid_location_ = parser.getValidLocation();
 	if (valid_location_)
 		request_location_ = parser.getLocation();
-
-	// request_location_ = std::move(parser.getLocation());
-
 	server_idx_ = parser.getServerIdx();
-
-	// other items needed from parser:
-	// status_code_, 
 	request_target_ = parser.getRequestTarget();
+	status_code_from_parser_ = parser.getStatusCode();
+	e_status_code_ = status_code_from_parser_; // TODO: this can be handled 
+	// a little differently if we want to have a separate route for response construction
+	// based on status_code_? 
+	request_method_ = parser.getMethod();
+	request_body_ = parser.getMessageBody();
+	request_field_line_map_ = parser.getFieldLineMap();
+	request_field_line_ = parser.getFieldLine();
 
-	// things we build in response:
-	// content_length_, content_type_, 
-
-	(void)was_cgi_; // TODO: copy from HTTPResponse when implemented
-
-	std::cout << "Done constructing response\n";
+	// grab from client
+	client_address_ = client.getClientAddress();
 }
 
 /** Creates a HTML page containing the status code and message, to be used
@@ -54,7 +48,7 @@ HTTPResponse::HTTPResponse(HTTPParser& parser, Client& client) :
 std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
-	page_content += toString(parser_->getStatusCode());
+	page_content += toString(e_status_code_);
 	page_content += "</h1>\n<p>This is where we would put a cat picture.</p>\n";
 	page_content += "<p>" + extraBody + "</p>\n";
 	page_content += "</body>\n</html>\n";
@@ -74,7 +68,7 @@ bool HTTPResponse::grabConfigDefinedPage()
 {
 	// TODO: make sure we're grabbing the correct one (server or location), depending
 	// on if we're in a location or not.
-	auto it = error_pages_.find(toInt(parser_->getStatusCode()));
+	auto it = error_pages_.find(toInt(e_status_code_));
 	if (it != error_pages_.end())
 	{
 		std::filesystem::path page_path = std::filesystem::relative(it->second, "/");
@@ -105,7 +99,7 @@ int HTTPResponse::buildResponseBody()
 	if (grabConfigDefinedPage()) return 0;
 
 	std::string extra_body_content;
-	switch (parser_->getStatusCode())
+	switch (e_status_code_)
 	{
 		case EHTTPStatusCode::BAD_REQUEST:
 			extra_body_content = "This is where we'd write WHY the request failed (what info was invalid/missing?)";
@@ -138,9 +132,13 @@ int HTTPResponse::buildCgiResponse()
 
 	while (std::getline(cgiStream, line))
 	{
-		// std::cout << "LINE: " << line << "\n";
+		// std::cout << "LINE: '" << line << "'\n";
 		const std::size_t colon_pos = line.find(':');
-		if (colon_pos == std::string::npos) break;
+		if (colon_pos == std::string::npos)
+		{
+			// std::cerr << "breaking after not finding :!\n";
+			break;
+		}
 		std::string field_name = line.substr(0, colon_pos);
 		std::string field_value = line.substr(colon_pos + 1);
 		ft::trimSpace(field_value);
@@ -152,7 +150,7 @@ int HTTPResponse::buildCgiResponse()
 		}
 		cgi_headers_.insert({field_name, field_value});
 	}
-	if (line.empty())
+	if (line == "\r")
 	{
 		// std::cout << "rest of the file will be body!\n";
 		const std::size_t double_clrf_pos = cgi_output_.find("\r\n\r\n");
@@ -163,6 +161,7 @@ int HTTPResponse::buildCgiResponse()
 	}
 	else
 	{
+		// std::cerr << "line contains: '" << line << "'\n";
 		std::cerr << "Invalid CGI response!\n";
 		return -1; // TODO: decide what to do with invalid cgi responses outside
 	}
@@ -193,11 +192,10 @@ int HTTPResponse::buildCgiResponse()
 int HTTPResponse::buildResponse()
 {
 	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
-	std::cout << "generating response with status " << toString(parser_->getStatusCode()) << "\n";
+	std::cout << "generating response with status " << toString(e_status_code_) << "\n";
 
 	// step 1: generate the correct body (for use in header variables)
-	// if (was_cgi_) // TODO: change this to checking was_cgi_ instead when implemented
-	if (cgi_output_.length() > 0)
+	if (was_cgi_)
 	{
 		std::cerr << "Watch out! CGI response not fully implemented.\n";
 		if (buildCgiResponse() == -1) response_ = "NO!!!!!!!!!!!!!!!\n";
@@ -210,12 +208,13 @@ int HTTPResponse::buildResponse()
 		content_length_ = body_.length();
 	}
 
-	response_ = http_version_ + ' ' + toString(parser_->getStatusCode()) + "\r\n" + "Date: " + http::generateIMFFixdate()
+	response_ = http_version_ + ' ' + toString(e_status_code_) + "\r\n" + "Date: " + http::generateIMFFixdate()
 			  + "\r\n" + "Content-Length: " + std::to_string(content_length_) + "\r\n";
 	if (content_length_ != 0) response_ += "Content-Type: " + content_type_ + "\r\n";
+	std::vector<std::string> allowed_methods_; // TODO: if we need it somewhere else, might still be more practical to store allowed_methods_ as class variable early on. if not, keep like this.
 
 	/** Starts with codes that have headers for date, content-type and content-length */
-	switch (parser_->getStatusCode())
+	switch (e_status_code_)
 	{
 		case EHTTPStatusCode::CREATED:
 			response_ += "Location: " + created_post_ + "\r\n";
@@ -224,10 +223,14 @@ int HTTPResponse::buildResponse()
 			break;
 		case EHTTPStatusCode::METHOD_NOT_ALLOWED:
 			response_ += "Allow: ";
-			for (std::size_t idx = 0; idx < parser_->getAllowedMethods().size(); idx += 1)
+			if (valid_location_)
+				allowed_methods_ = request_location_.getMethods();
+			else
+				allowed_methods_ = Config::serverVec_[server_idx_].getMethods();
+			for (std::size_t idx = 0; idx < allowed_methods_.size(); idx += 1)
 			{
 				if (idx > 0) response_ += ", ";
-				response_ += parser_->getAllowedMethods()[idx];
+				response_ += allowed_methods_[idx];
 			}
 			response_ += "\r\n";
 			break;
@@ -236,7 +239,7 @@ int HTTPResponse::buildResponse()
 			break;
 		default: break;
 	}
-	if (parser_->getStatusCode() != EHTTPStatusCode::NO_CONTENT)
+	if (e_status_code_ != EHTTPStatusCode::NO_CONTENT)
 	{
 		response_ += "\r\n" + body_ + "\r\n";
 	}
@@ -265,14 +268,14 @@ std::string HTTPResponse::getContentType() const
 /* Debugging */
 void HTTPResponse::printResponse()
 {
-	std::cout << BRIGHT_BLUE "Response object print:" << RESET << "\n";
+	std::cout << BRIGHT_BLUE "Response object print (INCOMPLETE CURRENTLY):" << RESET << "\n";
 
 	std::cout << "http_version_: " << http_version_ << "\n"
-			  << "field_line_: " << parser_->getFieldLine() << "\n"
-			  << "method: " << static_cast<int>(parser_->getMethod()) << "\n"
-			  << "return code: '" << static_cast<int>(parser_->getStatusCode()) << "'\n"
+			//   << "field_line_: " << parser_->getFieldLine() << "\n"
+			//   << "method: " << static_cast<int>(parser_->getMethod()) << "\n"
+			//   << "return code: '" << static_cast<int>(parser_->getStatusCode()) << "'\n"
 			  << "contentType_: '" << getContentType() << "'\n"
-			  << "contentLength: '" << parser_->getContentLength() << "'\n"
+			//   << "contentLength: '" << parser_->getContentLength() << "'\n"
 			  << "body_: '" << body_ << "'\n";
 
 	std::cout << BRIGHT_BLUE "END response object print:" << RESET << "\n";
@@ -288,7 +291,7 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 
 	// try to find method in allowed_methods_ vector
 	auto it = std::find(Config::serverVec_[server_idx_].getMethods().begin(), Config::serverVec_[server_idx_].getMethods().end(), methodString);
-	std::cout << "checked metohd\n";
+	// std::cout << "checked metohd\n";
 	return it != Config::serverVec_[server_idx_].getMethods().end();
 }
 
@@ -306,7 +309,7 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method)
 {
 	// TODO: add a check to see if the parser already set a status code!
 	// if so: probably don't need to try execution
-	if (http::error_status_codes.contains(parser_->getStatusCode())) return;
+	if (http::error_status_codes.contains(e_status_code_)) return;
 	if (!checkIfMethodAllowed(e_method))
 	{
 		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
@@ -444,6 +447,7 @@ void HTTPResponse::handleGET(std::string activeDirectory)
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
+		was_cgi_ = true;
 		handleGetCgi(activeDirectory);
 		ft::freeArrayContent(cgi_commands_);
 		return;
@@ -491,8 +495,7 @@ void HTTPResponse::handleGET(std::string activeDirectory)
  */
 void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 {
-	(void)activeDirectory;
-	std::cout << "Body from request to be passed: '" << parser_->getMessageBody() << "'\n";
+	std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
@@ -500,6 +503,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
+		was_cgi_ = true;
 		handlePostCgi(activeDirectory);
 		ft::freeArrayContent(cgi_commands_);
 		return;
@@ -522,7 +526,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 	}
 	// extension can be based on the file type passed by request header
 	// bad request is already triggered by parser if there's no content type
-	std::string_view content_type = parser_->getFieldLineMap().at("content-type")[0];
+	std::string_view content_type = request_field_line_map_.at("content-type")[0];
 	std::string_view new_file_extension = getExtensionFromType(content_type);
 
 	// generate new file with 16 random characters as title
@@ -573,6 +577,8 @@ void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
 		std::cout << "CGI Delete not implemented\n";
+		// was_cgi_ = true;
+
 		// cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		// std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		// handlePostCgi(activeDirectory);
@@ -841,7 +847,7 @@ std::string HTTPResponse::generateEnvRequest(std::string_view meta_variable) noe
 {
 	if (meta_variable == "REQUEST_METHOD")
 	{
-		return toString(parser_->getMethod());
+		return toString(request_method_);
 	}
 	else if (meta_variable == "QUERY_STRING")
 	{
@@ -859,9 +865,9 @@ std::string HTTPResponse::generateEnvRequest(std::string_view meta_variable) noe
 	}
 	else if (meta_variable == "CONTENT_TYPE")
 	{
-		if (parser_->getFieldLineMap().find("Content-Type") == parser_->getFieldLineMap().end()) return {};
+		if (request_field_line_map_.find("Content-Type") == request_field_line_map_.end()) return {};
 
-		return std::string(http::findHeaderValue(parser_->getFieldLine(), "Content-Type"));
+		return std::string(http::findHeaderValue(request_field_line_, "Content-Type"));
 	}
 	else if (meta_variable == "CONTENT_LENGTH")
 	{
@@ -914,7 +920,7 @@ std::string HTTPResponse::generateEnvNetwork(std::string_view meta_variable) noe
 
 void HTTPResponse::generateEnvRemaining() noexcept
 {
-	for (const auto& field_line : parser_->getFieldLineMap())
+	for (const auto& field_line : request_field_line_map_)
 	{
 		std::string env_str = "HTTP_";
 
@@ -1034,11 +1040,6 @@ std::size_t HTTPResponse::getContentLength() const
 std::string HTTPResponse::getMessageBody() const
 {
 	return message_body_;
-}
-
-std::vector<std::string> HTTPResponse::getAllowedMethods() const
-{
-	return parser_->getAllowedMethods();
 }
 
 std::string HTTPResponse::getCgiResponse() const

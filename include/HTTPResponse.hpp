@@ -41,7 +41,7 @@ class HTTPResponse
 		std::string getFieldLine() const;
 		std::string getRequestTarget() const;
 		std::string getMessageBody() const;
-		std::vector<std::string> getAllowedMethods() const;
+		// std::vector<std::string> getAllowedMethods() const;
 		std::size_t getContentLength() const;
 		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
 						   ft::CaseInsensitiveEqual>
@@ -82,9 +82,6 @@ class HTTPResponse
 		std::string response_body_; // if execute() generates a body to be used in response
 		std::filesystem::path target_path_;
 
-		HTTPParser* parser_{nullptr};
-		Client* client_{nullptr};
-
 		bool valid_location_;
 		LocationConfig request_location_;
 		// std::vector<std::string> allowed_methods_;
@@ -97,17 +94,23 @@ class HTTPResponse
 		std::string client_address_;
 		std::string created_post_; // is stored when running a successful handlePOST, used in response 201
 		int server_idx_; // for grabbing proper server from Config
+		EMethod		request_method_;
+		std::string	request_body_;
+		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
+		   ft::CaseInsensitiveEqual>	request_field_line_map_;
+		std::string_view	request_field_line_;
 
 		std::string filepath_{"/"}; // request target
 		std::string response_;
 		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
+		EHTTPStatusCode status_code_from_parser_;
 		std::string http_version_{"HTTP/1.1"};
 		std::string request_target_;
 		std::string content_type_;
 		std::string message_body_;
 		std::size_t content_length_{0};
 		std::string body_;
-		bool was_cgi_{false}; // TODO: add to execute and set to true there if CGI
+		bool was_cgi_{false};
 		std::map<int, std::string> error_pages_;
 		std::map<std::string, std::string> cgi_headers_;
 		std::string cgi_body_;
