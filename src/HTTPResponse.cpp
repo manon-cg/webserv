@@ -96,7 +96,11 @@ int HTTPResponse::buildResponseBody()
 		body_ = response_body_;
 		return 0;
 	}
-	if (grabConfigDefinedPage()) return 0;
+	if (grabConfigDefinedPage())
+	{
+		content_type_ = getContentType();
+		return 0;
+	}
 
 	std::string extra_body_content;
 	switch (e_status_code_)
@@ -107,6 +111,7 @@ int HTTPResponse::buildResponseBody()
 		default: break;
 	}
 	body_ = buildGenericErrorPage(extra_body_content);
+	content_type_ = "text/html";
 	return 0;
 }
 
@@ -210,6 +215,7 @@ int HTTPResponse::buildResponse()
 
 	response_ = http_version_ + ' ' + toString(e_status_code_) + "\r\n" + "Date: " + http::generateIMFFixdate()
 			  + "\r\n" + "Content-Length: " + std::to_string(content_length_) + "\r\n";
+	// TODO: content_type_ is sometimes empty. make sure we define it everywhere.
 	if (content_length_ != 0) response_ += "Content-Type: " + content_type_ + "\r\n";
 	std::vector<std::string> allowed_methods_; // TODO: if we need it somewhere else, might still be more practical to store allowed_methods_ as class variable early on. if not, keep like this.
 
@@ -261,6 +267,14 @@ std::string HTTPResponse::getContentType() const
 
 	// std::cout << "extension is " << ext << std::endl;
 	auto it = http::extension_to_mime_map.find(ext);
+	if (it != http::extension_to_mime_map.end()) return std::string(it->second);
+	return ("text/plain");
+}
+
+/** Returns content type based on extension. */
+std::string HTTPResponse::getContentTypeFromExtension(std::string_view extension) const
+{
+	auto it = http::extension_to_mime_map.find(extension);
 	if (it != http::extension_to_mime_map.end()) return std::string(it->second);
 	return ("text/plain");
 }
@@ -413,6 +427,8 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 		{
 			std::cout << "going to gen autoindex\n";
 			generateAutoIndex(fullDir); // return val for possible errors?
+			content_type_ = "text/html";
+			std::cout << "content type set to text/html\n";
 			// TODO: set contenttype to text/html
 			return EHandleDirReturn::STORED_AUTOINDEX;
 		}
@@ -488,6 +504,9 @@ void HTTPResponse::handleGET(std::string activeDirectory)
 	// check success of creating body? in case we need to change the status code from SUCCESS
 	infile.close();
 	std::cout << "resopnsebody at the end of GET: " << response_body_ << "\n";
+	// store content type for response header
+	std::string extension = ft::getFileExtension(request_target_);
+	content_type_ = getContentTypeFromExtension(extension);
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should
