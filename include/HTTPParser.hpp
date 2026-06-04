@@ -49,10 +49,6 @@ class HTTPParser : public HTTPRules
 			getFieldLineMap() const;
 		LocationConfig getLocation() const;
 		bool getValidLocation() const;
-		std::vector<std::string> getAllowedMethods() const;
-		std::string getIndex() const;
-		std::string getUploadPath() const;
-		bool getAutoIndex() const;
 		int getServerIdx() const;
 
 	private:
@@ -63,13 +59,20 @@ class HTTPParser : public HTTPRules
 			MESSAGE_BODY,
 			END,
 		};
+		// grab upon construction
+		std::string request_; // Stores start_line and field_line except for message_body;
+		int server_idx_;
+
+		// grab separately
+		LocationConfig request_location_;
+		bool valid_location_{false};
+
+		// create/parse from request
 		ERequestState e_request_state_{ERequestState::START_LINE};
 		ERequestStatus e_request_status_{ERequestStatus::INCOMPLETE};
 		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
 		EMethod e_method_;
 		EMessageBody e_message_body_type_;
-		int server_idx_;
-		std::string request_; // Stores start_line and field_line except for message_body;
 		std::string message_body_;
 		std::string message_error_;
 		std::string hostname_;
@@ -81,13 +84,6 @@ class HTTPParser : public HTTPRules
 						   ft::CaseInsensitiveEqual>
 			field_line_map_;
 		std::size_t content_length_{0};
-
-		LocationConfig request_location_;
-		std::vector<std::string> allowed_methods_;
-		std::string index_;
-		bool valid_location_{false};
-		std::string upload_path_;
-		bool auto_index_;
 
 		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
 		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;

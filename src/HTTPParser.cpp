@@ -9,8 +9,8 @@
 #include <utility>
 
 HTTPParser::HTTPParser(const std::string& request, int server_idx) :
-	server_idx_(server_idx),
-	request_(request)
+	request_(request),	
+	server_idx_(server_idx)
 {
 }
 
@@ -158,6 +158,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 	
 	// TODO: IMPLEMENT THIS AGAIN! need to get access to max uri, which is not in config
+	// presumably it's just a global somewhere?
 	// if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
 	// 	return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
@@ -301,14 +302,14 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 	}
 	auto host_header = field_line_map_.find("Host");
 	auto host_values = host_header->second;
-	std::cerr << "hostname validation\n";
+	// std::cerr << "hostname validation\n";
 	if (host_values.size() != 1) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	std::size_t hostname_start = 0;
 	std::size_t hostname_len = host_values.at(0).find(':', hostname_start);
-	std::cerr << "hostname validation 2\n";
+	// std::cerr << "hostname validation 2\n";
 	if (hostname_len == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	std::string_view hostname_sv = host_values.at(0).substr(hostname_start, hostname_len);
-	std::cerr << "hostname validation 3\n";
+	// std::cerr << "hostname validation 3\n";
 	if (hostname_sv != Config::serverVec_[server_idx_].getHostname())
 	{
 		// std::cerr << "Hostnmae sv: '" << hostname_sv << "' & hostname_ is: '" << hostname_ << "'\n";
@@ -460,7 +461,6 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 
 /** Go through locations in locationVec, if their name matches the location
  * of the request, store that location config in the requestLocation_ variable.
- * Else: TODO?
  */
 void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 {
@@ -550,26 +550,6 @@ LocationConfig HTTPParser::getLocation() const
 bool HTTPParser::getValidLocation() const
 {
 	return valid_location_;
-}
-
-std::vector<std::string> HTTPParser::getAllowedMethods() const
-{
-	return allowed_methods_;
-}
-
-std::string HTTPParser::getIndex() const
-{
-	return index_;
-}
-
-std::string HTTPParser::getUploadPath() const
-{
-	return upload_path_;
-}
-
-bool HTTPParser::getAutoIndex() const
-{
-	return auto_index_;
 }
 
 int HTTPParser::getServerIdx() const
