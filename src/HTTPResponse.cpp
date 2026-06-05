@@ -5,6 +5,7 @@
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
+#include <sys/socket.h>
 #include <bits/stdc++.h>
 #include <charconv>
 #include <dirent.h>
@@ -615,9 +616,10 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		return ;
 	}
 
-	CGI cgi(*this);
-	cgi.generateEnv();
-	auto ret = cgi.getEnvpVec();
+	// CGI cgi(*this);
+	// cgi.generateEnv();
+	// auto ret = cgi.getEnvpVec();
+	generateEnv();
 	// for (auto i : ret)
 	// {
 	// 	std::cout << i << std::endl;
@@ -651,7 +653,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		cmds[0] = strdup(cgi_path_.c_str());
 		cmds[1] = strdup(target_path_.c_str());
 		cmds[2] = NULL;
-		if (::execve(cgi_path_.c_str(), cmds, cgi.getEnvp().data()) < 0)
+		if (::execve(cgi_path_.c_str(), cmds, getEnvp().data()) < 0)
 		{
 			std::cerr << "DEBUG: execve fail\n";
 			::exit(1); // find a way to store the error code in parent
@@ -714,9 +716,10 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	// 	return ; // return error
 	// }
 
-	CGI cgi((*this));
-	cgi.generateEnv();
-	auto ret = cgi.getEnvpVec();
+	// CGI cgi((*this));
+	// cgi.generateEnv();
+	// auto ret = cgi.getEnvpVec();
+	generateEnv();
 	// for (auto i : ret)
 	// {
 	// 	std::cout << i << "\n";
@@ -754,7 +757,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		// cmds[1] = strdup(target_path_.c_str());
 		cmds[1] = strdup(target_path_.c_str());
 		cmds[2] = NULL;
-		if (::execve(cmds[0], cmds, cgi.getEnvp().data()) < 0)
+		if (::execve(cmds[0], cmds, getEnvp().data()) < 0)
 		{
 			std::cerr << "Debug: execve failed\n";
 			exit(1);
@@ -764,7 +767,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	{
 		close(sv[1]);
 		// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
-		write(sv[0], message_body_.c_str(), message_body_.length());
+		write(sv[0], request_body_.c_str(), request_body_.length());
 		shutdown(sv[0], SHUT_WR);
 		activeClient.configureCgi(sv[0], pid, std::chrono::steady_clock::now());
 		activeClient.setStatusProcessing();
