@@ -63,10 +63,10 @@ class Client
 		void		setParser(HTTPParser* parser);
 		//void		setExecute(HTTPExecute execute);
 		void		setResponse(HTTPResponse* response);
-		HTTPParser*	getcParser(void) const;
+		HTTPParser	getcParser(void) const;
 		//HTTPExecute	getExecute(void) const;
 		void		prepareResponse();
-		HTTPResponse*	getcResponse(void) const;
+		HTTPResponse	getcResponse(void) const;
 		std::string	getCurrentDirectory(void) const;
 		int			getResponseLength(void) const;
 		void		setServerFD(int newserverfd);
