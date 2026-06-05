@@ -17,9 +17,9 @@ Client::~Client()
     // std::cout << RED << "Standard Client destructor called" << RESET << std::endl;
 }
 
-void    Client::parseRequest(Server& serverInfo)
+void    Client::parseRequest(int index)
 {
-    cRequest_ = (HTTPParser(getRequest(), 0)); // todo: CHANGE 0 TO SERVER INDEX!!!!
+    cRequest_ = (HTTPParser(getRequest(), index)); // todo: CHANGE 0 TO SERVER INDEX!!!!
     auto status = cRequest_.parse();
     if (!status.has_value())
         return ; // add error return, because that's just the nice thing to do
@@ -61,20 +61,20 @@ int Client::getClientPort(void) const
     return clientPort_;
 }
 
-void    Client::setParser(HTTPParser* parser)
-{
-    cRequest_ = parser;
-}
+// void    Client::setParser(HTTPParser* parser)
+// {
+//     cRequest_ = parser;
+// }
 
 // void Client::setExecute(HTTPExecute execute)
 // {
 //  cExecute_ = execute;
 // }
 
-void    Client::setResponse(HTTPResponse* response)
-{
-	cResponse_ = *response;
-}
+// void    Client::setResponse(HTTPResponse* response)
+// {
+// 	cResponse_ = *response;
+// }
 
 // HTTPExecute  Client::getExecute(void) const
 // {

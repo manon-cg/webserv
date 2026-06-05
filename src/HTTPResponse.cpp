@@ -737,7 +737,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		dup2(sv[1], STDIN_FILENO);
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
-		printCwd();
+		ft::printCwd();
 		if (::chdir((activeDirectory.substr(1)).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";

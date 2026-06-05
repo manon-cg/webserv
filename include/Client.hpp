@@ -53,16 +53,16 @@ class Client
 		Client(const int fd, int serverFD, std::string rootDir);
 		~Client();
 
-		void		parseRequest(Server& server);
+		void		parseRequest(int index);
 		int			getFD(void) const;
 		int			getServerFD(void) const;
 		std::string	getClientAddress(void) const;
 		int			getClientPort(void) const;
 		std::string	getRequest(void) const;
 		std::string	getResponse(void) const;
-		void		setParser(HTTPParser* parser);
+		//void		setParser(HTTPParser* parser);
 		//void		setExecute(HTTPExecute execute);
-		void		setResponse(HTTPResponse* response);
+		//void		setResponse(HTTPResponse* response);
 		HTTPParser	getcParser(void) const;
 		//HTTPExecute	getExecute(void) const;
 		void		prepareResponse();

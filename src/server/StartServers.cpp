@@ -153,12 +153,12 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 	}
 }
 
-void	processHTTPRequest(Client& activeClient, Server& server)
+void	processHTTPRequest(Client& activeClient, int serverConfigIndex)
 {
 	//HTTPParser request(activeClient, server);
 
 	//auto currentStatus = activeClient.parseRequest(server);
-	activeClient.parseRequest(server);
+	activeClient.parseRequest(serverConfigIndex);
 	// if (!currentStatus.hasvalue())
 	// 	continue;
 	//HTTPExecute executor(activeClient.getcParser());
@@ -190,7 +190,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 		if (activeClient.isRequestComplete() == true)
 		{
 			activeClient.setRequestStatus(ERequestStatus::COMPLETE);
-			processHTTPRequest(activeClient, server);
+			processHTTPRequest(activeClient, server.getServerIndex());
 
 			// //switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
 			if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
