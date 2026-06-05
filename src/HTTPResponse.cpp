@@ -42,6 +42,11 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 	client_address_ = clientAddress;
 }
 
+HTTPResponse::HTTPResponse()
+{
+
+}
+
 /** Creates a HTML page containing the status code and message, to be used
  * as the body for a response. TODO: instead of return string, we could
  * store the error pages as response_body_?

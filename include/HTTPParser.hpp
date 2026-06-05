@@ -20,6 +20,7 @@ class HTTPParser : public HTTPRules
 {
 	public:
 		HTTPParser(const std::string& request, int server_idx);
+		HTTPParser();
 
 		std::expected<bool, EHTTPStatusCode>
 			parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;

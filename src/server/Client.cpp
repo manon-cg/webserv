@@ -19,7 +19,7 @@ Client::~Client()
 
 void	Client::parseRequest(Server& serverInfo)
 {
-	cRequest_ = HTTPParser(getRequest, );
+	cRequest_ = (HTTPParser(getRequest(), 0)); // todo: CHANGE 0 TO SERVER INDEX!!!!
 	auto status = cRequest_.parse();
 	if (!status.has_value())
 		return ; // add error return, because that's just the nice thing to do

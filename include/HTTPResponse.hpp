@@ -27,6 +27,7 @@ class HTTPResponse
 		};
 
 		HTTPResponse(HTTPParser* parser, std::string clientAddress);
+		HTTPResponse();
 
 		void executeRequest(std::string activeDirectory, EMethod e_method);
 		bool checkIfMethodAllowed(EMethod e_method);

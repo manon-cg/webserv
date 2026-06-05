@@ -43,8 +43,8 @@ class Client
 		std::string									response_; /*the reply is store here. Can be replaced with the response object*/
 		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
-		HTTPParser*									cRequest_ {nullptr};
-		HTTPResponse*								cResponse_ {nullptr};
+		HTTPParser									cRequest_;
+		HTTPResponse								cResponse_;
 		std::optional<CGIProcess>					cgi_;
 		EClientStatus								status_; /*current status of the client*/
 		ERequestStatus								reqStatus_ {ERequestStatus::INCOMPLETE};

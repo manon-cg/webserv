@@ -14,6 +14,11 @@ HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 {
 }
 
+HTTPParser::HTTPParser()
+{
+	std::cerr << "default constructor httpparser\n";
+}
+
 void HTTPParser::appendMessageBody(std::string_view data) noexcept
 {
 	const std::size_t header_end = data.find("\r\n\r\n");
