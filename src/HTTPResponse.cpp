@@ -644,7 +644,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 			// set status code outside?
 			exit(1);
 		}
-		printCwd();
+		ft::printCwd();
 		// find another way to make the inputs so we don't malloc stuff
 		char *cmds[3];
 
@@ -741,7 +741,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 			// set status code outside?
 			exit(1);
 		}
-		printCwd();
+		ft::printCwd();
 		// // dup2(output_pipe[0], STDIN_FILENO);
 		// dup2(output_pipe[1], STDOUT_FILENO);
 		// close(output_pipe[0]);
