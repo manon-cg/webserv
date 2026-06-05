@@ -37,8 +37,8 @@ void    Client::parseRequest(Server& serverInfo)
 
 void    Client::prepareResponse()
 {
-    cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
-    cResponse_.buildResponse();
+	cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
+	cResponse_.buildResponse();
 }
 
 int Client::getFD(void) const
@@ -73,7 +73,7 @@ void    Client::setParser(HTTPParser* parser)
 
 void    Client::setResponse(HTTPResponse* response)
 {
-    cResponse_ = *response;
+	cResponse_ = *response;
 }
 
 // HTTPExecute  Client::getExecute(void) const
@@ -92,12 +92,12 @@ std::string Client::getResponse(void) const
 }
 
 
-HTTPParser  Client::getcParser(void) const
+HTTPParser	Client::getcParser(void) const
 {
     return cRequest_;
 }
 
-HTTPResponse    Client::getcResponse(void) const
+HTTPResponse	Client::getcResponse(void) const
 {
     return cResponse_;
 }
@@ -199,9 +199,9 @@ void Client::setResponseStatus(ERequestStatus status)
 
 void Client::resetRequest(void)
 {
-    request_.clear();
-    cRequest_ = HTTPParser();
-    setRequestStatus(ERequestStatus::INCOMPLETE);
+	request_.clear();
+	cRequest_ = HTTPParser();
+	setRequestStatus(ERequestStatus::INCOMPLETE);
 }
 
 // void Client::resetExecute(void)
@@ -212,9 +212,9 @@ void Client::resetRequest(void)
 
 void    Client::resetResponse(void)
 {
-    response_.clear();
-    cResponse_ = HTTPResponse();
-    setResponseStatus(ERequestStatus::INCOMPLETE);
+	response_.clear();
+	cResponse_ = HTTPResponse();
+	setResponseStatus(ERequestStatus::INCOMPLETE);
 }
 
 void Client::updateLastActivity()
