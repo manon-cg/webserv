@@ -330,7 +330,7 @@ void HTTPResponse::updateRequestTarget(std::string locationName)
 
 /** Checks which method is to be executed, determine if it is allowed in this
  * server or location, and if so execute it. */
-void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method)
+void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method, Client& activeClient)
 {
 	// TODO: add a check to see if the parser already set a status code!
 	// if so: probably don't need to try execution
@@ -354,12 +354,12 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method)
 	{
 		case EMethod::GET:
 			std::cout << "executeRequest found: GET!\n";
-			handleGET(activeDirectory);
+			handleGET(activeDirectory, activeClient);
 			break;
 		case EMethod::HEAD: break;
 		case EMethod::POST:
 			std::cout << "executeRequest found: POST!\n";
-			handlePOST(activeDirectory);
+			handlePOST(activeDirectory, activeClient);
 			break;
 		case EMethod::DELETE:
 			std::cout << "executeRequest found: DELETE!\n";
@@ -462,7 +462,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 	}
 }
 
-void HTTPResponse::handleGET(std::string activeDirectory)
+void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 {
 	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
 
@@ -475,7 +475,7 @@ void HTTPResponse::handleGET(std::string activeDirectory)
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		was_cgi_ = true;
-		handleGetCgi(activeDirectory);
+		handleGetCgi(activeDirectory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
@@ -523,7 +523,7 @@ void HTTPResponse::handleGET(std::string activeDirectory)
 /** Execute POST requests - currently specifically for CGI tests, but should
  * include checks to see if we need CGI at all.
  */
-void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
+void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient) noexcept
 {
 	std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
 	// determine if this is CGI
@@ -534,7 +534,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory) noexcept
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		was_cgi_ = true;
-		handlePostCgi(activeDirectory);
+		handlePostCgi(activeDirectory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
@@ -637,7 +637,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		close(sv[0]);
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
-		printCwd();
+		ft::printCwd();
 		if (chdir((activeDirectory.substr(1)).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";

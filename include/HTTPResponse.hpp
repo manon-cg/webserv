@@ -29,7 +29,7 @@ class HTTPResponse
 		HTTPResponse(HTTPParser* parser, std::string clientAddress);
 		HTTPResponse();
 
-		void executeRequest(std::string activeDirectory, EMethod e_method);
+		void executeRequest(std::string activeDirectory, EMethod e_method, Client& activeClient);
 		bool checkIfMethodAllowed(EMethod e_method);
 
 		std::string getResponseBody() const;
@@ -121,11 +121,11 @@ class HTTPResponse
 		std::string generateEnvNetwork(std::string_view meta_variable) noexcept;
 		void generateEnvRemaining() noexcept;
 
-		void handlePOST(std::string activeDirectory) noexcept;
-		void handleGET(std::string activeDirectory);
+		void handlePOST(std::string activeDirectory, Client& activeClient) noexcept;
+		void handleGET(std::string activeDirectory, Client& activeClient);
 		void handleDELETE(std::string activeDirectory) noexcept;
-		void handlePostCgi(std::string activeDirectory);
-		void handleGetCgi(std::string activeDirectory);
+		void handlePostCgi(std::string activeDirectory, Client& activeClient);
+		void handleGetCgi(std::string activeDirectory, Client& activeClient);
 };
 
 #endif /* HTTPResponse_HPP */
