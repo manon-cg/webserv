@@ -52,6 +52,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 		std::cerr << "epoll_ctl failed\n";
 		return 1;
 	}
+	std::cerr << "Creating a client with root: " << getRoot() << "\n";
 	Client newClient(new_client, getServerFD(), getRoot());
 	newClient.setClientAddress(client_ip);
 	newClient.setClientPort(client_port);

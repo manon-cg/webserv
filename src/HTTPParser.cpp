@@ -168,6 +168,8 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 	// 	return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
+	std::cerr << "EXTRACTED REQUEST_TARGET_! it's: " << request_target_ << "\n";
+
 	return true;
 }
 
@@ -469,10 +471,8 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
  */
 void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 {
-	// std::cout << "target: " << request_target_ << "\n";
+	std::cout << "request_target_: " << request_target_ << "\n";
 	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
-	// std::cout << "requestLoc = " << requestLoc << "\n";
-
 	std::cout << "now going to check if '" << requestLoc << "' is a valid location.\n";
 	for (LocationConfig& location : locationVec_)
 	{

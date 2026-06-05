@@ -41,6 +41,8 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 
 	// grab from client
 	client_address_ = clientAddress;
+
+	std::cerr << "Created response with req_target_: " << request_target_ << "\n";
 }
 
 HTTPResponse::HTTPResponse()
@@ -494,6 +496,7 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	else
 	{
 		target_path_ =  std::filesystem::path(activeDirectory) / request_target_;
+		target_path_ = std::filesystem::relative(target_path_, "/");
 		std::cout << "request target: " << request_target_ << " & target_path: " << target_path_ << "\n";
 	}
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
@@ -645,7 +648,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
 		ft::printCwd();
-		if (chdir((activeDirectory.substr(1)).c_str()) < 0)
+		if (::chdir((activeDirectory).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
@@ -666,10 +669,10 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 	}
 	else
 	{
-		// ::wait(NULL);
+		::wait(NULL);
 		// // print what was put in stdout by the child process
 		// std::string childContent;
-		// if (CGI::readFromPipe(fds[0], childContent) < 0)
+		// if (readFromPipe(sv[0], childContent) < 0)
 		// {
 		// 	std::cerr << "handleGET read fail!\n";
 		// 	return ; // error code!
@@ -743,7 +746,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
 		ft::printCwd();
-		if (::chdir((activeDirectory.substr(1)).c_str()) < 0)
+		if (::chdir(activeDirectory.c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?

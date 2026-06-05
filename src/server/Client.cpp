@@ -1,4 +1,5 @@
 #include "Client.hpp"
+#include "Config.hpp"
 #include <iostream>
 #include <signal.h>
 //#include "colors.hpp"
@@ -19,11 +20,11 @@ Client::~Client()
 
 void    Client::parseRequest(int index)
 {
-    cRequest_ = (HTTPParser(getRequest(), index)); // todo: CHANGE 0 TO SERVER INDEX!!!!
+    cRequest_ = (HTTPParser(getRequest(), index));
     auto status = cRequest_.parse();
     if (!status.has_value())
-        return ; // add error return, because that's just the nice thing to do
-    //cRequest_.setLocation(serverInfo.getLocations());
+		return ; // add error return, because that's just the nice thing to do
+	cRequest_.setLocation(Config::serverVec_[index].getLocations());
 }
 
 // void Client::parseRequest(Server& serverInfo)
