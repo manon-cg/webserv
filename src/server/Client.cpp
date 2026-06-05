@@ -88,9 +88,8 @@ std::string Client::getRequest(void) const
 
 std::string Client::getResponse(void) const
 {
-    return response_;
+    return cResponse_.getResponse();
 }
-
 
 HTTPParser	Client::getcParser(void) const
 {
@@ -102,7 +101,6 @@ HTTPResponse	Client::getcResponse(void) const
     return cResponse_;
 }
 
-
 std::string Client::getCurrentDirectory(void) const
 {
     return activeDirectory_;
@@ -110,7 +108,7 @@ std::string Client::getCurrentDirectory(void) const
 
 int Client::getResponseLength(void) const
 {
-    return (response_.length());
+    return (cResponse_.getResponse().length());
 }
 
 void Client::setServerFD(int newserverfd)
@@ -194,7 +192,8 @@ void Client::setRequestStatus(ERequestStatus status)
 
 void Client::setResponseStatus(ERequestStatus status)
 {
-    repStatus_ = status;
+    std::cout << "!!!!!!!!!!!!!!!!!!setting respnse status to: " << (int)status << "\n";
+	repStatus_ = status;
 }
 
 void Client::resetRequest(void)

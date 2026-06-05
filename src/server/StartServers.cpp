@@ -163,6 +163,7 @@ void	processHTTPRequest(Client& activeClient, int serverConfigIndex)
 	// 	continue;
 	//HTTPExecute executor(activeClient.getcParser());
 	//executor.executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
+	activeClient.getcResponse().executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
 	//activeClient.setExecute(executor);
 	if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
 		return ;
@@ -246,6 +247,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 
 void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 {
+	// std::cout << "Going to send resopnse! resopnse is: '" << activeClient.getResponse() << "'\n";
 	ssize_t written = write(active_fd, activeClient.getResponse().c_str(), activeClient.getResponseLength());
 	if (written == 0)
 	{

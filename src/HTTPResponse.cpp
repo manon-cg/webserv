@@ -317,7 +317,7 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 
 	// try to find method in allowed_methods_ vector
 	auto it = std::find(Config::serverVec_[server_idx_].getMethods().begin(), Config::serverVec_[server_idx_].getMethods().end(), methodString);
-	// std::cout << "checked metohd\n";
+	std::cout << "checked metohd\n";
 	return it != Config::serverVec_[server_idx_].getMethods().end();
 }
 
@@ -341,6 +341,7 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method,
 		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
 		return;
 	}
+	std::cerr << "Going to check valid locations\n";
 	if (valid_location_)
 	{
 		activeDirectory = request_location_.getRoot();
@@ -350,6 +351,7 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method,
 		updateRequestTarget(request_location_.getName());
 		std::cout << "request target is now: '" << request_target_ << "'\n";
 	}
+	std::cerr << "Going to check activeDir\n";
 	if (activeDirectory.compare("/")) activeDirectory = std::filesystem::relative(activeDirectory, "/");
 	switch (e_method)
 	{
