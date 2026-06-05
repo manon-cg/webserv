@@ -14,6 +14,7 @@ Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort
 	bodyLimit_ = Config.getClientMaxBodySize();
 	allowed_methods_ = Config.getMethods();
 	index_ = Config.getIndex();
+	auto_index_ = Config.getAutoindex();
 }
 
 int Server::addClient(int fd, Client& newClient)
@@ -96,6 +97,11 @@ Client* Server::getClientByFD(int fd)
 	return nullptr;
 }
 
+void	Server::setServerIndex(int index)
+{
+	serverConfigIndex_ = index;
+}
+
 int Server::getServerFD() const
 {
 	return serverFd_;
@@ -169,6 +175,11 @@ std::vector<std::string>	Server::getMethods() const
 std::string	Server::getIndex() const
 {
 	return index_;
+}
+
+int	Server::getServerIndex(void) const
+{
+	return serverConfigIndex_;
 }
 
 bool	Server::getAutoIndex() const

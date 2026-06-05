@@ -2,7 +2,6 @@
 # define CLIENT_HPP
 
 # include "HTTPParser.hpp"
-# include "HTTPExecute.hpp"
 # include "HTTPResponse.hpp"
 # include <string>
 # include <filesystem>
@@ -12,6 +11,8 @@
 # include "Server.hpp"
 // # include "HTTPParser.hpp"
 // # include "HTTPResponse.hpp"
+
+class Server;
 
 // enum class
 enum class EClientStatus
@@ -42,9 +43,8 @@ class Client
 		std::string									response_; /*the reply is store here. Can be replaced with the response object*/
 		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
-		HTTPParser									cRequest_;
-		HTTPExecute									cExecute_;
-		HTTPResponse								cResponse_;
+		HTTPParser*									cRequest_ {nullptr};
+		HTTPResponse*								cResponse_ {nullptr};
 		std::optional<CGIProcess>					cgi_;
 		EClientStatus								status_; /*current status of the client*/
 		ERequestStatus								reqStatus_ {ERequestStatus::INCOMPLETE};
@@ -60,12 +60,13 @@ class Client
 		int			getClientPort(void) const;
 		std::string	getRequest(void) const;
 		std::string	getResponse(void) const;
-		void		setParser(HTTPParser parser);
-		void		setExecute(HTTPExecute execute);
-		void		setResponse(HTTPResponse response);
-		HTTPParser	getcParser(void) const;
-		HTTPExecute	getExecute(void) const;
-		HTTPResponse	getcResponse(void) const;
+		void		setParser(HTTPParser* parser);
+		//void		setExecute(HTTPExecute execute);
+		void		setResponse(HTTPResponse* response);
+		HTTPParser*	getcParser(void) const;
+		//HTTPExecute	getExecute(void) const;
+		void		prepareResponse();
+		HTTPResponse*	getcResponse(void) const;
 		std::string	getCurrentDirectory(void) const;
 		int			getResponseLength(void) const;
 		void		setServerFD(int newserverfd);
@@ -98,9 +99,9 @@ class Client
 		void			setRequestStatus(ERequestStatus status);
 		void			setResponseStatus(ERequestStatus status);
 		void			resetRequest(void);
-		void			resetExecute(void);
+		//void			resetExecute(void);
 		void			resetResponse(void);
-	
+
 		// time tracking functions
 		void			updateLastActivity();
 		bool			hasTimedOut(int timout_seconds) const;

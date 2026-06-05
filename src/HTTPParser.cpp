@@ -1,34 +1,17 @@
 #include "HTTPParser.hpp"
+#include "LocationConfig.hpp"
+#include "Config.hpp"
+#include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
-#include "colors.hpp"
-#include "CGI.hpp"
-#include "Client.hpp"
-#include "Server.hpp"
+#include <assert.h>
 #include <charconv>
 #include <utility>
-#include <assert.h>
 
-HTTPParser::HTTPParser()
+HTTPParser::HTTPParser(const std::string& request, int server_idx) :
+	request_(request),	
+	server_idx_(server_idx)
 {
-
-}
-
-HTTPParser::HTTPParser(const Client& client, const Server& server) :
-	request_(client.getRequest()),
-	hostname_(server.getHostname()),
-	body_limit_(server.getBodyLimit()),
-	uri_limit_(server.getURILimit()),
-	field_line_limit_(server.getFieldlineLimit()),
-	client_fd_(client.getFD()),
-	server_fd_(server.getServerFD()),
-	server_port_(server.getPort()),
-	index_(server.getIndex()),
-	allowed_methods_(server.getMethods()),
-	upload_path_(server.getUploadPath()),
-	auto_index_(server.getAutoIndex())
-{
-
 }
 
 void HTTPParser::appendMessageBody(std::string_view data) noexcept
@@ -48,11 +31,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
 		result = isHTTPMessage(request_);
-		if (!result.has_value())
-		{
-			e_status_code_ = result.error();
-			return std::unexpected(result.error());
-		}
+		if (!result.has_value()) return std::unexpected(result.error());
 		if (!result.value()) return false;
 	}
 
@@ -66,8 +45,13 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			const std::size_t request_line_len = request_.find("\r\n");
 			request_line_ = std::string_view(request_.data(), request_line_len);
 
+			std::cout << "going to parse req. line\n";
 			result = checkResult(parseRequestLine());
-			if (result != true) return result;
+			if (result != true)
+			{
+				message_error_ = "Request start line could not be read properly.";
+				return result;
+			}
 			e_request_state_ = ERequestState::FIELD_LINE;
 
 			[[fallthrough]];
@@ -79,22 +63,31 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
 			field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
+			std::cout << "going to parse field line\n";
 			result = checkResult(parseFieldLine());
-			if (result != true) return result;
+			if (result != true)
+			{
+				message_error_ = "Request field lines could not be read properly.";
+				return result;
+			}
 			e_request_state_ = ERequestState::MESSAGE_BODY;
 
 			[[fallthrough]];
 		}
 		case ERequestState::MESSAGE_BODY:
 		{
+			std::cout << "going to parse body\n";
 			result = checkResult(parseMessageBody());
-			if (result != true) return result;
+			if (result != true)
+			{
+				message_error_ = "Request body could not be read properly.";
+				return result;
+			}
 			e_request_state_ = ERequestState::END;
 
 			break;
 		}
-		default:
-			break;
+		default: break;
 	}
 
 	return true;
@@ -104,16 +97,19 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::checkResult(std::expected<bool,
 {
 	if (!result.has_value())
 	{
-		e_status_code_ = result.error();
+		std::cout << "Parse error: " << toString(result.error()) << "\n";
 		return std::unexpected(result.error());
 	}
 	if (!result.value() && e_request_status_ == ERequestStatus::TIMEOUT)
 	{
-		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
+		std::cout << "Parse timeout\n";
 		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
 	if (!result.value())
+	{
+		std::cout << "Parse incomplete\n";
 		return false;
+	}
 
 	return true;
 }
@@ -121,16 +117,13 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::checkResult(std::expected<bool,
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseRequestLine() noexcept
 {
 	auto result = extractMethod();
-	if (!result.has_value())
-		return std::unexpected(result.error());
+	if (!result.has_value()) return std::unexpected(result.error());
 
 	result = extractRequestTarget();
-	if (!result.has_value())
-		return std::unexpected(result.error());
+	if (!result.has_value()) return std::unexpected(result.error());
 
 	result = extractHTTPVersion();
-	if (!result.has_value())
-		return std::unexpected(result.error());
+	if (!result.has_value()) return std::unexpected(result.error());
 
 	return true;
 }
@@ -163,8 +156,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-	if (request_target_len > static_cast<std::size_t>(uri_limit_))
-		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+	
+	// TODO: IMPLEMENT THIS AGAIN! need to get access to max uri, which is not in config
+	// presumably it's just a global somewhere?
+	// if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
+	// 	return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
 	return true;
@@ -184,7 +180,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractHTTPVersion() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 {
-	if (field_line_.length() > static_cast<std::size_t>(field_line_limit_))
+	if (field_line_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 		return std::unexpected(EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE);
 
 	// Reserve memory in advance.
@@ -203,7 +199,10 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 
 		// Some field-name definitions must be unique. So we error if it's already stored.
 		if (http::unique_fields.count(field_name) && field_line_map_.count(field_name))
+		{
+			std::cerr << "error: fields not unique\n";
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		}
 
 		idx = colon_pos + 1;
 
@@ -217,7 +216,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			// Value of Content-Type has special rules.
-			if (!isContentType(trim(field_value, " \t"))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			if (!isContentType(trim(field_value, " \t")))
+			{
+				std::cerr << "Error requeste parsing: Content type\n";
+				return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			}
 			extractFieldValueElements(field_name, field_value, ';');
 		}
 		else
@@ -230,12 +233,15 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 
 	auto required_field_names_ret = validateFieldLines();
 	if (!required_field_names_ret.has_value())
+	{
+		std::cerr << "req parse error: field names has no value\n";
 		return std::unexpected(required_field_names_ret.error());
-
+	}
 	return true;
 }
 
-void HTTPParser::extractFieldValueElements(std::string_view field_name, std::string_view field_value, unsigned char delimiter) noexcept
+void HTTPParser::extractFieldValueElements(std::string_view field_name, std::string_view field_value,
+										   unsigned char delimiter) noexcept
 {
 	std::size_t idx = 0;
 	std::size_t field_element_start = 0;
@@ -292,17 +298,26 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 {
 	for (const std::string_view field : http::required_fields)
 	{
-		if (!field_line_map_.contains(field))
-			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (!field_line_map_.contains(field)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
 	auto host_header = field_line_map_.find("Host");
 	auto host_values = host_header->second;
+	// std::cerr << "hostname validation\n";
 	if (host_values.size() != 1) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
-	std::size_t hostname_start = host_values.at(0).find_first_not_of(" \t");
+	std::size_t hostname_start = 0;
 	std::size_t hostname_len = host_values.at(0).find(':', hostname_start);
+	// std::cerr << "hostname validation 2\n";
+	if (hostname_len == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	std::string_view hostname_sv = host_values.at(0).substr(hostname_start, hostname_len);
-	if (hostname_sv != hostname_) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	// std::cerr << "hostname validation 3\n";
+	if (hostname_sv != Config::serverVec_[server_idx_].getHostname())
+	{
+		// std::cerr << "Hostnmae sv: '" << hostname_sv << "' & hostname_ is: '" << hostname_ << "'\n";
+		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	}
 
+
+	std::cerr << "hostname SURVIVED\n";
 	// Figure out what the message body is
 	// Transfer-Encoding takes precedence over Content-Length if both are provided.
 	auto content_length = field_line_map_.find("Content-Length");
@@ -333,9 +348,9 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		return true;
 	}
 
+	std::cerr << "now going to check content-type\n";
 	auto content_type = field_line_map_.find("Content-Type");
-	if (content_type == field_line_map_.end())
-		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+	if (content_type == field_line_map_.end()) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	if (!http::supported_content_types.count(content_type->second.at(0)))
 		return std::unexpected(EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE);
 
@@ -364,9 +379,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseMessageBody() noexcept
 		case EMessageBody::NONE: return parseEmptyBody();
 		case EMessageBody::CONTENT_LENGTH: return parseContentLengthBody();
 		case EMessageBody::CHUNKED: return parseChunkedBody();
-		default:
-			assert(false && "Unreachable: unhandled EMessageBody value");
-			std::unreachable();
+		default: assert(false && "Unreachable: unhandled EMessageBody value"); std::unreachable();
 	}
 }
 
@@ -378,10 +391,9 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseEmptyBody() noexcept
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseContentLengthBody() noexcept
 {
-	if (message_body_.length() > static_cast<std::size_t>(body_limit_))
+	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 		return std::unexpected(EHTTPStatusCode::CONTENT_TOO_LARGE);
-	if (message_body_.length() < content_length_)
-		return false;
+	if (message_body_.length() < content_length_) return false;
 
 	return true;
 }
@@ -395,37 +407,37 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseChunkedBody() noexcept
 	return true;
 }
 
-
 void HTTPParser::print() const
 {
-	std::cout	<< GREEN "---HTTP REQUEST START---\n" RESET
-				<< request_ << "\n"
-				<< RED "---HTTP REQUEST END---\n" RESET
-				<< GREEN "---START LINE BEGIN---\n" RESET
-				<< "Request Line:\t" << request_line_ << "\n"
-				<< "Method:\t\t" << toString(e_method_) << "\n"
-				<< "Request Target:\t" << request_target_ << "\n"
-				<< "HTTP Version:\t" << http_version_ << "\n"
-				<< RED "---START LINE END---\n" RESET
-				<< GREEN "---FIELD LINE START---\n" RESET
-				<< "Field Lines:\n" << field_line_ << "\n"
-				<< BRIGHT_YELLOW << "MAPPED FIELD LINES START\n" << RESET;
-				for (auto field_line : field_line_map_)
-				{
-					std::cout << field_line.first << ": ";
-					for (auto field_value : field_line.second)
-					{
-						std::cout << "[" << field_value << "] ";
-					}
-					std::cout << "\n";
-				}
-	std::cout	<< RED << "MAPPED FIELD LINES END\n" << RESET
-				<< RED "---FIELD LINE END---\n" RESET
-				<< GREEN "---MESSAGE BODY START---\n" RESET
-				<< message_body_ << "\n"
-				<< RED "---MESSAGE BODY END---\n" RESET;
+	std::cout << GREEN "---HTTP REQUEST START---\n" RESET << request_ << "\n"
+			  << RED "---HTTP REQUEST END---\n" RESET << GREEN "---START LINE BEGIN---\n" RESET << "Request Line:\t"
+			  << request_line_ << "\n"
+			  << "Method:\t\t" << toString(e_method_) << "\n"
+			  << "Request Target:\t" << request_target_ << "\n"
+			  << "HTTP Version:\t" << http_version_ << "\n"
+			  << RED "---START LINE END---\n" RESET << GREEN "---FIELD LINE START---\n" RESET << "Field Lines:\n"
+			  << field_line_ << "\n"
+			  << BRIGHT_YELLOW << "MAPPED FIELD LINES START\n"
+			  << RESET;
+	for (auto field_line : field_line_map_)
+	{
+		std::cout << field_line.first << ": ";
+		for (auto field_value : field_line.second)
+		{
+			std::cout << "[" << field_value << "] ";
+		}
+		std::cout << "\n";
+	}
+	std::cout << RED << "MAPPED FIELD LINES END\n"
+			  << RESET << RED "---FIELD LINE END---\n" RESET << GREEN "---MESSAGE BODY START---\n" RESET
+			  << message_body_ << "\n"
+			  << RED "---MESSAGE BODY END---\n" RESET;
 }
 
+void HTTPParser::setLocationConfig(LocationConfig& location_config)
+{
+	request_location_ = location_config;
+}
 
 void HTTPParser::setRequest(std::string_view request)
 {
@@ -449,30 +461,26 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 
 /** Go through locations in locationVec, if their name matches the location
  * of the request, store that location config in the requestLocation_ variable.
- * Else: TODO?
  */
-void	HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
+void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 {
 	// std::cout << "target: " << request_target_ << "\n";
 	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
 	// std::cout << "requestLoc = " << requestLoc << "\n";
 
 	std::cout << "now going to check if '" << requestLoc << "' is a valid location.\n";
-
-	for (const LocationConfig& location : locationVec_)
+	for (LocationConfig& location : locationVec_)
 	{
-
 		// std::cout << "Location: " << location.getName() << "\n";
 		// std::cout << location.getName() << " vs " << requestLoc << "\n";
 		if (requestLoc == location.getName())
 		{
-
 			request_location_ = location; // TODO: throw this into another function where we check returns!
 			valid_location_ = true;
 			std::cout << "found a matching location\n";
-
+			// request_location_->printLocation();
 		}
-		// do some handling for infinite return loop there as well !
+		// TODO: do some handling for infinite return loop there as well !
 	}
 	requestLoc = {};
 }
@@ -507,7 +515,8 @@ std::string_view HTTPParser::getFieldLine() const
 	return field_line_;
 }
 
-std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash, ft::CaseInsensitiveEqual> HTTPParser::getFieldLineMap() const
+std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash, ft::CaseInsensitiveEqual>
+	HTTPParser::getFieldLineMap() const
 {
 	return field_line_map_;
 }
@@ -515,6 +524,11 @@ std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInse
 std::string HTTPParser::getMessageBody() const
 {
 	return message_body_;
+}
+
+std::string HTTPParser::getMessageError() const
+{
+	return message_error_;
 }
 
 EMessageBody HTTPParser::getMessageBodyType() const
@@ -529,6 +543,7 @@ std::size_t HTTPParser::getContentLength() const
 
 LocationConfig HTTPParser::getLocation() const
 {
+	std::cout << "now trying to return location\n";
 	return request_location_;
 }
 
@@ -537,22 +552,8 @@ bool HTTPParser::getValidLocation() const
 	return valid_location_;
 }
 
-std::vector<std::string>	HTTPParser::getAllowedMethods() const
+int HTTPParser::getServerIdx() const
 {
-	return allowed_methods_;
+	return server_idx_;
 }
 
-std::string	HTTPParser::getIndex() const
-{
-	return index_;
-}
-
-std::string	HTTPParser::getUploadPath() const
-{
-	return upload_path_;
-}
-
-bool	HTTPParser::getAutoIndex() const
-{
-	return auto_index_;
-}

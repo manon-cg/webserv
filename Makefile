@@ -13,7 +13,8 @@ CXXFLAGS	+= -Wextra
 CXXFLAGS	+= -Werror
 CXXFLAGS	+= -MMD
 CXXFLAGS	+= -MP
-CXXFLAGS	+= -g
+CXXFLAGS	+= -gdwarf-4 # this is to get valgrind working
+# CXXFLAGS	+= -g
 CXXFLAGS	+= -std=c++23
 CPPFLAGS	:= -I $(INCDIR)
 ifndef VERBOSE

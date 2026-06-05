@@ -12,7 +12,7 @@
 #include "utils_owen.hpp"
 #include "Config.hpp"
 #include "Server.hpp"
-#include "HTTPExecute.hpp"
+#include "HTTPResponse.hpp"
 #include <expected>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -161,14 +161,15 @@ void	processHTTPRequest(Client& activeClient, Server& server)
 	activeClient.parseRequest(server);
 	// if (!currentStatus.hasvalue())
 	// 	continue;
-	HTTPExecute executor(activeClient.getcParser());
-	executor.executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
-	activeClient.setExecute(executor);
+	//HTTPExecute executor(activeClient.getcParser());
+	//executor.executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
+	//activeClient.setExecute(executor);
 	if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
 		return ;
-	HTTPResponse response(executor);
-	response.buildResponse(); // check success!
-	activeClient.addResponse(response.getResponse());
+	activeClient.prepareResponse();
+	//HTTPResponse response(activeClient.getcParser(), activeClient.getClientAddress());
+	//response.buildResponse(); // check success!
+	//activeClient.addResponse(response.getResponse());
 	activeClient.setResponseStatus(ERequestStatus::COMPLETE);
 }
 
@@ -229,9 +230,10 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 		waitpid(activeClient.getPid(), &status, 0);
 
 		// now we set up the response
-		HTTPResponse response(activeClient.getExecute());
-		response.buildResponse(); // check success!
-		activeClient.addResponse(response.getResponse());
+		// HTTPResponse response(activeClient.getParser());
+		// response.buildResponse(); // check success!
+		// activeClient.addResponse(response.getResponse());
+		activeClient.prepareResponse();
 		activeClient.setResponseStatus(ERequestStatus::COMPLETE);
 		activeClient.shutdownCGI();
 	}
@@ -261,12 +263,15 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 	}
 }
 
-std::map<int, Server>	createWebServers(Config configData, int epoll_fd)
+std::map<int, Server>	start_servers(int epoll_fd)
 {
 	std::map<int, Server>	serverList;
-	for (int i = 0; i < configData.getServerCount(); i++)
+
+	std::cout << "Starting server loop\n";
+	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
+	for (int i = 0; i < Config::getServerCount(); i++)
 	{
-		auto	serverConfig = configData.getServerOnIndex(i);
+		auto	serverConfig = Config::getServerOnIndex(i);
 		if (!serverConfig)
 		{
 			std::cerr << "error locating server config\n";
@@ -276,19 +281,20 @@ std::map<int, Server>	createWebServers(Config configData, int epoll_fd)
 		auto newserver = addnewserver(epoll_fd, *serverConfig);
 		if (!newserver.has_value())
 			return {};
+		newserver.value().setServerIndex(i);
 		serverList.emplace(newserver.value().getServerFD(), newserver.value());
 	}
 	return serverList;
 }
 
-int	start_server(Config configData)
+int	mainServerLoop()
 {
 	std::map<int, Server>	serverList;
 	int						epoll_fd;
 	epoll_event				events[128];
 
 	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
-	serverList = createWebServers(configData, epoll_fd);
+	serverList = start_servers(epoll_fd);
 	if (serverList.empty())
 		return -1;
 	while (true)
@@ -360,4 +366,3 @@ int	start_server(Config configData)
 	serverList.clear();
 	return 0;
 }
-

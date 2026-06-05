@@ -1,41 +1,34 @@
 #ifndef CONFIG_HPP
 # define CONFIG_HPP
 
+# include "ServerConfig.hpp"
+# include <expected>
 # include <iostream>
 # include <vector>
-# include <expected>
-# include <ServerConfig.hpp>
 
-class Config
+namespace Config
 {
-	public:
 		int	parseConfig(std::ifstream &configFile);
 		int fillOutLocations(void);
 		int validateListenPorts(void);
 
 		// getters
-		// template <typename T> // TODO: doesn't work, but maybe we want to try again in the future
-		// T		getServerVariable(int idx, Server::EServerDirectives directive) const;
-		int				getServerCount(void) const;
+		int											getServerCount(void);
 		std::expected<int, EReturnValues>			getServerInt(int idx,
-			ServerConfig::EServerDirectives directive) const;
+			ServerConfig::EServerDirectives directive);
 		std::expected<std::string, EReturnValues>	getServerStr(int idx,
-			ServerConfig::EServerDirectives directive) const;
+			ServerConfig::EServerDirectives directive);
 		std::expected<bool, EReturnValues>			getServerBool(int idx,
-			ServerConfig::EServerDirectives directive) const;
-
-		std::expected<ServerConfig, EReturnValues>	getServerOnIndex(int index) const;
+			ServerConfig::EServerDirectives directive);
+		std::expected<ServerConfig, EReturnValues>	getServerOnIndex(int index);
 
 		// setters
 		void	addServer(ServerConfig serverConfig);
 
 		// for debugging
 		void	printConfig(void);
-		bool	debugMode_ {false}; // could be an int or something if we want multiple debug options
-
-	private:
-		std::vector<ServerConfig> serverVec_;
-
+		extern bool	debugMode_; // TODO: set to false somewhere
+		extern std::vector<ServerConfig> serverVec_;
 };
 
 #endif /* CONFIG_HPP */

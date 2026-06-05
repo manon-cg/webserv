@@ -24,7 +24,7 @@ class	Server
 	int						fieldlineLimit_ {8192};
 	std::vector<std::string> 	allowed_methods_;
 	std::string				index_;
-	int						config_id_;
+	int						serverConfigIndex_;
 	bool					auto_index_;
 
 	public:
@@ -39,6 +39,7 @@ class	Server
 		Client								*getClientByFD(int fd);
 
 		//Getters, Setters and other Utils
+		void							setServerIndex(int index);
 		int								getServerFD() const;
 		int								getPort() const;
 		std::string						getHostname() const;
@@ -54,6 +55,7 @@ class	Server
 		int								getFieldlineLimit() const;
 		std::vector<std::string>		getMethods() const;
 		std::string						getIndex() const;
+		int								getServerIndex(void) const;
 		bool							getAutoIndex() const;
 
 };
