@@ -1,5 +1,6 @@
 #include "Client.hpp"
 #include <iostream>
+#include <signal.h>
 //#include "colors.hpp"
 
 Client::Client(const int fd, int serverFD, std::string rootDir): serverFD_(serverFD), fd_(fd), activeDirectory_(rootDir)
@@ -11,6 +12,15 @@ Client::Client(const int fd, int serverFD, std::string rootDir): serverFD_(serve
 Client::~Client()
 {
 	//std::cout << RED << "Standard Client destructor called" << RESET << std::endl;
+}
+
+void	Client::parseRequest(Server& serverInfo)
+{
+	cRequest_ = HTTPParser(*this, serverInfo);
+	auto status = cRequest_.parse();
+	if (!status.has_value())
+		return ; // add error return, because that's just the nice thing to do
+	cRequest_.setLocation(serverInfo.getLocations());
 }
 
 int	Client::getFD(void) const
@@ -33,6 +43,26 @@ int	Client::getClientPort(void) const
 	return clientPort_;
 }
 
+void	Client::setParser(HTTPParser parser)
+{
+	cRequest_ = parser;
+}
+
+void	Client::setExecute(HTTPExecute execute)
+{
+	cExecute_ = execute;
+}
+
+void	Client::setResponse(HTTPResponse response)
+{
+	cResponse_ = response;
+}
+
+HTTPExecute	Client::getExecute(void) const
+{
+	return cExecute_;
+}
+
 std::string	Client::getRequest(void) const
 {
 	return request_;
@@ -42,6 +72,18 @@ std::string	Client::getResponse(void) const
 {
 	return response_;
 }
+
+
+HTTPParser	Client::getcParser(void) const
+{
+	return cRequest_;
+}
+
+HTTPResponse	Client::getcResponse(void) const
+{
+	return cResponse_;
+}
+
 
 std::string	Client::getCurrentDirectory(void) const
 {
@@ -88,19 +130,24 @@ bool	Client::isRequestComplete() const
 	return false;
 }
 
-void	Client::setStatusDefault()
+void	Client::setStatusIdle()
 {
-	status_ = EClientStatus::LISTENING;
+	status_ = EClientStatus::IDLE;
 }
 
-void	Client::setStatusPending()
+void	Client::setStatusRecieving()
 {
-	status_ = EClientStatus::PENDING;
+	status_ = EClientStatus::RECIEVING;
 }
 
-void	Client::setStatusWorking()
+void	Client::setStatusProcessing()
 {
-	status_ = EClientStatus::WORKING;
+	status_ = EClientStatus::PROCESSING;
+}
+
+void	Client::setStatusSending()
+{
+	status_ = EClientStatus::SENDING;
 }
 
 EClientStatus	Client::getClientStatus() const
@@ -140,6 +187,12 @@ void	Client::resetRequest(void)
 	setRequestStatus(ERequestStatus::INCOMPLETE);
 }
 
+void	Client::resetExecute(void)
+{
+	cExecute_ = HTTPExecute();
+}
+	
+
 void	Client::resetResponse(void)
 {
 	response_.clear();
@@ -157,4 +210,45 @@ bool	Client::hasTimedOut(int timeout_seconds) const
 	auto now = std::chrono::steady_clock::now();
 	auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - lastActivity_).count();
 	return elapsed > timeout_seconds;
+}
+
+int	Client::getCgiFD() const
+{
+	return cgi_->cgi_fd_;
+}
+
+pid_t	Client::getPid() const
+{
+	return cgi_->cgi_pid_;
+}
+
+void	Client::configureCgi(int fd, pid_t pid, std::chrono::steady_clock::time_point start_time)
+{
+	cgi_ = CGIProcess(fd, pid, start_time, "");
+}
+
+void	Client::resetCGI(void)
+{
+	cgi_.reset();
+}
+
+bool	Client::hasCGIRunning(void) const
+{
+	return cgi_.has_value();
+}
+
+void	Client::appendCGIResponse(std::string data)
+{
+	cgi_->cgiResponse_ += data;
+}
+
+std::string	Client::getCGIResponse(void) const
+{
+	return cgi_->cgiResponse_;
+}
+
+void	Client::shutdownCGI(void)
+{
+	if (hasCGIRunning())
+		kill(cgi_->cgi_pid_, SIGTERM);
 }

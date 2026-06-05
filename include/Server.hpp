@@ -24,6 +24,7 @@ class	Server
 	int						fieldlineLimit_ {8192};
 	std::vector<std::string> 	allowed_methods_;
 	std::string				index_;
+	int						config_id_;
 	bool					auto_index_;
 
 	public:
@@ -35,6 +36,7 @@ class	Server
 		std::map<int, Client>::iterator		removeClient(int fd);
 		Client								*getClient(int fd);
 		const Client						*getClient(int fd) const;
+		Client								*getClientByFD(int fd);
 
 		//Getters, Setters and other Utils
 		int								getServerFD() const;

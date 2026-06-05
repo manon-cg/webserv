@@ -4,6 +4,7 @@
 #include "enum_utils.hpp"
 #include "ft.hpp"
 #include "LocationConfig.hpp"
+#include <chrono>
 #include <string>
 #include <filesystem>
 #include <unordered_map>
@@ -11,6 +12,7 @@
 
 class HTTPParser;
 class HTTPResponse;
+class Client;
 
 class HTTPExecute
 {
@@ -21,9 +23,10 @@ class HTTPExecute
 		NONE_AVAILABLE
 		};	
 	
+		HTTPExecute();
 		HTTPExecute(const HTTPParser& parser);
 		HTTPResponse generateHTTPResponse();
-		void executeRequest(std::string activeDirectory, EMethod e_method);
+		void executeRequest(std::string activeDirectory, EMethod e_method, Client& activeClient);
 		bool checkIfMethodAllowed(EMethod e_method);
 
 		std::string getResponseBody() const;
@@ -46,6 +49,10 @@ class HTTPExecute
 
 		void		generateAutoIndex(std::string folderName);
 		std::string getExtensionFromType(std::string_view content_type) const;
+		void		setCGIStartTime();
+		void		setCGIFD(int fd);
+		void		setCGIPid(pid_t pid);
+		std::chrono::steady_clock::time_point	getCGIStartTime(void) const;
 
 	private:
 		std::string response_body_; // if execute() generates a body to be used in response
@@ -69,11 +76,14 @@ class HTTPExecute
 		std::string index_ {}; // from config file
 		std::string upload_path_; // from config file
 		bool		auto_index_; // from config file
+		int			cgi_fd_ {-1};
+		pid_t		cgi_pid_;
+		std::chrono::steady_clock::time_point		cgiStartTime_; /*CGI start time*/
 
-		void	handlePOST(std::string activeDirectory) noexcept;
-		void	handleGET(std::string activeDirectory);
-		void	handlePostCgi(std::string activeDirectory);
-		void 	handleGetCgi(std::string activeDirectory);
+		void	handlePOST(std::string activeDirectory, Client& activeClient) noexcept;
+		void	handleGET(std::string activeDirectory, Client& activeClient);
+		void	handlePostCgi(std::string activeDirectory, Client& activeClient);
+		void 	handleGetCgi(std::string activeDirectory, Client& activeClient);
 
 };
 

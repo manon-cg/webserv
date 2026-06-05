@@ -85,6 +85,17 @@ const Client* Server::getClient(int fd) const
 	return &target->second;
 }
 
+Client* Server::getClientByFD(int fd)
+{
+	for(auto& clientList : clients_)
+	{
+		auto active = &clientList.second;
+		if (fd == active->getFD() || (active->getClientStatus() == EClientStatus::PROCESSING && fd == active->getCgiFD()))
+			return active;
+	}
+	return nullptr;
+}
+
 int Server::getServerFD() const
 {
 	return serverFd_;
