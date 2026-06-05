@@ -268,7 +268,6 @@ std::map<int, Server>	start_servers(int epoll_fd)
 	std::map<int, Server>	serverList;
 
 	std::cout << "Starting server loop\n";
-	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
 	for (int i = 0; i < Config::getServerCount(); i++)
 	{
 		auto	serverConfig = Config::getServerOnIndex(i);
@@ -354,6 +353,7 @@ int	mainServerLoop()
 					std::cout << "EPOLLOUT recieved\n";
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
 						sendResponse(*active_client, active_fd, epoll_fd);
+					//exit (1);
 				}
 			}
 		}
