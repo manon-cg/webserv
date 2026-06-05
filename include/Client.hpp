@@ -66,6 +66,8 @@ class Client
 		HTTPParser	getcParser(void) const;
 		//HTTPExecute	getExecute(void) const;
 		void		prepareResponse();
+		void		setUpResponse();
+		void		executeRequest(); // return val?
 		HTTPResponse	getcResponse(void) const;
 		std::string	getCurrentDirectory(void) const;
 		int			getResponseLength(void) const;

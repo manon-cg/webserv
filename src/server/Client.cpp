@@ -35,9 +35,19 @@ void    Client::parseRequest(int index)
 //  cRequest_.setLocation(serverInfo.getLocations());
 // }
 
-void    Client::prepareResponse()
+void	Client::executeRequest()
+{
+	cResponse_.executeRequest(activeDirectory_, cRequest_.getMethod(), *this);
+}
+
+void	Client::setUpResponse()
 {
 	cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
+}
+
+void    Client::prepareResponse()
+{
+	// cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
 	cResponse_.buildResponse();
 }
 
