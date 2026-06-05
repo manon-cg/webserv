@@ -493,7 +493,7 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	}
 	else
 	{
-		target_path_ = activeDirectory + request_target_;
+		target_path_ =  std::filesystem::path(activeDirectory) / request_target_;
 		std::cout << "request target: " << request_target_ << " & target_path: " << target_path_ << "\n";
 	}
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
