@@ -198,6 +198,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			// //switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
 			if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
 			{
+				std::cout << "DEBUG: CGI request found\n";
 				epoll_event	ev;
 				ev.events = EPOLLOUT;
 				ev.data.fd = activeClient.getCgiFD();
@@ -205,6 +206,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			}
 			else
 			{
+				std::cout << "DEBUG: regular request found\n";
 				epoll_event	ev;
 				ev.events = EPOLLOUT;
 				ev.data.fd = active_fd;
@@ -222,6 +224,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	if (bytes_read < 0)
 	{
 		// if something goes wrong
+		std::cout <<"DEBUG: Something went wrong?RESET\n";
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
 		activeClient.shutdownCGI();
 		return ;
@@ -236,12 +239,18 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 		// HTTPResponse response(activeClient.getParser());
 		// response.buildResponse(); // check success!
 		// activeClient.addResponse(response.getResponse());
+		std::cout << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
 		activeClient.prepareResponse();
 		activeClient.setResponseStatus(ERequestStatus::COMPLETE);
 		activeClient.shutdownCGI();
+		epoll_event	ev;
+		ev.events = EPOLLOUT;
+		ev.data.fd = activeClient.getFD();
+		epoll_ctl(epoll_fd, EPOLL_CTL_MOD, activeClient.getFD(), &ev);
 	}
 	else
 	{
+		std::cout << "Adding more data\n";
 		buffer[bytes_read] = '\0';
 		activeClient.appendCGIResponse(buffer);
 	}

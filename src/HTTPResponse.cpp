@@ -136,9 +136,9 @@ int HTTPResponse::buildResponseBody()
  * and just serve an error page instead. Make sure that's properly led to in buildResponse()
  * TODO: if this stays one function, cgi_headers & cgi_body don't need to be class vars
  */
-int HTTPResponse::buildCgiResponse()
+int HTTPResponse::buildCgiResponse(Client& activeClient)
 {
-	std::stringstream cgiStream(cgi_output_);
+	std::stringstream cgiStream(activeClient.getCGIResponse());
 	std::string line;
 
 	// if (!HTTPRules::isDocumentResponse(cgi_output_))
@@ -207,7 +207,7 @@ int HTTPResponse::buildCgiResponse()
 /** Create a response_ string from the other variables stored in the object.
  * TODO: check if anything can break? if not -> void return
  */
-int HTTPResponse::buildResponse()
+int HTTPResponse::buildResponse(Client& activeClient)
 {
 	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
 	std::cout << "generating response with status " << toString(e_status_code_) << "\n";
@@ -217,7 +217,7 @@ int HTTPResponse::buildResponse()
 	if (was_cgi_)
 	{
 		std::cerr << "Watch out! CGI response not fully implemented.\n";
-		if (buildCgiResponse() == -1) response_ = "NO!!!!!!!!!!!!!!!\n";
+		if (buildCgiResponse(activeClient) == -1) response_ = "NO!!!!!!!!!!!!!!!\n";
 		return 0;
 	}
 	else

@@ -49,7 +49,7 @@ void	Client::setUpResponse()
 void    Client::prepareResponse()
 {
 	// cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
-	cResponse_.buildResponse();
+	cResponse_.buildResponse(*this);
 }
 
 int Client::getFD(void) const
