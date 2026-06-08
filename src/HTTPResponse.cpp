@@ -663,7 +663,8 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		cmds[2] = NULL;
 		if (::execve(cgi_path_.c_str(), cmds, getEnvp().data()) < 0)
 		{
-			std::cerr << "DEBUG: execve fail\n";
+			std::cerr << "DEBUG: execve fail\n" << cmds[0] << " : " << cmds[1] << std::endl;
+			perror("execve");
 			::exit(1); // find a way to store the error code in parent
 		}
 	}

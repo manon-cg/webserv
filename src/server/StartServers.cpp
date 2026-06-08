@@ -200,8 +200,8 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			{
 				epoll_event	ev;
 				ev.events = EPOLLOUT;
-				ev.data.fd = active_fd;
-				epoll_ctl(epoll_fd, EPOLL_CTL_ADD, active_fd, &ev);
+				ev.data.fd = activeClient.getCgiFD();
+				epoll_ctl(epoll_fd, EPOLL_CTL_ADD, activeClient.getCgiFD(), &ev);
 			}
 			else
 			{
