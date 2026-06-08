@@ -669,7 +669,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 	}
 	else
 	{
-		::wait(NULL);
+		//::wait(NULL);
 		// // print what was put in stdout by the child process
 		// std::string childContent;
 		// if (readFromPipe(sv[0], childContent) < 0)

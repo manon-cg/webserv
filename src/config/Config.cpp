@@ -239,8 +239,8 @@ namespace Config
 	// 	}
 	// 	if (firstLine.compare("server"))
 	// 	{
-	// 		std::cerr <<\
-	// "Config file error: your config file needs to contain at least one server context.\n";
+	/* 		std::cerr <<\
+	 "Config file error: your config file needs to contain at least one server context.\n";*/
 	// 		return (int)EReturnValues::FAILURE_FATAL;
 	// 	}
 	// 	// go into parsing servers
@@ -290,8 +290,8 @@ namespace Config
 	// 		// for (auto &v : listenPorts)
 	// 		// 	std::cout << v;
 
-	// 		if (find(listenPorts.begin(), listenPorts.end(), server.getListen()) \
-	// != listenPorts.end())
+	/* 		if (find(listenPorts.begin(), listenPorts.end(), server.getListen()) \
+	 != listenPorts.end())*/
 	// 		{
 	// 			std::cout << "Config file error: multiple servers are using listen port "
 	// 					<< server.getListen()
