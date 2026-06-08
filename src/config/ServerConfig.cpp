@@ -21,7 +21,7 @@ int ServerConfig::parseLine(std::string serverLine)
 	std::istringstream serverLineStream(serverLine);
 
 	serverLineStream >> directiveName;
-	std::getline(serverLineStream, directiveContent);
+	std::getline(serverLineStream, directiveContent, '\0');
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
 	// compare name to list of options and end with an index of the directive

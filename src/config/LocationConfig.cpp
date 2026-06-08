@@ -22,7 +22,7 @@ int	LocationConfig::parseLine(std::string locationLine)
 
 	std::istringstream locationLineStream(locationLine);
 	locationLineStream >> directiveName;
-	std::getline(locationLineStream, directiveContent);
+	std::getline(locationLineStream, directiveContent, '\0');
 
 	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
 
@@ -227,6 +227,13 @@ void		LocationConfig::completeFromServer(ServerConfig server)
 {
 	if (isDirDefined_[ELocationDirectives::RETURN])
 	{
+		std::cerr << "location return is set to: " << return_.second << "\n";
+		// implement a function to find location obj by name from server
+		// if not found -> error, nowhere to redirect to
+		// if found -> check if isDirDefined_[ELocationDirectives::RETURN] in that one
+		// if no -> all good!
+		// if yes -> error, no queued redirects allowed
+		
 		std::cout << "Warning: since " << name_
 		          << " contains a return value, "
 				  << "no other values from this context will be used.\n";
