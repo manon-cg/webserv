@@ -39,9 +39,9 @@ int main(int argc, char *argv[])
 	if (Config::debugMode_)
 		Config::printConfig();
 
-	if (Config::validateListenPorts() == 2) // or a larger function that this is one part of.
+	if (Config::validateListenPorts() == (int)EReturnValues::FAILURE_FATAL)
 		return 1;
-	if (Config::fillOutLocations() == 2)  // change to enum class
+	if (Config::fillOutLocations() == (int)EReturnValues::FAILURE_FATAL)
 		return 1;
 
 	if (Config::debugMode_)

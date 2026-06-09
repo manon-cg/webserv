@@ -223,21 +223,29 @@ int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dir
  * so we only print a warning to make sure the user knows, but don't actually fill
  * anything in.
  */
-void		LocationConfig::completeFromServer(ServerConfig server)
+int		LocationConfig::completeFromServer(ServerConfig server)
 {
 	if (isDirDefined_[ELocationDirectives::RETURN])
 	{
-		std::cerr << "location return is set to: " << return_.second << "\n";
-		// implement a function to find location obj by name from server
-		// if not found -> error, nowhere to redirect to
-		// if found -> check if isDirDefined_[ELocationDirectives::RETURN] in that one
-		// if no -> all good!
-		// if yes -> error, no queued redirects allowed
-		
 		std::cout << "Warning: since " << name_
-		          << " contains a return value, "
-				  << "no other values from this context will be used.\n";
-		return ;
+				<< " contains a return value, "
+				<< "no other values from this context will be used.\n";
+		// std::cerr << "location return is set to: " << return_.second << "\n";
+		int loc_index = server.getLocationIndex(return_.second);
+		if (loc_index == -1)
+		{
+			std::cerr << "Config error: " << name_ << " redirects to non-existent location "
+						<< return_.second << ".\n";
+			return (int)EReturnValues::FAILURE_FATAL;
+		}
+		if (server.getLocations()[loc_index].getReturn().second != "")
+		{
+			std::cerr << "Config error: " << name_ << " redirects to location "
+						<< return_.second
+						<< " which also contains a redirect. Queued redirects are not allowed.\n";
+			return (int)EReturnValues::FAILURE_FATAL;
+		}		
+		return (int)EReturnValues::SUCCESS;
 	}
 	for (auto& p : isDirDefined_)
 	{
@@ -246,6 +254,7 @@ void		LocationConfig::completeFromServer(ServerConfig server)
 			copyServerData(server, p.first);
 		}
 	}
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Constructor, for initializing the isDirDefined map. */
@@ -291,6 +300,11 @@ std::string	LocationConfig::getUploadPath() const
 bool	LocationConfig::getAutoIndex() const
 {
 	return autoindex_;
+}
+
+std::pair<int, std::string>	LocationConfig::getReturn() const
+{
+	return return_;
 }
 
 /** Debug function for printing location content more easily. */

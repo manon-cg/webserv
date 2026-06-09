@@ -204,8 +204,11 @@ int ServerConfig::parseListenPort(std::string str, int& objListen)
 int ServerConfig::fillOutLocations(void)
 {
 	for (unsigned int i = 0; i < locationVec_.size(); i++)
-		locationVec_[i].completeFromServer(*this);
-	return 0;
+	{
+		if (locationVec_[i].completeFromServer(*this) == (int)EReturnValues::FAILURE_FATAL)
+			return (int)EReturnValues::FAILURE_FATAL;
+	}
+	return (int)EReturnValues::SUCCESS;
 }
 
 /* Getters */
@@ -252,6 +255,21 @@ bool ServerConfig::getAutoindex() const
 std::map<int, std::string> ServerConfig::getErrorPages() const
 {
 	return error_pages_;
+}
+
+/** Returns the index in locationVec_ of the name given as argument. Returns -1
+ * if loc_name is not present as a Location name.
+*/
+int	ServerConfig::getLocationIndex(std::string loc_name) const
+{
+	int i = 0;
+	for (auto loc : locationVec_)
+	{
+		if (loc.getName() == loc_name)
+			return i;
+		i++;
+	}
+	return -1;
 }
 
 std::vector<LocationConfig> ServerConfig::getLocations() const

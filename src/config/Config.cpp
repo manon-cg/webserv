@@ -103,7 +103,8 @@ namespace Config
 		for (unsigned int i = 0; i < serverVec_.size(); i++)
 		{
 			// std::cout << "\nfill out Server " << i << ":\n";
-			serverVec_[i].fillOutLocations();
+			if (serverVec_[i].fillOutLocations() == (int)EReturnValues::FAILURE_FATAL)
+				return (int)EReturnValues::FAILURE_FATAL;
 		}
 		return 0;
 	}

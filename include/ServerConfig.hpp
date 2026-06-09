@@ -60,6 +60,7 @@ class ServerConfig
 		std::string                 getRoot() const;
 		std::string                 getUploadPath() const;
 		std::vector<LocationConfig> getLocations() const;
+		int							getLocationIndex(std::string loc_name) const;
 
 	private:
 		std::vector<LocationConfig> locationVec_{}; // default: empty
