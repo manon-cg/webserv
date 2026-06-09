@@ -12,7 +12,7 @@ class LocationConfig
 {
 	public:
 		int		parseLocation(std::ifstream& configFile, std::string serverLine);
-		void	completeFromServer(ServerConfig server);
+		int		completeFromServer(ServerConfig server);
 
 		// debugging
 		void printLocation(void);
@@ -27,8 +27,9 @@ class LocationConfig
 		std::string                        getRoot() const;
 		std::string                        getIndex() const;
 		std::string                        getUploadPath() const;
-		bool                               getAutoIndex() const;
 		std::map<int, std::string>  		getErrorPages() const;
+		bool								getAutoIndex() const;
+		std::pair<int, std::string>			getReturn() const;
 
 	private:
 		std::string                        name_; // url leading to this location
