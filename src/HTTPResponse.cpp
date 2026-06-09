@@ -148,6 +148,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	// }
 	// std::cout << "Made it through 'isdocumentresponse'!\n";
 
+	std::cout << "cgiStream holds : " << cgiStream.str() << std::endl;
 	while (std::getline(cgiStream, line))
 	{
 		// std::cout << "LINE: '" << line << "'\n";
@@ -171,7 +172,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	if (line == "\r")
 	{
 		// std::cout << "rest of the file will be body!\n";
-		const std::size_t double_clrf_pos = cgi_output_.find("\r\n\r\n");
+		const std::size_t double_clrf_pos = activeClient.getCGIResponse().find("\r\n\r\n");
 		if (double_clrf_pos == std::string::npos)
 			cgi_body_ = "";
 		else
@@ -582,7 +583,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
 	if (std::filesystem::exists(new_file_path))
 	{
-		std::cerr << "File name you're trying to create already exists!\n";CGI event
+		std::cerr << "File name you're trying to create already exists!\n"; //CGI event
 		// TODO: instead of exiting here, try to find another name.
 		// theoretically someone could try to create 6 * 10^27 files? but we'd have different problems.
 		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT;
