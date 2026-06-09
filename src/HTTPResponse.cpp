@@ -175,7 +175,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 		if (double_clrf_pos == std::string::npos)
 			cgi_body_ = "";
 		else
-			cgi_body_ = cgi_output_.substr(double_clrf_pos);
+			cgi_body_ = activeClient.getCGIResponse().substr(double_clrf_pos);
 	}
 	else
 	{
@@ -525,7 +525,7 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	infile.close();
 	std::cout << "resopnsebody at the end of GET: " << response_body_ << "\n";
 	// store content type for response header
-	std::string extension = ft::getFileExtension(request_target_);
+	std::string extension = ft::getFileExtension(target_path_.string());
 	content_type_ = getContentTypeFromExtension(extension);
 }
 
@@ -582,7 +582,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
 	if (std::filesystem::exists(new_file_path))
 	{
-		std::cerr << "File name you're trying to create already exists!\n";
+		std::cerr << "File name you're trying to create already exists!\n";CGI event
 		// TODO: instead of exiting here, try to find another name.
 		// theoretically someone could try to create 6 * 10^27 files? but we'd have different problems.
 		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT;

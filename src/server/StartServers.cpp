@@ -127,9 +127,11 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				{
 					timeoutSeconds = 15;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
-					check->second.shutdownCGI();
 					if (clientTimedOut)
+					{
 						std::cout << "CGI runtime exceeded timout. Disconnecting to save resources\n";
+						check->second.resetCGI();
+					}
 					break;
 				}
 				default:
@@ -156,7 +158,6 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 void	processHTTPRequest(Client& activeClient, int serverConfigIndex)
 {
 	//HTTPParser request(activeClient, server);
-
 	//auto currentStatus = activeClient.parseRequest(server);
 	activeClient.parseRequest(serverConfigIndex);
 	// if (!currentStatus.hasvalue())
@@ -200,7 +201,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			{
 				std::cout << "DEBUG: CGI request found\n";
 				epoll_event	ev;
-				ev.events = EPOLLOUT;
+				ev.events = EPOLLIN;
 				ev.data.fd = activeClient.getCgiFD();
 				epoll_ctl(epoll_fd, EPOLL_CTL_ADD, activeClient.getCgiFD(), &ev);
 			}
@@ -221,6 +222,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	char	buffer[4096];
 	ssize_t	bytes_read = read(activeClient.getCgiFD(), buffer, sizeof(buffer) -1);
 
+	std::cout << "CGI event\n";
 	if (bytes_read < 0)
 	{
 		// if something goes wrong
@@ -231,18 +233,16 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	}
 	else if (bytes_read == 0)
 	{
+		std::cout << "DEBUG: no bytes read from fd\n";
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
 		int	status;
 		waitpid(activeClient.getPid(), &status, 0);
 
-		// now we set up the response
-		// HTTPResponse response(activeClient.getParser());
-		// response.buildResponse(); // check success!
-		// activeClient.addResponse(response.getResponse());
 		std::cout << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
 		activeClient.prepareResponse();
 		activeClient.setResponseStatus(ERequestStatus::COMPLETE);
 		activeClient.shutdownCGI();
+
 		epoll_event	ev;
 		ev.events = EPOLLOUT;
 		ev.data.fd = activeClient.getFD();
@@ -269,6 +269,7 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 		activeClient.resetRequest();
 		activeClient.resetResponse();
 
+		std::cout << "Response sent, resetting fd\n";
 		epoll_event	ev;
 		ev.events = EPOLLIN;
 		ev.data.fd = active_fd;
@@ -363,12 +364,11 @@ int	mainServerLoop()
 					{
 						continue;
 					}
-					std::cout << "EPOLLOUT recieved\n";
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
 						sendResponse(*active_client, active_fd, epoll_fd);
-					//exit (1);
 				}
 			}
+			checkClientTimeouts(serverList, epoll_fd);
 		}
 	}
 	close(epoll_fd);

@@ -256,7 +256,11 @@ void    Client::configureCgi(int fd, pid_t pid, std::chrono::steady_clock::time_
 
 void    Client::resetCGI(void)
 {
-    cgi_.reset();
+    if (hasCGIRunning())
+    {
+        shutdownCGI();
+        cgi_.reset();
+    }
 }
 
 bool    Client::hasCGIRunning(void) const
