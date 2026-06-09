@@ -58,14 +58,12 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
 	page_content += toString(e_status_code_);
-	page_content += "</h1>\n<p>This is where we would put a cat picture.</p>\n";
-	page_content += "<p>" + extraBody + "</p>\n";
+	if (extraBody != "")
+		page_content += "<p>" + extraBody + "</p>\n";
+	page_content += "</h1>\n<img src=\"https://http.cat/images/";
+	page_content += std::to_string(toInt(e_status_code_));
+	page_content += ".jpg\" alt=\"http.cat error\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
-
-	// std::cout << BRIGHT_YELLOW "ERROR PAGE GENERATED::\n" RESET;
-	// std::cout << page_content;
-	// std::cout << BRIGHT_YELLOW "---------\nEND PAGE:\n" RESET;
-
 	return page_content;
 }
 
