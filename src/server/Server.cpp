@@ -52,6 +52,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 		std::cerr << "epoll_ctl failed\n";
 		return 1;
 	}
+	std::cerr << "Creating a client with root: " << getRoot() << "\n";
 	Client newClient(new_client, getServerFD(), getRoot());
 	newClient.setClientAddress(client_ip);
 	newClient.setClientPort(client_port);
@@ -84,6 +85,22 @@ const Client* Server::getClient(int fd) const
 		return nullptr;
 	}
 	return &target->second;
+}
+
+Client* Server::getClientByFD(int fd)
+{
+	for(auto& clientList : clients_)
+	{
+		auto active = &clientList.second;
+		if (fd == active->getFD() || (active->getClientStatus() == EClientStatus::PROCESSING && fd == active->getCgiFD()))
+			return active;
+	}
+	return nullptr;
+}
+
+void	Server::setServerIndex(int index)
+{
+	serverConfigIndex_ = index;
 }
 
 int Server::getServerFD() const
@@ -159,6 +176,11 @@ std::vector<std::string>	Server::getMethods() const
 std::string	Server::getIndex() const
 {
 	return index_;
+}
+
+int	Server::getServerIndex(void) const
+{
+	return serverConfigIndex_;
 }
 
 bool	Server::getAutoIndex() const

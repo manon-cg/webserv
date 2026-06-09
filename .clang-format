@@ -6,7 +6,7 @@ AlignAfterOpenBracket: true
 AlignArrayOfStructures: None
 AlignConsecutiveAssignments: None
 AlignConsecutiveBitFields: None
-AlignConsecutiveDeclarations: true 
+AlignConsecutiveDeclarations: false
 AlignConsecutiveMacros: None
 AlignEscapedNewlines: Left
 AlignOperands: AlignAfterOperator
@@ -85,7 +85,7 @@ NamespaceIndentation: All
 # ObjCSpaceAfterProperty: false
 # ObjCSpaceBeforeProtocolList: true
 PPIndentWidth: -1
-PackConstructorInitializers: CurrentLine
+PackConstructorInitializers: Never
 # PenaltyBreakAssignment: 2
 # PenaltyBreakBeforeFirstCallParameter: 19
 # PenaltyBreakComment: 300

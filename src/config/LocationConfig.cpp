@@ -302,6 +302,11 @@ bool	LocationConfig::getAutoIndex() const
 	return autoindex_;
 }
 
+std::map<int, std::string> LocationConfig::getErrorPages() const
+{
+	return error_pages_;
+}
+
 std::pair<int, std::string>	LocationConfig::getReturn() const
 {
 	return return_;

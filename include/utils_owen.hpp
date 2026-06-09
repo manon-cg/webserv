@@ -3,6 +3,6 @@
 
 // # include "Config.hpp"
 
-int	start_server();
+int	mainServerLoop();
 
 #endif

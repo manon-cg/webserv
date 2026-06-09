@@ -1,160 +1,285 @@
 #include "Client.hpp"
+#include "Config.hpp"
 #include <iostream>
+#include <signal.h>
 //#include "colors.hpp"
 
-Client::Client(const int fd, int serverFD, std::string rootDir): serverFD_(serverFD), fd_(fd), activeDirectory_(rootDir)
+Client::Client(const int fd, int serverFD, std::string rootDir) :
+    serverFD_(serverFD),
+    fd_(fd),
+    activeDirectory_(rootDir)
 {
-	//std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
-	lastActivity_ = std::chrono::steady_clock::now();
+    // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
+    lastActivity_ = std::chrono::steady_clock::now();
 }
 
 Client::~Client()
 {
-	//std::cout << RED << "Standard Client destructor called" << RESET << std::endl;
+    // std::cout << RED << "Standard Client destructor called" << RESET << std::endl;
 }
 
-int	Client::getFD(void) const
+void    Client::parseRequest(int index)
 {
-	return fd_;
+    cRequest_ = (HTTPParser(getRequest(), index));
+    auto status = cRequest_.parse();
+    if (!status.has_value())
+		return ; // add error return, because that's just the nice thing to do
+	cRequest_.setLocation(Config::serverVec_[index].getLocations());
 }
 
-int	Client::getServerFD(void) const
+// void Client::parseRequest(Server& serverInfo)
+// {
+//  cRequest_ = HTTPParser(*this, serverInfo);
+//  auto status = cRequest_.parse();
+//  if (!status.has_value())
+//      return ; // add error return, because that's just the nice thing to do
+//  cRequest_.setLocation(serverInfo.getLocations());
+// }
+
+void	Client::executeRequest()
 {
-	return serverFD_;
+	cResponse_.executeRequest(activeDirectory_, cRequest_.getMethod(), *this);
 }
 
-std::string	Client::getClientAddress(void) const
+void	Client::setUpResponse()
 {
-	return clientAddress_;
+	cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
 }
 
-int	Client::getClientPort(void) const
+void    Client::prepareResponse()
 {
-	return clientPort_;
+	// cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
+	cResponse_.buildResponse(*this);
 }
 
-std::string	Client::getRequest(void) const
+int Client::getFD(void) const
 {
-	return request_;
+    return fd_;
 }
 
-std::string	Client::getResponse(void) const
+int Client::getServerFD(void) const
 {
-	return response_;
+    return serverFD_;
 }
 
-std::string	Client::getCurrentDirectory(void) const
+std::string Client::getClientAddress(void) const
 {
-	return activeDirectory_;
+    return clientAddress_;
 }
 
-int	Client::getResponseLength(void) const
+int Client::getClientPort(void) const
 {
-	return(response_.length());
+    return clientPort_;
 }
 
-void	Client::setServerFD(int newserverfd)
+// void    Client::setParser(HTTPParser* parser)
+// {
+//     cRequest_ = parser;
+// }
+
+// void Client::setExecute(HTTPExecute execute)
+// {
+//  cExecute_ = execute;
+// }
+
+// void    Client::setResponse(HTTPResponse* response)
+// {
+// 	cResponse_ = *response;
+// }
+
+// HTTPExecute  Client::getExecute(void) const
+// {
+//  return cExecute_;
+// }
+
+std::string Client::getRequest(void) const
 {
-	serverFD_ = newserverfd;
+    return request_;
 }
 
-void	Client::setClientAddress(std::string address)
+std::string Client::getResponse(void) const
 {
-	clientAddress_ = address;
+    return cResponse_.getResponse();
 }
 
-void	Client::setClientPort(int port)
+HTTPParser	Client::getcParser(void) const
 {
-	clientPort_ = port;
+    return cRequest_;
 }
 
-int	Client::addInputToRequest(const std::string input)
+HTTPResponse	Client::getcResponse(void) const
 {
-	request_.append(input);
-	return 0;
+    return cResponse_;
 }
 
-int	Client::addResponse(const std::string output)
+std::string Client::getCurrentDirectory(void) const
 {
-	response_.append(output);
-	return 0;
+    return activeDirectory_;
 }
 
-bool	Client::isRequestComplete() const
+int Client::getResponseLength(void) const
 {
-	std::cout << request_ << std::endl;
-	if (request_.find("\r\n\r\n") != request_.npos)
-		return true;
-	return false;
+    return (cResponse_.getResponse().length());
 }
 
-void	Client::setStatusDefault()
+void Client::setServerFD(int newserverfd)
 {
-	status_ = EClientStatus::LISTENING;
+    serverFD_ = newserverfd;
 }
 
-void	Client::setStatusPending()
+void Client::setClientAddress(std::string address)
 {
-	status_ = EClientStatus::PENDING;
+    clientAddress_ = address;
 }
 
-void	Client::setStatusWorking()
+void Client::setClientPort(int port)
 {
-	status_ = EClientStatus::WORKING;
+    clientPort_ = port;
 }
 
-EClientStatus	Client::getClientStatus() const
+int Client::addInputToRequest(const std::string input)
 {
-	return status_;
+    request_.append(input);
+    return 0;
 }
 
-bool	Client::isCurrentDirectoryADirectory(std::string dir) const
+int Client::addResponse(const std::string output)
 {
-	return std::filesystem::is_directory(dir);
+    response_.append(output);
+    return 0;
 }
 
-ERequestStatus	Client::getRequestStatus(void) const
+bool Client::isRequestComplete() const
 {
-	return reqStatus_;
+    std::cout << request_ << std::endl;
+    if (request_.find("\r\n\r\n") != request_.npos) return true;
+    return false;
 }
 
-ERequestStatus	Client::getResponseStatus(void) const
+void    Client::setStatusIdle()
 {
-	return repStatus_;
+    status_ = EClientStatus::IDLE;
 }
 
-void	Client::setRequestStatus(ERequestStatus status)
+void    Client::setStatusRecieving()
 {
-	reqStatus_ = status;
+    status_ = EClientStatus::RECIEVING;
 }
 
-void	Client::setResponseStatus(ERequestStatus status)
+void    Client::setStatusProcessing()
 {
+    status_ = EClientStatus::PROCESSING;
+}
+
+void    Client::setStatusSending()
+{
+    status_ = EClientStatus::SENDING;
+}
+
+EClientStatus Client::getClientStatus() const
+{
+    return status_;
+}
+
+bool Client::isCurrentDirectoryADirectory(std::string dir) const
+{
+    return std::filesystem::is_directory(dir);
+}
+
+ERequestStatus Client::getRequestStatus(void) const
+{
+    return reqStatus_;
+}
+
+ERequestStatus Client::getResponseStatus(void) const
+{
+    return repStatus_;
+}
+
+void Client::setRequestStatus(ERequestStatus status)
+{
+    reqStatus_ = status;
+}
+
+void Client::setResponseStatus(ERequestStatus status)
+{
+    std::cout << "!!!!!!!!!!!!!!!!!!setting respnse status to: " << (int)status << "\n";
 	repStatus_ = status;
 }
 
-void	Client::resetRequest(void)
+void Client::resetRequest(void)
 {
 	request_.clear();
 	cRequest_ = HTTPParser();
 	setRequestStatus(ERequestStatus::INCOMPLETE);
 }
 
-void	Client::resetResponse(void)
+// void Client::resetExecute(void)
+// {
+//  cExecute_ = HTTPExecute();
+// }
+    
+
+void    Client::resetResponse(void)
 {
 	response_.clear();
 	cResponse_ = HTTPResponse();
 	setResponseStatus(ERequestStatus::INCOMPLETE);
 }
 
-void	Client::updateLastActivity()
+void Client::updateLastActivity()
 {
-	lastActivity_ = std::chrono::steady_clock::now();
+    lastActivity_ = std::chrono::steady_clock::now();
 }
 
-bool	Client::hasTimedOut(int timeout_seconds) const
+bool Client::hasTimedOut(int timeout_seconds) const
 {
-	auto now = std::chrono::steady_clock::now();
-	auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - lastActivity_).count();
-	return elapsed > timeout_seconds;
+    auto now = std::chrono::steady_clock::now();
+    auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - lastActivity_).count();
+    return elapsed > timeout_seconds;
+}
+
+int Client::getCgiFD() const
+{
+    return cgi_->cgi_fd_;
+}
+
+pid_t   Client::getPid() const
+{
+    return cgi_->cgi_pid_;
+}
+
+void    Client::configureCgi(int fd, pid_t pid, std::chrono::steady_clock::time_point start_time)
+{
+    cgi_ = CGIProcess(fd, pid, start_time, "");
+}
+
+void    Client::resetCGI(void)
+{
+    if (hasCGIRunning())
+    {
+        shutdownCGI();
+        cgi_.reset();
+    }
+}
+
+bool    Client::hasCGIRunning(void) const
+{
+    return cgi_.has_value();
+}
+
+void    Client::appendCGIResponse(std::string data)
+{
+    cgi_->cgiResponse_ += data;
+}
+
+std::string Client::getCGIResponse(void) const
+{
+    return cgi_->cgiResponse_;
+}
+
+void    Client::shutdownCGI(void)
+{
+    if (hasCGIRunning())
+        kill(cgi_->cgi_pid_, SIGTERM);
 }

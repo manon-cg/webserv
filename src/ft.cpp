@@ -219,7 +219,7 @@ namespace ft
 		char buffer[1024];
 		if (::getcwd(buffer, 1024) != NULL)
 		{
-			std::cout << "Current working directory: " << buffer << "\n";
+			std::cerr << "Current working directory: " << buffer << "\n";
 		}
 		else
 		{

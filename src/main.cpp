@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
 	}
 
 	// // TEMPORARY, while I figure it out
-	start_server();
+	mainServerLoop();
 	configFile.close();
 
 	// testing the config getter

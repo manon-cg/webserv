@@ -27,6 +27,7 @@ class LocationConfig
 		std::string                        getRoot() const;
 		std::string                        getIndex() const;
 		std::string                        getUploadPath() const;
+		std::map<int, std::string>  		getErrorPages() const;
 		bool								getAutoIndex() const;
 		std::pair<int, std::string>			getReturn() const;
 
