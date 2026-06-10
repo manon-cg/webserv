@@ -29,6 +29,7 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 		request_location_ = parser->getLocation();
 	server_idx_ = parser->getServerIdx();
 	request_target_ = parser->getRequestTarget();
+	path_info_request_target_ = parser->getRequestTarget();
 	status_code_from_parser_ = parser->getStatusCode();
 	e_status_code_ = status_code_from_parser_; // TODO: this can be handled 
 	// a little differently if we want to have a separate route for response construction
@@ -58,14 +59,12 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
 	page_content += toString(e_status_code_);
-	page_content += "</h1>\n<p>This is where we would put a cat picture.</p>\n";
-	page_content += "<p>" + extraBody + "</p>\n";
+	if (extraBody != "")
+		page_content += "<p>" + extraBody + "</p>\n";
+	page_content += "</h1>\n<img src=\"https://http.cat/images/";
+	page_content += std::to_string(toInt(e_status_code_));
+	page_content += ".jpg\" alt=\"http.cat error\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
-
-	// std::cout << BRIGHT_YELLOW "ERROR PAGE GENERATED::\n" RESET;
-	// std::cout << page_content;
-	// std::cout << BRIGHT_YELLOW "---------\nEND PAGE:\n" RESET;
-
 	return page_content;
 }
 
@@ -1093,7 +1092,7 @@ std::string HTTPResponse::generateEnvRequest(std::string_view meta_variable) noe
 	else if (meta_variable == "SCRIPT_NAME")
 	{
 		std::size_t questionmark_pos = request_target_.find('?');
-		if (questionmark_pos == std::string_view::npos) return {};
+		if (questionmark_pos == std::string_view::npos) return {}; // TODO: should this be empty?
 
 		return std::string(request_target_.substr(0, questionmark_pos));
 	}
@@ -1122,18 +1121,18 @@ std::string HTTPResponse::generateEnvConfig(std::string_view meta_variable) noex
 	// 	"SERVER_NAME"sv,
 	// 	"SERVER_PORT"sv,
 	// };
-	if (meta_variable == "PATH_INFO")
+	if (meta_variable == "PATH_INFO") // TODO: path_info is distinct from script_name
 	{
+		std::size_t questionmark_pos = path_info_request_target_.find('?');
+		if (questionmark_pos == std::string_view::npos) return {path_info_request_target_};
+		return path_info_request_target_.substr(0, questionmark_pos);
 	}
 	else if (meta_variable == "PATH_TRANSLATED")
-	{
-	}
+		return {}; // TODO: add.
 	else if (meta_variable == "SERVER_NAME")
-	{
-	}
+		return Config::serverVec_[server_idx_].getHostname();
 	else if (meta_variable == "SERVER_PORT")
-	{
-	}
+		return std::to_string(Config::serverVec_[server_idx_].getListen());
 
 	return {};
 }
