@@ -19,10 +19,22 @@
 # define BRIGHT_CYAN "\033[0;96m"
 # define BRIGHT_WHITE "\033[0;97m"
 
+# define BG_BLACK "\033[0;40m"
+# define BG_RED "\033[0;41m"
+# define BG_GREEN "\033[0;42m"
+# define BG_YELLOW "\033[0;43m"
+# define BG_BLUE "\033[0;44m"
+# define BG_PURPLE "\033[0;45m"
+# define BG_CYAN "\033[0;46m"
+# define BG_WHITE "\033[0;47m"
+
 # define RESET "\033[0m"
 
-# define WARNING YELLOW "Warning: " RESET
-# define ERROR RED "Error: " RESET
-# define INFO BLUE "Info: " RESET
+// # define FATAL BG_RED "FATAL" RESET
+// # define ERROR RED "ERROR" RESET
+// # define WARN YELLOW "Warn" RESET
+// # define INFO BLUE "INFO" RESET
+// # define DEBUG CYAN "DEBUG" RESET
+// # define TRACE WHITE "TRACE" RESET
 
 #endif /* COLORS_HPP */
