@@ -352,7 +352,7 @@ std::expected<bool, EHTTPStatusCode> HTTPRules::isFieldLine(std::string_view sv)
 	const std::size_t field_value_start = colon_pos + 1;
 	const std::size_t field_value_len = sv.length() - field_value_start;
 	const std::string_view field_value_raw = sv.substr(field_value_start, field_value_len);
-	const std::string_view field_value_trimmed = trim(field_value_raw, " \t");
+	const std::string_view field_value_trimmed = ft::trim(field_value_raw, " \t");
 	return isFieldValue(field_value_trimmed);
 }
 
@@ -717,7 +717,7 @@ bool HTTPRules::isParameters(std::string_view sv) noexcept
 			parameter_len = semicolon_pos - parameter_start;
 		}
 		std::string_view parameter_sv = sv.substr(parameter_start, parameter_len);
-		std::string_view parameter_trimmed = trim(parameter_sv, " \t");
+		std::string_view parameter_trimmed = ft::trim(parameter_sv, " \t");
 		idx += parameter_start + parameter_len;
 		if (parameter_trimmed.empty()) continue;
 
@@ -1474,7 +1474,7 @@ bool HTTPRules::isChunkExt(std::string_view sv) noexcept
 			}
 		}
 		const std::string_view val_ext = sv.substr(val_ext_start, val_ext_len);
-		const std::string_view val_ext_trimmed = trim(val_ext, " \t");
+		const std::string_view val_ext_trimmed = ft::trim(val_ext, " \t");
 		if (!isChunkExtVal(val_ext_trimmed)) return false;
 		idx += val_ext_len;
 	}
@@ -1803,13 +1803,4 @@ bool HTTPRules::isSubDelims(unsigned char chr) noexcept
 		|| chr == ',' || chr == ';' || chr == '=';
 }
 
-std::string_view HTTPRules::trim(std::string_view sv, std::string_view delimiters) noexcept
-{
-	const std::size_t first = sv.find_first_not_of(delimiters);
-	if (first == std::string_view::npos)
-	{
-		return std::string_view{};
-	}
-	const std::size_t last = sv.find_last_not_of(delimiters);
-	return sv.substr(first, last - first + 1);
-}
+

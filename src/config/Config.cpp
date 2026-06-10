@@ -10,7 +10,7 @@ namespace Config
 {
 	bool	debugMode_; // TODO: set to false somewhere
 	std::vector<ServerConfig> serverVec_;
-	
+
 	/** Returns SUCCESS or a fatal or non-fatal error code. */
 	int	parseConfig(std::ifstream &configFile)
 	{
@@ -20,13 +20,13 @@ namespace Config
 		// std::cout << "line: '" << firstLine << "'\n";
 
 		// check for DEBUG mode
-		ft::trimSpace(firstLine);
+		firstLine = ft::trim(firstLine, " \n\t\r\v\f");
 		if (firstLine.find("DEBUG") != std::string::npos)
 		{
 			std::cout << "DEBUG MODE ON.\n";
 			debugMode_ = true;
 			firstLine = firstLine.substr(5);
-			ft::trimSpace(firstLine);
+			firstLine = ft::trim(firstLine, " \n\t\r\v\f");
 		}
 		if (firstLine.compare("server"))
 		{
@@ -55,7 +55,7 @@ namespace Config
 			ServerConfig nextServer;
 			if (nextServer.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
 				return (int)EReturnValues::FAILURE_FATAL;
-		
+
 			// std::cout << "\n\nCURRENT SERVER:\n";
 			// nextServer.printServer();
 			// std::cout << "\n\nCURRENT REMAINDER: " << remainder << "\n";
@@ -76,7 +76,7 @@ namespace Config
 		std::vector<int> listenPorts; // TODO: this could be made a variable in config class?
 		for (auto &server : serverVec_)
 		{
-			// std::cout << "checking server " << server.getListen() << "\n";	
+			// std::cout << "checking server " << server.getListen() << "\n";
 			// std::cout << "CURRENT LISTENPORT LIST:\n";
 			// for (auto &v : listenPorts)
 			// 	std::cout << v;
@@ -197,7 +197,7 @@ namespace Config
 				return serverVec_[idx].getRoot();
 				break ;
 			case ServerConfig::EServerDirectives::UPLOAD_PATH:
-				return serverVec_[idx].getUploadPath();	
+				return serverVec_[idx].getUploadPath();
 				break ;
 			default:
 				std::cerr << "Directive doesn't return string!\n";
@@ -265,7 +265,7 @@ namespace Config
 	// 		ServerConfig nextServer;
 	// 		if (nextServer.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
 	// 			return (int)EReturnValues::FAILURE_FATAL;
-		
+
 	// 		// std::cout << "\n\nCURRENT SERVER:\n";
 	// 		// nextServer.printServer();
 	// 		// std::cout << "\n\nCURRENT REMAINDER: " << remainder << "\n";
@@ -286,7 +286,7 @@ namespace Config
 	// 	std::vector<int> listenPorts; // TODO: this could be made a variable in config class?
 	// 	for (auto &server : Config::serverVec_)
 	// 	{
-	// 		// std::cout << "checking server " << server.getListen() << "\n";	
+	// 		// std::cout << "checking server " << server.getListen() << "\n";
 	// 		// std::cout << "CURRENT LISTENPORT LIST:\n";
 	// 		// for (auto &v : listenPorts)
 	// 		// 	std::cout << v;
@@ -406,7 +406,7 @@ namespace Config
 	// 			return Config::serverVec_[idx].getRoot();
 	// 			break ;
 	// 		case ServerConfig::EServerDirectives::UPLOAD_PATH:
-	// 			return Config::serverVec_[idx].getUploadPath();	
+	// 			return Config::serverVec_[idx].getUploadPath();
 	// 			break ;
 	// 		default:
 	// 			std::cerr << "Directive doesn't return string!\n";

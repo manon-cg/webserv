@@ -1,6 +1,6 @@
 #include "enum_utils.hpp"
 
-const std::string toString(EHTTPStatusCode code) noexcept
+std::string toString(EHTTPStatusCode code) noexcept
 {
 	using namespace std::string_literals;
 
@@ -54,7 +54,7 @@ int toInt(EHTTPStatusCode code) noexcept
 	return 500;
 }
 
-const std::string toString(EMethod code) noexcept
+std::string toString(EMethod code) noexcept
 {
 	using namespace std::string_literals;
 
@@ -72,4 +72,18 @@ const std::string toString(EMethod code) noexcept
 		default: break;
 	}
 	return "Unknown Method (This shouldn't happen)"s;
+}
+
+std::string toString(ERequestStatus code) noexcept
+{
+	using namespace std::string_literals;
+
+	switch (code)
+	{
+		case ERequestStatus::COMPLETE: return "COMPLETE"s;
+		case ERequestStatus::INCOMPLETE: return "INCOMPLETE"s;
+		case ERequestStatus::TIMEOUT: return "TIMEOUT"s;
+		default: break;
+	}
+	return "Unknown Request status"s;
 }

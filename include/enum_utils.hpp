@@ -1,7 +1,7 @@
 #ifndef ENUM_UTILS_HPP
-# define ENUM_UTILS_HPP
+#define ENUM_UTILS_HPP
 
-# include <string>
+#include <string>
 
 // enum class
 enum class ERequestStatus
@@ -20,8 +20,8 @@ enum class EMethod
 	DELETE,
 	CONNECT, // unused
 	OPTIONS, // unused
-	TRACE, // unused
-	PATCH, // unused
+	TRACE,   // unused
+	PATCH,   // unused
 };
 
 enum class EHTTPStatusCode
@@ -60,8 +60,9 @@ enum class EReturnValues
 };
 
 // random code to string stuff
-const std::string toString(EHTTPStatusCode code) noexcept;
-const std::string toString(EMethod code) noexcept;
+std::string toString(EHTTPStatusCode code) noexcept;
+std::string toString(EMethod code) noexcept;
+std::string toString(ERequestStatus code) noexcept;
 
 // code to int
 int toInt(EHTTPStatusCode code) noexcept;

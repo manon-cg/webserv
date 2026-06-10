@@ -16,7 +16,7 @@
 
 class LocationConfig;
 
-class HTTPParser : public HTTPRules
+class HTTPParser
 {
 	public:
 		HTTPParser(const std::string& request, int server_idx);

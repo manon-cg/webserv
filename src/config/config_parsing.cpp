@@ -37,7 +37,7 @@ int parseMaxSize(std::string str, long long& objMaxSize)
 	if (*endPtr != 0)
 	{
 		std::string unit = endPtr;
-		ft::trimSpace(unit);
+		unit = ft::trim(unit, " \n\t\r\v\f");
 		// check if it's valid
 		if (!unit.compare("MB"))
 			maxSize = maxSize * pow(10, 6);
@@ -105,7 +105,7 @@ int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
 	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
 	std::string page = str.substr(finalIndex);
 	std::string codes = str.substr(0, finalIndex);
-	ft::trimSpace(codes);
+	codes = ft::trim(codes, " \n\t\r\v\f");
 	// std::cout << "page: '" << page << "'\n";
 	// std::cout << "codes: '" << codes << "'\n";
 	std::istringstream codeStream(codes);

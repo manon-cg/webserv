@@ -30,9 +30,9 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 	server_idx_ = parser->getServerIdx();
 	request_target_ = parser->getRequestTarget();
 	status_code_from_parser_ = parser->getStatusCode();
-	e_status_code_ = status_code_from_parser_; // TODO: this can be handled 
+	e_status_code_ = status_code_from_parser_; // TODO: this can be handled
 	// a little differently if we want to have a separate route for response construction
-	// based on status_code_? 
+	// based on status_code_?
 	request_method_ = parser->getMethod();
 	request_body_ = parser->getMessageBody();
 	request_field_line_map_ = parser->getFieldLineMap();
@@ -160,7 +160,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 		}
 		std::string field_name = line.substr(0, colon_pos);
 		std::string field_value = line.substr(colon_pos + 1);
-		ft::trimSpace(field_value);
+		field_value = ft::trim(field_value, " \n\t\r\v\f");
 		// std::cout << "NAME: '" << field_name << "' & content '" << field_value << "'\n";
 		if (cgi_headers_.find(field_name) != cgi_headers_.end())
 		{
@@ -796,7 +796,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		/** for response builder, it seems more practical to store cgi response in execute
 		object instead of cgi object */
 		//response_body_ = childContent;
-	
+
 		return;
 	}
 	// maybe add a status code if fork fails?

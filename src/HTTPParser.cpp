@@ -1,6 +1,6 @@
 #include "HTTPParser.hpp"
-#include "LocationConfig.hpp"
 #include "Config.hpp"
+#include "LocationConfig.hpp"
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
@@ -9,7 +9,7 @@
 #include <utility>
 
 HTTPParser::HTTPParser(const std::string& request, int server_idx) :
-	request_(request),	
+	request_(request),
 	server_idx_(server_idx)
 {
 }
@@ -23,7 +23,7 @@ void HTTPParser::appendMessageBody(std::string_view data) noexcept
 {
 	const std::size_t header_end = data.find("\r\n\r\n");
 	if (header_end == std::string_view::npos) return;
-	const std::size_t message_body_start = header_end + CRLF_LEN * 2;
+	const std::size_t message_body_start = header_end + HTTPRules::CRLF_LEN * 2;
 	message_body_ = data.substr(message_body_start);
 }
 
@@ -35,7 +35,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 	// No need to check twice if request_ is an invalid http message when we're at the message body.
 	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
-		result = isHTTPMessage(request_);
+		result = HTTPRules::isHTTPMessage(request_);
 		if (!result.has_value()) return std::unexpected(result.error());
 		if (!result.value()) return false;
 	}
@@ -64,8 +64,8 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 		case ERequestState::FIELD_LINE:
 		{
 			const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
-			const std::size_t field_line_start = request_line_.length() + CRLF_LEN;
-			const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + CRLF_LEN;
+			const std::size_t field_line_start = request_line_.length() + HTTPRules::CRLF_LEN;
+			const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + HTTPRules::CRLF_LEN;
 			field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
 			std::cout << "going to parse field line\n";
@@ -161,7 +161,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-	
+
 	// TODO: IMPLEMENT THIS AGAIN! need to get access to max uri, which is not in config
 	// presumably it's just a global somewhere?
 	// if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
@@ -223,7 +223,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			// Value of Content-Type has special rules.
-			if (!isContentType(trim(field_value, " \t")))
+			if (!HTTPRules::isContentType(ft::trim(field_value, " \t")))
 			{
 				std::cerr << "Error requeste parsing: Content type\n";
 				return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
@@ -235,7 +235,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseFieldLine() noexcept
 			extractFieldValueElements(field_name, field_value);
 		}
 
-		idx = crlf_pos + CRLF_LEN;
+		idx = crlf_pos + HTTPRules::CRLF_LEN;
 	}
 
 	auto required_field_names_ret = validateFieldLines();
@@ -257,7 +257,7 @@ void HTTPParser::extractFieldValueElements(std::string_view field_name, std::str
 	while (idx < field_value.length())
 	{
 		const unsigned char chr = static_cast<unsigned char>(field_value[idx]);
-		if (isDQUOTE(chr))
+		if (HTTPRules::isDQUOTE(chr))
 		{
 			in_quotes = !in_quotes;
 		}
@@ -269,7 +269,7 @@ void HTTPParser::extractFieldValueElements(std::string_view field_name, std::str
 		{
 			field_element_len = idx - field_element_start;
 			const std::string_view element_raw = field_value.substr(field_element_start, field_element_len);
-			const std::string_view element_trimmed = trim(element_raw, " \t");
+			const std::string_view element_trimmed = ft::trim(element_raw, " \t");
 			const std::string_view element_stripped = stripDoubleQuotes(element_trimmed);
 			field_line_map_[field_name].push_back(element_stripped);
 			field_element_start = idx + 1;
@@ -280,7 +280,7 @@ void HTTPParser::extractFieldValueElements(std::string_view field_name, std::str
 	{
 		field_element_len = idx - field_element_start;
 		const std::string_view element_raw = field_value.substr(field_element_start, field_element_len);
-		const std::string_view element_trimmed = trim(element_raw, " \t");
+		const std::string_view element_trimmed = ft::trim(element_raw, " \t");
 		const std::string_view element_stripped = stripDoubleQuotes(element_trimmed);
 		field_line_map_[field_name].push_back(element_stripped);
 	}
@@ -292,7 +292,7 @@ std::string_view HTTPParser::stripDoubleQuotes(std::string_view quoted_string) n
 
 	const unsigned char front_dquote = static_cast<unsigned char>(quoted_string.front());
 	const unsigned char back_dquote = static_cast<unsigned char>(quoted_string.back());
-	if (isDQUOTE(front_dquote) && isDQUOTE(back_dquote))
+	if (HTTPRules::isDQUOTE(front_dquote) && HTTPRules::isDQUOTE(back_dquote))
 	{
 		quoted_string.remove_prefix(1);
 		quoted_string.remove_suffix(1);
@@ -323,7 +323,6 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 	}
 
-
 	std::cerr << "hostname SURVIVED\n";
 	// Figure out what the message body is
 	// Transfer-Encoding takes precedence over Content-Length if both are provided.
@@ -342,7 +341,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 	else if (has_content_length)
 	{
 		const auto& cl_value = content_length->second;
-		if (!(cl_value.size() == 1 && isContentLength(cl_value.at(0))))
+		if (!(cl_value.size() == 1 && HTTPRules::isContentLength(cl_value.at(0))))
 			return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
 
 		std::string_view strv = field_line_map_.find("Content-Length")->second.at(0);
@@ -368,7 +367,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseMessageBody() noexcept
 {
 	if (message_body_.empty())
 	{
-		const std::size_t message_body_start = request_.find("\r\n\r\n") + CRLF_LEN * 2;
+		const std::size_t message_body_start = request_.find("\r\n\r\n") + HTTPRules::CRLF_LEN * 2;
 		std::size_t message_body_len;
 		if (e_message_body_type_ == EMessageBody::CONTENT_LENGTH)
 		{
@@ -407,7 +406,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parseContentLengthBody() noexce
 
 std::expected<bool, EHTTPStatusCode> HTTPParser::parseChunkedBody() noexcept
 {
-	auto message_body_ret = isChunkedBody(message_body_);
+	auto message_body_ret = HTTPRules::isChunkedBody(message_body_);
 	if (!message_body_ret.has_value()) return std::unexpected(message_body_ret.error());
 	if (!message_body_ret.value()) return false;
 
@@ -561,4 +560,3 @@ int HTTPParser::getServerIdx() const
 {
 	return server_idx_;
 }
-
