@@ -99,6 +99,7 @@ class HTTPResponse
 		std::string_view	request_field_line_;
 		EHTTPStatusCode status_code_from_parser_;
 		std::string request_target_;
+		std::string path_info_request_target_;
 		std::size_t	request_content_length_;
 
 		// TODO: these can probably be handled better
