@@ -19,6 +19,22 @@
 #include <unistd.h>
 #include <wait.h>
 
+/** Checks the request target provided by parser, and checks if it contains a
+ * query string or not. Stores the request_target_ and query_string_ separately
+ * if so.
+ */
+void	HTTPResponse::storeQueryString(std::string_view total_target)
+{
+	std::size_t questionmark_pos = total_target.find('?');
+	if (questionmark_pos == std::string_view::npos)
+		request_target_ = total_target;
+	else
+	{
+		query_string_ = total_target.substr(questionmark_pos + 1);
+		request_target_ = total_target.substr(0, questionmark_pos);
+	}
+}
+
 /** Construct a HTTPResponse object out of a HTTPParser object. */
 HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 {
@@ -28,8 +44,9 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 	if (valid_location_)
 		request_location_ = parser->getLocation();
 	server_idx_ = parser->getServerIdx();
-	request_target_ = parser->getRequestTarget();
-	path_info_request_target_ = parser->getRequestTarget();
+	storeQueryString(parser->getRequestTarget());
+	path_info_request_target_ = request_target_; // TODO: this stores a backup before locations are
+	// swapped by actual directories. might need a better name or figure out what path_info should actually be
 	status_code_from_parser_ = parser->getStatusCode();
 	e_status_code_ = status_code_from_parser_; // TODO: this can be handled 
 	// a little differently if we want to have a separate route for response construction
@@ -1083,18 +1100,10 @@ std::string HTTPResponse::generateEnvRequest(std::string_view meta_variable) noe
 		return toString(request_method_);
 	}
 	else if (meta_variable == "QUERY_STRING")
-	{
-		std::size_t questionmark_pos = request_target_.find('?');
-		if (questionmark_pos == std::string_view::npos) return {};
-
-		return std::string(request_target_.substr(questionmark_pos + 1));
-	}
+		return query_string_;
 	else if (meta_variable == "SCRIPT_NAME")
 	{
-		std::size_t questionmark_pos = request_target_.find('?');
-		if (questionmark_pos == std::string_view::npos) return {}; // TODO: should this be empty?
-
-		return std::string(request_target_.substr(0, questionmark_pos));
+		return request_target_; // TODO: or only part of it?
 	}
 	else if (meta_variable == "CONTENT_TYPE")
 	{
@@ -1123,9 +1132,8 @@ std::string HTTPResponse::generateEnvConfig(std::string_view meta_variable) noex
 	// };
 	if (meta_variable == "PATH_INFO") // TODO: path_info is distinct from script_name
 	{
-		std::size_t questionmark_pos = path_info_request_target_.find('?');
-		if (questionmark_pos == std::string_view::npos) return {path_info_request_target_};
-		return path_info_request_target_.substr(0, questionmark_pos);
+		std::cout << "path info is set to: " << path_info_request_target_ << "\n";
+		return path_info_request_target_;
 	}
 	else if (meta_variable == "PATH_TRANSLATED")
 		return {}; // TODO: add.
