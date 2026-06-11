@@ -180,12 +180,6 @@ namespace ft
 		return random_string.substr(0, size);
 	}
 
-	/** Trims whitespace from start and end of inputStr. */
-	// void	trimSpace(std::string &inputStr)
-	// {
-	// 	inputStr.erase(inputStr.find_last_not_of(" \n\t\r\v\f") + 1);
-	// 	inputStr.erase(0, inputStr.find_first_not_of(" \n\t\r\v\f"));
-	// }
 	std::string_view trim(std::string_view sv, std::string_view delimiters) noexcept
 	{
 		const std::size_t first = sv.find_first_not_of(delimiters);
