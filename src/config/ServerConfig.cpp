@@ -32,7 +32,7 @@ int ServerConfig::parseLine(std::string serverLine)
 				  << directiveName << "' in location context.\n";
 		return (int)EReturnValues::FAILURE_FATAL;
 	}
-	ft::trimSpace(directiveContent);
+	directiveContent = ft::trim(directiveContent, " \n\t\r\v\f");
 	// parse the specific line found and store it in the directive variable.
 	switch (directive->second)
 	{
@@ -85,7 +85,7 @@ int ServerConfig::parseLine(std::string serverLine)
  */
 int ServerConfig::handleRemains(std::string remainder)
 {
-	ft::trimSpace(remainder);
+	remainder = ft::trim(remainder, " \n\t\r\v\f");
 	std::istringstream remainStream(remainder);
 	std::string        serverStart;
 	std::string        directiveLine;
@@ -94,7 +94,7 @@ int ServerConfig::handleRemains(std::string remainder)
 	getline(remainStream, serverStart);
 	if (serverStart.find('{') != std::string::npos)
 		serverStart.erase(serverStart.find('{'));
-	ft::trimSpace(serverStart);
+	serverStart = ft::trim(serverStart, " \n\t\r\v\f");
 	if (serverStart.compare("server"))
 	{
 		std::cerr << "Config file error: config does not support context with name '"
@@ -102,7 +102,7 @@ int ServerConfig::handleRemains(std::string remainder)
 		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	getline(remainStream, directiveLine);
-	ft::trimSpace(directiveLine);
+	directiveLine = ft::trim(directiveLine, " \n\t\r\v\f");
 
 	// std::cout << "server start: " << serverStart
 	// 			<< "directive line: " << directiveLine << "\n";
@@ -132,7 +132,7 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 	{
 		std::getline(configFile, serverLine, ';');
 		// std::cout << "line: '" << serverLine << "'\n";
-		ft::trimSpace(serverLine);
+		serverLine = ft::trim(serverLine, " \n\t\r\v\f");
 		if (serverLine.find('}') != std::string::npos || !serverLine.length())
 		{
 			if (count(serverLine.begin(), serverLine.end(), '}') > 1)
@@ -146,7 +146,7 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 		}
 		else if (serverLine.find('{') != std::string::npos)
 		{
-			ft::trimSpace(serverLine);
+			serverLine = ft::trim(serverLine, " \n\t\r\v\f");
 			std::string contextName;
 			contextName = serverLine.substr(0, serverLine.find_first_of(" \n\t\r\v\f"));
 			// std::cout << "context name: " << contextName << "\n";

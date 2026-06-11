@@ -34,7 +34,7 @@ int	LocationConfig::parseLine(std::string locationLine)
 						<< directiveName << "' in location context.\n";
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
-	ft::trimSpace(directiveContent);
+	directiveContent = ft::trim(directiveContent, " \n\t\r\v\f");
 	switch (directive->second)
 	{
 		case ELocationDirectives::ALLOW_METHODS:
@@ -105,7 +105,7 @@ int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverL
 	std::string directive;
 	std::getline(remainder, directive); // this just gets a newline, gotta be a cleaner way
 	std::getline(remainder, directive);
-	ft::trimSpace(directive);
+	directive = ft::trim(directive, " \n\t\r\v\f");
 	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
 		return (int)EReturnValues::FAILURE_FATAL;
 
@@ -116,7 +116,7 @@ int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverL
 	for (int i = 0; i < count; i++)
 	{
 		getline(locationStream, directive, ';');
-		ft::trimSpace(directive);
+		directive = ft::trim(directive, " \n\t\r\v\f");
 		if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
@@ -138,7 +138,7 @@ int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &ob
 	char *endPtr;
 	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
 
-	ft::trimSpace(rest);
+	rest = ft::trim(rest, " \n\t\r\v\f");
 	if (*endPtr != 0 || codeInt < 0)
 	{
 		std::cerr << "Config file error: " << code
@@ -157,7 +157,7 @@ int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &ob
 	return (int)EReturnValues::SUCCESS;
 }
 
-/** Parse the content string attached to the cgi directive. Checks if cgi type 
+/** Parse the content string attached to the cgi directive. Checks if cgi type
  * and path are both one word, if not returns an error. If someone tries to add
  * a cgi type that already has a path, overwrites it and gives a warning.
  */
@@ -166,8 +166,8 @@ int LocationConfig::parseCGI(std::string str, std::map<std::string, std::string>
 	int spaceIndex = str.find_first_of(" \n\t\r\v\f");
 	std::string cgiPath = str.substr(spaceIndex);
 	std::string cgiType = str.substr(0, spaceIndex);
-	ft::trimSpace(cgiType);
-	ft::trimSpace(cgiPath);
+	cgiType = ft::trim(cgiType, " \n\t\r\v\f");
+	cgiPath = ft::trim(cgiPath, " \n\t\r\v\f");
 	if (cgiPath.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
 		std::cerr << "Config error: '" << str << "' is not a valid CGI value.\n";
@@ -244,7 +244,7 @@ int		LocationConfig::completeFromServer(ServerConfig server)
 						<< return_.second
 						<< " which also contains a redirect. Queued redirects are not allowed.\n";
 			return (int)EReturnValues::FAILURE_FATAL;
-		}		
+		}
 		return (int)EReturnValues::SUCCESS;
 	}
 	for (auto& p : isDirDefined_)

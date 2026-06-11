@@ -203,7 +203,7 @@ void Client::setRequestStatus(ERequestStatus status)
 
 void Client::setResponseStatus(ERequestStatus status)
 {
-    std::cout << "!!!!!!!!!!!!!!!!!!setting respnse status to: " << (int)status << "\n";
+    std::cout << "!!!!!!!!!!!!!!!!!!setting respnse status to: " << toString(status) << "\n";
 	repStatus_ = status;
 }
 
@@ -218,7 +218,7 @@ void Client::resetRequest(void)
 // {
 //  cExecute_ = HTTPExecute();
 // }
-    
+
 
 void    Client::resetResponse(void)
 {

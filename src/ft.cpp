@@ -184,11 +184,15 @@ namespace ft
 		return random_string.substr(0, size);
 	}
 
-	/** Trims whitespace from start and end of inputStr. */
-	void	trimSpace(std::string &inputStr)
+	std::string_view trim(std::string_view sv, std::string_view delimiters) noexcept
 	{
-		inputStr.erase(inputStr.find_last_not_of(" \n\t\r\v\f") + 1);
-		inputStr.erase(0, inputStr.find_first_not_of(" \n\t\r\v\f"));
+		const std::size_t first = sv.find_first_not_of(delimiters);
+		if (first == std::string_view::npos)
+		{
+			return std::string_view{};
+		}
+		const std::size_t last = sv.find_last_not_of(delimiters);
+		return sv.substr(first, last - first + 1);
 	}
 
 	/** Frees all items in an array. */

@@ -4,6 +4,7 @@
 #include "colors.hpp"
 #include "utils_owen.hpp"
 #include "HTTPParser.hpp"
+#include "logger.hpp"
 
 // /** Main to take arguments from commandline and parse the config file. Should
 //  * be copied to the real final main.
@@ -12,25 +13,25 @@ int main(int argc, char *argv[])
 {
 	if (argc > 2)
 	{
-		std::cerr << "Config error: please only include 1 config file.\n";
+		logger::error("Usage: ./webserv <config file>");
 		return 1;
 	}
 
 	std::ifstream configFile;
 	if (argc == 2)
 	{
-		std::cout << "Going to use config file: " << argv[1] << "\n";
+		logger::debug("Using config file: ", argv[1]);
 		configFile.open(argv[1]);
 	}
 	else
 	{
-		std::cout << "Going to use config file: configs/default.conf\n";
+		logger::debug("No argument given, substituting for: configs/default.conf");
 		configFile.open("configs/default.conf");
 	}
 
 	if (!configFile.is_open())
 	{
-		std::cerr << "Config error: failed to open config file.\n";
+		logger::error("Failed to open config file");
 		return 1;
 	}
 
