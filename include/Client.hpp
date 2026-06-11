@@ -49,6 +49,7 @@ class Client
 		EClientStatus								status_; /*current status of the client*/
 		ERequestStatus								reqStatus_ {ERequestStatus::INCOMPLETE};
 		ERequestStatus								repStatus_{ERequestStatus::INCOMPLETE};
+		bool										server_error_ {false}; // set to 'true' if any part of execute leads to a server error
 	public:
 		Client(const int fd, int serverFD, std::string rootDir);
 		~Client();
@@ -88,6 +89,8 @@ class Client
 		void		appendCGIResponse(std::string data);
 		std::string	getCGIResponse(void) const;
 		void		shutdownCGI(void);
+		bool		getServerError(void) const;
+		void    	setServerError(bool err);
 
 		// status related functions
 		bool			isRequestComplete(void) const;

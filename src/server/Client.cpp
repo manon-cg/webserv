@@ -72,6 +72,16 @@ int Client::getClientPort(void) const
     return clientPort_;
 }
 
+bool    Client::getServerError(void) const
+{
+    return server_error_;
+}
+
+void    Client::setServerError(bool err)
+{
+    server_error_ = err;
+}
+
 // void    Client::setParser(HTTPParser* parser)
 // {
 //     cRequest_ = parser;

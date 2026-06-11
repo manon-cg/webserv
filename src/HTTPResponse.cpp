@@ -225,22 +225,26 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 int HTTPResponse::buildResponse(Client& activeClient)
 {
 	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
-	std::cout << "generating response with status " << toString(e_status_code_) << "\n";
+	// std::cout << "generating response with status " << toString(e_status_code_) << "\n";
 	std::size_t	content_length_;
 
 	// step 1: generate the correct body (for use in header variables)
 	if (was_cgi_)
 	{
-		std::cerr << "Watch out! CGI response not fully implemented.\n";
-		if (buildCgiResponse(activeClient) == -1) response_ = "NO!!!!!!!!!!!!!!!\n";
-		return 0;
+		if (activeClient.getServerError())
+			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+		else if (buildCgiResponse(activeClient) == -1)
+		{
+			std::cerr << "Error: failed to build CGI response from CGI output\n";
+			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+		}
+		else
+			return 0;
 	}
-	else
-	{
-		// std::cout << "Current body: " << body_ << "\n";
-		buildResponseBody();
-		content_length_ = body_.length();
-	}
+	// std::cout << "Current body: " << body_ << "\n";
+	buildResponseBody();
+	content_length_ = body_.length();
+
 
 	response_ = http_version_ + ' ' + toString(e_status_code_) + "\r\n" + "Date: " + http::generateIMFFixdate()
 			  + "\r\n" + "Content-Length: " + std::to_string(content_length_) + "\r\n";
@@ -602,7 +606,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 		std::cerr << "File name you're trying to create already exists!\n"; //CGI event
 		// TODO: instead of exiting here, try to find another name.
 		// theoretically someone could try to create 6 * 10^27 files? but we'd have different problems.
-		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT;
+		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		return;
 	}
 	std::ofstream outfile;
@@ -610,7 +614,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	if (outfile.fail())
 	{
 		std::cerr << "File name you're trying to create didn't open!\n";
-		e_status_code_ = EHTTPStatusCode::IM_A_TEAPOT; // which error would this be?
+		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		return;
 	}
 	// content of the file should be the entire body
@@ -747,24 +751,13 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	std::cout << "target path: " << target_path_ << "\n";
 	std::cout << "path_info_ " << path_info_ << "\n";
 
-
 	int	sv[2];
 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv))
 	{
-		std::cerr << "it broke creating the socketpair\n";
+		std::cerr << "Error: socketpair() failed.\n";
+		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+		activeClient.setServerError(true);
 	}
-	// int input_pipe[2];
-	// int output_pipe[2];
-	// if (pipe(input_pipe) == -1)
-	// {
-	// 	std::cerr << "Error: pipe() failed in CGI POST handler.\n";
-	// 	return ; // return error
-	// }
-	// if (pipe(output_pipe) == -1)
-	// {
-	// 	std::cerr << "Error: pipe() failed in CGI POST handler.\n";
-	// 	return ; // return error
-	// }
 
 	generateEnv();
 	for (auto i : envp_vec_)
@@ -773,6 +766,12 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	}
 	pid_t pid = fork();
 
+	if (pid < 0)
+	{
+		std::cerr << "Error: fork() failed.\n";
+		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+		activeClient.setServerError(true);
+	}
 	if (pid == 0)
 	{
 		// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
@@ -786,7 +785,6 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		if (::chdir(activeDirectory.c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
-			// set status code outside?
 			exit(1);
 		}
 		ft::printCwd();
@@ -819,22 +817,8 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		// write(input_pipe[1], "hello", 5);
 		//::close(sv[1]);
 
-		//std::string childContent;
-		// if (CGI::readFromPipe(sv[0], childContent) < 0)
-		// {
-		// 	std::cerr << "handlePOST read() fail!\n";
-		// 	return ; // error code!
-		// }
-		//std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
-		// child content should be stored in response -> can contain headers & a body
-		// cgi.setCgiResponse(childContent);
-		/** for response builder, it seems more practical to store cgi response in execute
-		object instead of cgi object */
-		//response_body_ = childContent;
-
 		return;
 	}
-	// maybe add a status code if fork fails?
 }
 
 void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
