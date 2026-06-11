@@ -4,10 +4,10 @@
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
+#include "logger.hpp"
 #include <assert.h>
 #include <charconv>
 #include <utility>
-#include "logger.hpp"
 
 HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 	request_(request),
@@ -354,7 +354,6 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		e_message_body_type_ = EMessageBody::NONE;
 		return true;
 	}
-
 
 	logger::trace("Checking Content-Type");
 	auto content_type = field_line_map_.find("Content-Type");
