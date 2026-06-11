@@ -17,7 +17,7 @@ HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 
 HTTPParser::HTTPParser()
 {
-	std::cerr << "default constructor httpparser\n";
+	logger::trace("Default HTTPParser Constructor");
 }
 
 void HTTPParser::appendMessageBody(std::string_view data) noexcept
@@ -52,7 +52,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			const std::size_t request_line_len = request_.find("\r\n");
 			request_line_ = std::string_view(request_.data(), request_line_len);
 
-			logger::trace("Parsing req. line");
+			logger::trace("Parsing request line");
 			result = checkResult(parseRequestLine());
 			if (result != true)
 			{
@@ -475,9 +475,9 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
  */
 void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 {
-	std::cout << "request_target_: " << request_target_ << "\n";
+	logger::debug("request_target_: ", request_target_);
 	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
-	std::cout << "now going to check if '" << requestLoc << "' is a valid location.\n";
+	logger::trace("Checking if '", requestLoc, "' is a valid location");
 	for (LocationConfig& location : locationVec_)
 	{
 		// std::cout << "Location: " << location.getName() << "\n";
@@ -486,7 +486,7 @@ void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 		{
 			request_location_ = location; // TODO: throw this into another function where we check returns!
 			valid_location_ = true;
-			std::cout << "found a matching location\n";
+			logger::trace("Matching location found");
 			// request_location_->printLocation();
 		}
 		// TODO: do some handling for infinite return loop there as well !
