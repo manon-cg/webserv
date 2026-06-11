@@ -523,7 +523,7 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	while (std::getline(infile, line)) response_body_ += line += "\n";
 	// check success of creating body? in case we need to change the status code from SUCCESS
 	infile.close();
-	std::cout << "resopnsebody at the end of GET: " << response_body_ << "\n";
+	std::cout << "resopnsebody at the end of GET: " << "\n";
 	// store content type for response header
 	std::string extension = ft::getFileExtension(target_path_.string());
 	content_type_ = getContentTypeFromExtension(extension);
