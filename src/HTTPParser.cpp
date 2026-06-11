@@ -165,10 +165,9 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 
-	// TODO: IMPLEMENT THIS AGAIN! need to get access to max uri, which is not in config
-	// presumably it's just a global somewhere?
-	// if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
-	// 	return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+	if (request_target_len > static_cast<std::size_t>(Config::uri_limit))
+		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
 	logger::debug("Request target: ", request_target_);

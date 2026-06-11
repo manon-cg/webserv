@@ -159,11 +159,6 @@ int Server::getBodyLimit() const
 	return bodyLimit_;
 }
 
-int Server::getURILimit() const
-{
-	return URILimit_;
-}
-
 int Server::getFieldlineLimit() const
 {
 	return fieldlineLimit_;
