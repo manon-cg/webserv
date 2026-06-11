@@ -16,6 +16,7 @@
 #include <expected>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include "logger.hpp"
 
 // Replace std::vector<pollfd> with epoll file descriptor
 // Use epoll_create() to initialize
@@ -199,7 +200,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			// //switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
 			if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
 			{
-				std::cout << "DEBUG: CGI request found\n";
+				logger::debug("CGI request found");
 				epoll_event	ev;
 				ev.events = EPOLLIN;
 				ev.data.fd = activeClient.getCgiFD();
@@ -207,7 +208,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			}
 			else
 			{
-				std::cout << "DEBUG: regular request found\n";
+				logger::debug("Regular request found");
 				epoll_event	ev;
 				ev.events = EPOLLOUT;
 				ev.data.fd = active_fd;
@@ -269,7 +270,7 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 		activeClient.resetRequest();
 		activeClient.resetResponse();
 
-		std::cout << "Response sent, resetting fd\n";
+		logger::trace("Response sent, resetting fd");
 		epoll_event	ev;
 		ev.events = EPOLLIN;
 		ev.data.fd = active_fd;
@@ -281,7 +282,7 @@ std::map<int, Server>	start_servers(int epoll_fd)
 {
 	std::map<int, Server>	serverList;
 
-	std::cout << "Starting server loop\n";
+	logger::trace("Starting server loop");
 	for (int i = 0; i < Config::getServerCount(); i++)
 	{
 		auto	serverConfig = Config::getServerOnIndex(i);

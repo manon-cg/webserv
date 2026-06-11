@@ -4,10 +4,10 @@
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
+#include "logger.hpp"
 #include <assert.h>
 #include <charconv>
 #include <utility>
-#include "logger.hpp"
 
 HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 	request_(request),
@@ -17,7 +17,7 @@ HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 
 HTTPParser::HTTPParser()
 {
-	std::cerr << "default constructor httpparser\n";
+	logger::trace("Default HTTPParser Constructor");
 }
 
 void HTTPParser::appendMessageBody(std::string_view data) noexcept
@@ -52,7 +52,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 			const std::size_t request_line_len = request_.find("\r\n");
 			request_line_ = std::string_view(request_.data(), request_line_len);
 
-			logger::trace("Parsing req. line");
+			logger::trace("Parsing request line");
 			result = checkResult(parseRequestLine());
 			if (result != true)
 			{
@@ -165,10 +165,9 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::extractRequestTarget() noexcept
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 
-	// TODO: IMPLEMENT THIS AGAIN! need to get access to max uri, which is not in config
-	// presumably it's just a global somewhere?
-	// if (request_target_len > static_cast<std::size_t>(Config::serverVec_[server_idx_]))
-	// 	return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+	if (request_target_len > static_cast<std::size_t>(Config::uri_limit))
+		return std::unexpected(EHTTPStatusCode::URI_TOO_LONG);
+
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
 
 	logger::debug("Request target: ", request_target_);
@@ -356,7 +355,6 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::validateFieldLines() noexcept
 		return true;
 	}
 
-
 	logger::trace("Checking Content-Type");
 	auto content_type = field_line_map_.find("Content-Type");
 	if (content_type == field_line_map_.end()) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
@@ -475,9 +473,9 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
  */
 void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 {
-	std::cout << "request_target_: " << request_target_ << "\n";
+	logger::debug("request_target_: ", request_target_);
 	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
-	std::cout << "now going to check if '" << requestLoc << "' is a valid location.\n";
+	logger::trace("Checking if '", requestLoc, "' is a valid location");
 	for (LocationConfig& location : locationVec_)
 	{
 		// std::cout << "Location: " << location.getName() << "\n";
@@ -486,7 +484,7 @@ void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
 		{
 			request_location_ = location; // TODO: throw this into another function where we check returns!
 			valid_location_ = true;
-			std::cout << "found a matching location\n";
+			logger::trace("Matching location found");
 			// request_location_->printLocation();
 		}
 		// TODO: do some handling for infinite return loop there as well !

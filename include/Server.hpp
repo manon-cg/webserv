@@ -20,7 +20,6 @@ class	Server
 	std::map<int, Client>	clients_;
 	std::vector<LocationConfig>	locations_;
 	int						bodyLimit_ {8192};
-	int						URILimit_ {2048};
 	int						fieldlineLimit_ {8192};
 	std::vector<std::string> 	allowed_methods_;
 	std::string				index_;
@@ -51,7 +50,6 @@ class	Server
 		const std::map<int, Client>&	getClients() const;
 		int								getClientCount() const;
 		int								getBodyLimit() const;
-		int								getURILimit() const;
 		int								getFieldlineLimit() const;
 		std::vector<std::string>		getMethods() const;
 		std::string						getIndex() const;
