@@ -99,7 +99,6 @@ class HTTPResponse
 		std::string_view	request_field_line_;
 		EHTTPStatusCode status_code_from_parser_;
 		std::string request_target_;
-		std::string path_info_request_target_;
 		std::size_t	request_content_length_;
 		std::string	query_string_ {""};
 
@@ -116,6 +115,7 @@ class HTTPResponse
 		bool was_cgi_{false};
 		std::string	error_page_file_path_; // stores the filepath if a pre-defined error page is grabbed
 		std::filesystem::path target_path_;
+		std::string	path_info_ {""};
 
 		// functions
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
@@ -124,6 +124,7 @@ class HTTPResponse
 		void generateEnvRemaining() noexcept;
 
 		void	storeQueryString(std::string_view total_target);
+		void	storeTargetPathAndInfo();
 
 		void handlePOST(std::string activeDirectory, Client& activeClient) noexcept;
 		void handleGET(std::string activeDirectory, Client& activeClient);
