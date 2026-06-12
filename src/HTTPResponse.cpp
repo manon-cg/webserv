@@ -156,11 +156,12 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	std::stringstream cgiStream(activeClient.getCGIResponse());
 	std::string line;
 
-	// if (!HTTPRules::isDocumentResponse(cgi_output_))
-	// {
-	// 	std::cerr << "ERROR: cgi response not well-formatted\n";
-	// 	return -1;
-	// }
+	if (!HTTPRules::isDocumentResponse(activeClient.getCGIResponse()))
+	{
+		logger::info("CGI response is not well-formatted.\n");
+		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+		return -1;
+	}
 	// std::cout << "Made it through 'isdocumentresponse'!\n";
 
 	std::cout << "cgiStream holds : " << cgiStream.str() << std::endl;
@@ -570,22 +571,21 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 		return;
 	}
 	std::string upload_path_ = Config::serverVec_[server_idx_].getUploadPath();
-	// overwrite upload_path with the one from location if relevant
-	// if (valid_location_) upload_path_ = request_location_.getUploadPath();
-
+	if (valid_location_)
+		upload_path_ = request_location_.getUploadPath();
 	upload_path_ = std::filesystem::relative(upload_path_, "/"); // clip / off the path
 	std::cout << "upload path: " << upload_path_ << "\n";
 	// check if upload_path folder exists in case there needs to be an error
 	if (!std::filesystem::exists(upload_path_))
 	{
-		logger::error("UPLOAD path does not exist.\n");
+		logger::info("UPLOAD path does not exist.\n");
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		// other response stuff stored?
 		return;
 	}
 	if (::access(upload_path_.c_str(), W_OK) != 0)
 	{
-		logger::error("UPLOAD path does not have write permissions.\n");
+		logger::info("UPLOAD path does not have write permissions.\n");
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 		return;
 	}
@@ -674,7 +674,6 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		return ;
 	}
 
-
 	generateEnv();
 	for (auto i : envp_vec_)
 	{
@@ -759,7 +758,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	int	sv[2];
 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv))
 	{
-		std::cerr << "Error: socketpair() failed.\n";
+		logger::error("socketpair() failed.\n");
 		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		activeClient.setServerError(true);
 	}
@@ -773,7 +772,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 
 	if (pid < 0)
 	{
-		std::cerr << "Error: fork() failed.\n";
+		logger::error("fork() failed.\n");
 		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		activeClient.setServerError(true);
 	}
@@ -848,17 +847,17 @@ void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 	std::cout << "Deleting target path: " << target_path_ << "\n";
 	if (!std::filesystem::exists(target_path_))
 	{
-		logger::error("DELETE target does not exist\n");
+		logger::info("DELETE target does not exist\n");
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 	}
 	else if (std::filesystem::is_directory(target_path_))
 	{
-		logger::error("DELETE target does not have write permissions\n");
+		logger::info("DELETE target does not have write permissions\n");
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
 	else if (::access(target_path_.c_str(), W_OK) != 0)
 	{
-		logger::error("DELETE Target does not have write permissions\n");
+		logger::info("DELETE Target does not have write permissions\n");
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
 	else
