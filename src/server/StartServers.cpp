@@ -253,7 +253,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 		// if BAD_REQUEST - do stuff
 		if (activeClient.getRequestStatus() == ERequestStatus::COMPLETE)
 		{
-			std::cout << "Parsing request" << std::endl;
+			// std::cout << "Parsing request" << std::endl;
 			//processHTTPRequest(activeClient, server.getServerIndex());
 			activeClient.parseRequest(server.getServerIndex());
 			// if (!currentStatus.hasvalue())
@@ -262,7 +262,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			activeClient.executeRequest();
 			if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
 			{
-				std::cout << "DEBUG: CGI request found\n";
+				// std::cout << "DEBUG: CGI request found\n";
 				epoll_event	ev = {};
 				ev.events = EPOLLIN;
 				ev.data.fd = activeClient.getCgiFD();
@@ -271,7 +271,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			}
 			else
 			{
-				std::cout << "DEBUG: regular request found\n";
+				// std::cout << "DEBUG: regular request found\n";
 				activeClient.prepareResponse();
 				activeClient.setResponseStatus(ERequestStatus::COMPLETE);
 				epoll_event	ev = {};
@@ -288,7 +288,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	char	buffer[4096];
 	ssize_t	bytes_read = read(activeClient.getCgiFD(), buffer, sizeof(buffer) -1);
 
-	std::cout << "CGI event\n";
+	// std::cout << "CGI event\n";
 	if (bytes_read < 0)
 	{
 		// if something goes wrong
