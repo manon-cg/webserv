@@ -473,22 +473,37 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 	e_request_status_ = e_request_status;
 }
 
+void	HTTPParser::handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name)
+{
+	logger::debug("Redirecting to ", new_name);
+	for (LocationConfig& location : location_vec)
+	{
+		if (new_name == location.getName())
+			request_location_ = location;
+	}
+}
+
 /** Go through locations in locationVec, if their name matches the location
  * of the request, store that location config in the requestLocation_ variable.
  */
-void HTTPParser::setLocation(std::vector<LocationConfig> locationVec_)
+void HTTPParser::setLocation(std::vector<LocationConfig> location_vec)
 {
 	logger::debug("request_target_: ", request_target_);
 	std::string requestLoc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
 	logger::trace("Checking if '", requestLoc, "' is a valid location");
-	for (LocationConfig& location : locationVec_)
+	for (LocationConfig& location : location_vec)
 	{
 		// std::cout << "Location: " << location.getName() << "\n";
 		// std::cout << location.getName() << " vs " << requestLoc << "\n";
 		if (requestLoc == location.getName())
 		{
-			request_location_ = location; // TODO: throw this into another function where we check returns!
 			valid_location_ = true;
+			if (location.getReturn().second != "")
+			{
+				handleRedirect(location_vec, location.getReturn().second);
+			}
+			else
+				request_location_ = location;
 			logger::trace("Matching location found");
 			// request_location_->printLocation();
 		}
@@ -555,7 +570,7 @@ std::size_t HTTPParser::getContentLength() const
 
 LocationConfig HTTPParser::getLocation() const
 {
-	std::cout << "now trying to return location\n";
+	std::cerr << "now trying to return location\n";
 	return request_location_;
 }
 

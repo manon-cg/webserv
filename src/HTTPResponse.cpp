@@ -75,9 +75,10 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
 	page_content += toString(e_status_code_);
+	page_content += "</h1>\n";
 	if (extraBody != "")
 		page_content += "<p>" + extraBody + "</p>\n";
-	page_content += "</h1>\n<img src=\"https://http.cat/images/";
+	page_content += "<img src=\"https://http.cat/images/";
 	page_content += std::to_string(toInt(e_status_code_));
 	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
@@ -130,15 +131,14 @@ int HTTPResponse::buildResponseBody()
 		return 0;
 	}
 
-	std::string extra_body_content;
 	switch (e_status_code_)
 	{
 		case EHTTPStatusCode::BAD_REQUEST:
-			extra_body_content = "This is where we'd write WHY the request failed (what info was invalid/missing?)";
+			extra_body_content_ = "This is where we'd write WHY the request failed (what info was invalid/missing?)"; // TODO
 			break;
 		default: break;
 	}
-	body_ = buildGenericErrorPage(extra_body_content);
+	body_ = buildGenericErrorPage(extra_body_content_);
 	content_type_ = "text/html";
 	return 0;
 }
@@ -524,7 +524,9 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 		return;
 	}
 	EHandleDirReturn returnVal = EHandleDirReturn::STORED_FILE;
-	if (request_target_.back() == '/') // requested resource is a directory
+	logger::debug("Request target nefore directory check: ", request_target_);
+	logger::debug("Target path: ", target_path_);	
+	if (request_target_.back() == '/' || request_target_ == "") // requested resource is a directory
 	{
 		returnVal = handleDirectory(activeDirectory); // UNCLIPPED
 		if (returnVal == EHandleDirReturn::NONE_AVAILABLE) return;
@@ -544,7 +546,6 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 
 	if (!std::filesystem::exists(target_path_))
 	{
-		std::cerr << "ERROR (remove message): GET request file not opened\n";
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		return;
 	}
@@ -552,7 +553,8 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	infile.open(target_path_);
 	if (infile.fail())
 	{
-		e_status_code_ = EHTTPStatusCode::FORBIDDEN; // or NOT_FOUND if we want privacy
+		extra_body_content_ = "Target exists but failed to open.";
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 		return;
 	}
 	std::string line;
@@ -605,6 +607,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	{
 		logger::info("UPLOAD path does not have write permissions.\n");
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+		extra_body_content_ = "Upload path does not have write permissions.";
 		return;
 	}
 	// extension can be based on the file type passed by request header
@@ -723,8 +726,8 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		// find another way to make the inputs so we don't malloc stuff
 		char *cmds[3];
 
-		cmds[0] = strdup(cgi_path_.c_str());
-		cmds[1] = strdup(target_path_.c_str());
+		cmds[0] = ::strdup(cgi_path_.c_str());
+		cmds[1] = ::strdup(target_path_.c_str());
 		cmds[2] = NULL;
 		if (::execve(cgi_path_.c_str(), cmds, getEnvp().data()) < 0)
 		{
@@ -755,7 +758,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		i think we should probably read the entire thing since we don't know
 		when body starts? and then figure it out on parsing
 		*/
-		close(sv[1]);
+		::close(sv[1]);
 		activeClient.configureCgi(sv[0], pid, std::chrono::steady_clock::now());
 		activeClient.setStatusProcessing();
 		return;
@@ -870,12 +873,14 @@ void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 	}
 	else if (std::filesystem::is_directory(target_path_))
 	{
-		logger::info("DELETE target does not have write permissions\n");
+		logger::info("DELETE target is a directory\n");
+		extra_body_content_ = "Delete target is a directory.";
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
 	else if (::access(target_path_.c_str(), W_OK) != 0)
 	{
 		logger::info("DELETE Target does not have write permissions\n");
+		extra_body_content_ = "Delete target does not have write permissions.";
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
 	else

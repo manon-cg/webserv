@@ -100,6 +100,8 @@ class HTTPParser
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value,
 									   unsigned char delimiter = ',') noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
+		void	handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name);
+		
 };
 
 #endif /* HTTPParser_HPP */
