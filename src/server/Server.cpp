@@ -45,7 +45,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 		std::cerr << "fcntl failed\n";
 		return 1;
 	}
-	epoll_event ev;
+	epoll_event ev = {};
 	ev.events = EPOLLIN;
 	ev.data.fd = new_client;
 	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, new_client, &ev) == -1)
@@ -63,6 +63,11 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 
 std::map<int, Client>::iterator Server::removeClient(int fd)
 {
+	auto target = clients_.find(fd);
+	if (target->second.hasCGIRunning())
+	{
+		target->second.resetCGI();
+	}
 	return clients_.erase(clients_.find(fd));
 }
 
