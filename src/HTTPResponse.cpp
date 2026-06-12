@@ -39,7 +39,7 @@ void	HTTPResponse::storeQueryString(std::string_view total_target)
 /** Construct a HTTPResponse object out of a HTTPParser object. */
 HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 {
-	std::cout << "Response constructor.\n";
+	logger::trace("Response constructor");
 	// grab from parser
 	valid_location_ = parser->getValidLocation();
 	if (valid_location_)
@@ -59,7 +59,7 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 	// grab from client
 	client_address_ = clientAddress;
 
-	std::cerr << "Created response with req_target_: " << request_target_ << "\n";
+	logger::debug("Created response with request_target_: ", request_target_);
 }
 
 HTTPResponse::HTTPResponse()
@@ -120,7 +120,7 @@ int HTTPResponse::buildResponseBody()
 {
 	if (response_body_.length() > 0)
 	{
-		std::cout << "Body already exists.\n"; // this would happen in GET requests
+		logger::debug("Body already exists.");
 		body_ = response_body_;
 		return 0;
 	}
@@ -227,7 +227,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 int HTTPResponse::buildResponse(Client& activeClient)
 {
 	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
-	// std::cout << "generating response with status " << toString(e_status_code_) << "\n";
+	logger::debug("Generate response with: ", toString(e_status_code_));
 	std::size_t	content_length_;
 
 	// step 1: generate the correct body (for use in header variables)
@@ -276,7 +276,20 @@ int HTTPResponse::buildResponse(Client& activeClient)
 			response_ += "\r\n";
 			break;
 		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE:
-			// TODO: use an Accept-Post header: application/json; charset=UTF-8
+			{
+				response_ += "Accept-Post: ";
+				std::size_t idx = 0;
+				for (auto mime_type : http::supported_content_types)
+				{
+					if (idx > 0)
+					{
+						response_ += ", ";
+					}
+					response_ += mime_type;
+					idx += 1;
+				}
+				response_ += "\r\n";
+			}
 			break;
 		default: break;
 	}
@@ -336,7 +349,7 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 	// turn e_method into string
 	std::string methodString = toString(e_method);
 
-	std::cout << "Method being checked: " << methodString << " with nbr " << (int)e_method << "\n";
+	logger::debug("Method: ", methodString);
 
 	// (void)Config::serverVec_[server_idx_].getMethods().begin();
 
@@ -367,7 +380,7 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method,
 		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
 		return;
 	}
-	std::cerr << "Going to check valid locations\n";
+	logger::trace("Checking valid locations");
 	if (valid_location_)
 	{
 		activeDirectory = request_location_.getRoot();
@@ -377,21 +390,21 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method,
 		updateRequestTarget(request_location_.getName());
 		std::cout << "request target is now: '" << request_target_ << "'\n";
 	}
-	std::cerr << "Going to check activeDir\n";
+	logger::trace("Checking activeDirectory");
 	if (activeDirectory.compare("/")) activeDirectory = std::filesystem::relative(activeDirectory, "/");
 	switch (e_method)
 	{
 		case EMethod::GET:
-			std::cout << "executeRequest found: GET!\n";
+			logger::trace("ExecuteRequest found: GET");
 			handleGET(activeDirectory, activeClient);
 			break;
 		case EMethod::HEAD: break;
 		case EMethod::POST:
-			std::cout << "executeRequest found: POST!\n";
+			logger::trace("ExecuteRequest found: POST");
 			handlePOST(activeDirectory, activeClient);
 			break;
 		case EMethod::DELETE:
-			std::cout << "executeRequest found: DELETE!\n";
+			logger::trace("ExecuteRequest found: DELETE");;
 			handleDELETE(activeDirectory);
 			break;
 		default: break;
@@ -422,7 +435,7 @@ std::filesystem::path HTTPResponse::getTargetPath() const
 /** TODO: split between handledirget and handledirpost? */
 HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeDirectory)
 {
-	std::cout << "In handledirectory\n";
+	logger::info("handleDirectory begin");
 	std::filesystem::path fullDir;
 	if (request_target_ != "/")
 	{
@@ -430,8 +443,8 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 	}
 	else
 		fullDir = std::filesystem::path(activeDirectory);
-	std::cout << "full dir we're going for: " << fullDir << "\n";
-	std::cout << "active dir: " << activeDirectory << "\n";
+	logger::debug("Targeted directory: ", fullDir);
+	logger::debug("Active directory: ", activeDirectory);
 	if (!std::filesystem::exists(fullDir))
 	{
 		std::cout << "directory not found!\n";
@@ -449,11 +462,11 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 		else
 			index_file = Config::serverVec_[server_idx_].getIndex();
 		std::filesystem::path fullPath = fullDir / index_file;
-		std::cout << "now looking for the file: " << index_file << "\n";
+		logger::debug("Looking for File: ", index_file);
 		if (std::filesystem::exists(fullPath))
 		{
 			target_path_ = fullPath.string();
-			std::cout << "target_path is now: " << target_path_ << "\n";
+			logger::debug("Target path: ", target_path_);
 			return EHandleDirReturn::STORED_FILE;
 		}
 
@@ -487,24 +500,24 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 
 		// if none of those, 404? TODO: check that this is passed on outside
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+		logger::info("handleDirectory end");
 		return EHandleDirReturn::NONE_AVAILABLE;
 	}
 }
 
 void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 {
-	std::cout << "Inside handle GET trying to GET: " << request_target_ << "\n";
+	logger::info("handleGet Start");
+	logger::trace("From handleGet trying to GET: ", request_target_);
 
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
-	std::cout << "EXTENSION FOUND: " << target_extension << "\n";
-	// std::cout << "found: " << (request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end()) << "\n";
-
+	logger::debug("Extension found: ", target_extension);
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
 		&& (request_location_.getCgiTypes()[target_extension] != ""))
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
-		std::cout << "stored cgi path: " << cgi_path_ << "\n";
+		logger::debug("cgi path: ", cgi_path_);
 		was_cgi_ = true;
 		handleGetCgi(activeDirectory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
@@ -519,15 +532,15 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	else
 	{
 		target_path_ =  std::filesystem::path(activeDirectory) / request_target_;
-		target_path_ = std::filesystem::relative(target_path_, "/");
-		std::cout << "request target: " << request_target_ << " & target_path: " << target_path_ << "\n";
+		logger::debug("Request target: ", request_target_);
+		logger::debug("Target path: ", target_path_);
 	}
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
 	{
 		return; // with a code to demonstrate we have a response body now
 	}
 
-	std::cout << "trying to open: " << target_path_ << "\n";
+	logger::debug("Opening: ", target_path_);
 
 	if (!std::filesystem::exists(target_path_))
 	{
@@ -546,10 +559,15 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	while (std::getline(infile, line)) response_body_ += line += "\n";
 	// check success of creating body? in case we need to change the status code from SUCCESS
 	infile.close();
-	std::cout << "resopnsebody at the end of GET: " << "\n";
+
+	// TODO: not important, but response_body_ will sometimes print stuff that wrecks the terminal output
+	// Remove later or fix the issue.
+	// std::cout << "resopnsebody at the end of GET: " << "\n";
+
 	// store content type for response header
 	std::string extension = ft::getFileExtension(target_path_.string());
 	content_type_ = getContentTypeFromExtension(extension);
+	logger::info("handleGet End");
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should

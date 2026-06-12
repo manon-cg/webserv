@@ -2,6 +2,7 @@
 #include "Config.hpp"
 #include <iostream>
 #include <signal.h>
+#include "logger.hpp"
 //#include "colors.hpp"
 
 Client::Client(const int fd, int serverFD, std::string rootDir) :
@@ -161,7 +162,9 @@ int Client::addResponse(const std::string output)
 
 bool Client::isRequestComplete() const
 {
-    std::cout << request_ << std::endl;
+	logger::info("Request start");
+	logger::trace("\n", request_);
+	logger::info("Request end");
     if (request_.find("\r\n\r\n") != request_.npos) return true;
     return false;
 }
@@ -213,7 +216,7 @@ void Client::setRequestStatus(ERequestStatus status)
 
 void Client::setResponseStatus(ERequestStatus status)
 {
-    std::cout << "!!!!!!!!!!!!!!!!!!setting respnse status to: " << toString(status) << "\n";
+	logger::trace("Setting response status to: ", toString(status));
 	repStatus_ = status;
 }
 

@@ -7,6 +7,7 @@
 #include <fstream> // for getline()
 #include <sstream> // for stringstream
 #include <algorithm> // for count;
+#include "logger.hpp"
 
 /** Parse one line from the server context by splitting into directive name and
  * content, finding if the directive is in the set of server directives, and
@@ -227,9 +228,7 @@ int		LocationConfig::completeFromServer(ServerConfig server)
 {
 	if (isDirDefined_[ELocationDirectives::RETURN])
 	{
-		std::cout << "Warning: since " << name_
-				<< " contains a return value, "
-				<< "no other values from this context will be used.\n";
+		logger::warn(name_, " contains a return value. No other values from this context will be used");
 		// std::cerr << "location return is set to: " << return_.second << "\n";
 		int loc_index = server.getLocationIndex(return_.second);
 		if (loc_index == -1)

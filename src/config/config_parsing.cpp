@@ -7,6 +7,7 @@
 #include <map>
 #include <sstream> // for stringstream
 #include <stdexcept>
+#include "logger.hpp"
 
 /** Parse the content string attached to the autoindex directive. Anything other
  * than on or off is not allowed.
@@ -19,8 +20,7 @@ int parseAutoIndex(std::string str, bool& objAutoIndex)
 		objAutoIndex = false;
 	else
 	{
-		std::cerr << "Config file error: '" << str
-				  << "' is not an acceptable argument for autoindex.\n";
+		logger::error("Autoindex: '", str, "' is an invalid argument");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
@@ -29,10 +29,10 @@ int parseAutoIndex(std::string str, bool& objAutoIndex)
 /** Parses the client_max_body_size and stores it as a long long. Returns an
  * error if the input contains non-digits other than the allowed units, or is negative.
  */
-int parseMaxSize(std::string str, long long& objMaxSize)
+int parseMaxSize(std::string str, long long& obj_max_size)
 {
 	char*     endPtr;
-	long long maxSize = std::strtoll(str.c_str(), &endPtr, 10);
+	long long max_size = std::strtoll(str.c_str(), &endPtr, 10);
 
 	if (*endPtr != 0)
 	{
@@ -40,29 +40,27 @@ int parseMaxSize(std::string str, long long& objMaxSize)
 		unit = ft::trim(unit, " \n\t\r\v\f");
 		// check if it's valid
 		if (!unit.compare("MB"))
-			maxSize = maxSize * pow(10, 6);
+			max_size = max_size * pow(10, 6);
 		else if (!unit.compare("kB"))
-			maxSize = maxSize * pow(10, 3);
+			max_size = max_size * pow(10, 3);
 		else if (!unit.compare("MiB") || !unit.compare("M"))
-			maxSize = maxSize * pow(2, 20);
+			max_size = max_size * pow(2, 20);
 		else if (!unit.compare("KiB") || !unit.compare("K"))
-			maxSize = maxSize * pow(2, 10);
+			max_size = max_size * pow(2, 10);
 		else
 		{
-			std::cerr << "Config file error: '" << str
-					  << "' is not an acceptable argument for client_max_body_size.\n";
+			logger::error("client_max_body_size: '", str, "is an invalid value");
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}
 
 	// TODO: add a max max_size if we want
-	if (maxSize < 0)
+	if (max_size < 0 || max_size > 100'000'000)
 	{
-		std::cerr << "Config file error: client_max_body_size needs to be "
-				  << "a positive number.\n";
+		logger::error("client_max_body_size: '", max_size, "' must be between 0 and 100000000");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	objMaxSize = maxSize;
+	obj_max_size = max_size;
 	return (int)EReturnValues::SUCCESS;
 }
 
@@ -85,7 +83,7 @@ int parseAllowMethods(std::string str, std::vector<std::string>& objMethods)
 			methods.push_back(currentMethod);
 		else
 		{
-			std::cerr << currentMethod << " is not an allowed method (only GET, POST, DELETE, HEAD).";
+			logger::error(currentMethod, " is an invalid method");
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}
@@ -117,16 +115,12 @@ int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
 			currentMap.emplace(codeInt, page);
 		else
 		{
-			std::cerr << "Config file error: "
-					  << "Make sure to only include valid ints in the 100, 200, 300,"
-					  << " 400 and 500 ranges for the error pages.\n";
+			logger::error("error_page: '", codeInt, "' is an invalid value");
 		}
 	}
 	if (!codeInt)
 	{
-		std::cerr << "Config file error: "
-				  << "Make sure to only include valid ints in the 100, 200, 300,"
-				  << " 400 and 500 ranges for the error pages.\n";
+		logger::error("error_page: '", codeInt, "' is an invalid value");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	return (int)EReturnValues::SUCCESS;

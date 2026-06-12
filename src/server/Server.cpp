@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <sys/epoll.h>
 #include "Server.hpp"
+#include "logger.hpp"
 
 Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort_(port)
 {
@@ -38,7 +39,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 	inet_ntop(AF_INET, &client_addr.sin_addr, ip_string, INET_ADDRSTRLEN);
 	std::string client_ip(ip_string);
 	int	client_port = ntohs(client_addr.sin_port);
-	std::cout << "New client connected: " << client_ip << ":" << client_port << std::endl; 
+	logger::debug("New client connected: ", client_ip, ":", client_port);
 	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
 	{
 		std::cerr << "fcntl failed\n";
@@ -52,7 +53,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 		std::cerr << "epoll_ctl failed\n";
 		return 1;
 	}
-	std::cerr << "Creating a client with root: " << getRoot() << "\n";
+	logger::debug("Create client with root: ", getRoot());
 	Client newClient(new_client, getServerFD(), getRoot());
 	newClient.setClientAddress(client_ip);
 	newClient.setClientPort(client_port);
@@ -135,7 +136,7 @@ std::vector<LocationConfig> Server::getLocations() const
 
 // LocationConfig Server::getLocationOnIndex(int index) const
 // {
-//		Leaving this empty for now, as I am not sure this is the right approach	
+//		Leaving this empty for now, as I am not sure this is the right approach
 // }
 
 std::map<int, Client>& Server::getClients()
@@ -156,11 +157,6 @@ int Server::getClientCount() const
 int Server::getBodyLimit() const
 {
 	return bodyLimit_;
-}
-
-int Server::getURILimit() const
-{
-	return URILimit_;
 }
 
 int Server::getFieldlineLimit() const
