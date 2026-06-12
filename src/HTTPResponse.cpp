@@ -542,7 +542,10 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 		return; // with a code to demonstrate we have a response body now
 	}
 
-	logger::debug("Opening: ", target_path_);
+	// logger::debug("Opening: ", target_path_);
+	if (target_path_.c_str()[0] == '/')
+		target_path_ = std::filesystem::relative(target_path_, "/");
+	logger::debug("Opening2: ", target_path_);
 
 	if (!std::filesystem::exists(target_path_))
 	{
@@ -647,10 +650,8 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	// std::cout << "going to write into file!!!: " << request_body_ << "\n";
 	outfile << request_body_;
 	// TODO: any other relevant info from headers that should be put in the file?
-	created_post_ = new_file_path; /* if possible, prefix with 'localhost:8080/' equivalent
-									* could get it from parser (hostname + port), or directly from server (client?)
-									* if the new structure allows it.
-									*/
+	created_post_ = new_file_path;
+	created_post_ = "/" + created_post_;
 	e_status_code_ = EHTTPStatusCode::CREATED;
 }
 
