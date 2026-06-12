@@ -18,6 +18,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <wait.h>
+#include "logger.hpp"
 
 /** Checks the request target provided by parser, and checks if it contains a
  * query string or not. Stores the request_target_ and query_string_ separately
@@ -78,7 +79,7 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 		page_content += "<p>" + extraBody + "</p>\n";
 	page_content += "</h1>\n<img src=\"https://http.cat/images/";
 	page_content += std::to_string(toInt(e_status_code_));
-	page_content += ".jpg\" alt=\"http.cat error\" width=\"750\" height=\"600\">";
+	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
 	return page_content;
 }
@@ -568,8 +569,6 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
-	std::cout << "handlePOST non-cgi time (not doing anything yet)\n";
-
 	std::string upload_path_ = Config::serverVec_[server_idx_].getUploadPath();
 	// overwrite upload_path with the one from location if relevant
 	// if (valid_location_) upload_path_ = request_location_.getUploadPath();
@@ -579,9 +578,15 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	// check if upload_path folder exists in case there needs to be an error
 	if (!std::filesystem::exists(upload_path_))
 	{
-		std::cerr << "upload path not found!\n";
-		e_status_code_ = EHTTPStatusCode::NOT_FOUND; // or diff error?
+		logger::error("UPLOAD path does not exist.\n");
+		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		// other response stuff stored?
+		return;
+	}
+	if (::access(upload_path_.c_str(), W_OK) != 0)
+	{
+		logger::error("UPLOAD path does not have write permissions.\n");
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 		return;
 	}
 	// extension can be based on the file type passed by request header
@@ -830,6 +835,7 @@ void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
 		std::cout << "CGI Delete not implemented\n";
+		e_status_code_ = EHTTPStatusCode::NOT_IMPLEMENTED; // TODO: or do we just delete as normal?
 		// was_cgi_ = true;
 
 		// cgi_path_ = request_location_.getCgiTypes()[target_extension];
@@ -838,20 +844,22 @@ void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 		return;
 	}
 	target_path_ = activeDirectory + request_target_;
+	target_path_ = std::filesystem::relative(target_path_, "/");
 	std::cout << "Deleting target path: " << target_path_ << "\n";
 	if (!std::filesystem::exists(target_path_))
 	{
-		std::cout << "File doesn't exist\n";
+		logger::error("DELETE target does not exist\n");
+		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 	}
 	else if (std::filesystem::is_directory(target_path_))
 	{
-		std::cout << "Target is a directory\n";
-		e_status_code_ = EHTTPStatusCode::FORBIDDEN; // ?
+		logger::error("DELETE target does not have write permissions\n");
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
-	else if (access(activeDirectory.c_str(), W_OK) != 0)
+	else if (::access(target_path_.c_str(), W_OK) != 0)
 	{
-		std::cout << "Target Directory does not have write permissions\n";
-		e_status_code_ = EHTTPStatusCode::FORBIDDEN; // ?
+		logger::error("DELETE Target does not have write permissions\n");
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
 	else
 	{
@@ -877,178 +885,6 @@ void printCwd()
 				  << "\n";
 	}
 }
-
-// /** Executes a CGI get request. */
-// void HTTPResponse::handleGetCgi(std::string activeDirectory)
-// {
-// 	std::cout << "active dir: " << activeDirectory << "\n";
-
-// 	target_path_ = std::filesystem::relative(request_target_, "/");
-// 	std::cout << "target path: " << target_path_ << "\n";
-
-// 	// TODO: implement epoll with these pipes
-// 	int fds[2];
-// 	if (pipe(fds) == -1)
-// 	{
-// 		std::cerr << "Error: pipe() failed in GET handler.\n";
-// 		// return error
-// 		// store status code? or do that outside?
-// 		return;
-// 	}
-
-// 	generateEnv();
-// 	// CGI cgi(*this);
-// 	// cgi.generateEnv();
-// 	// auto ret = cgi.getEnvpVec();
-
-// 	// std::cout << "trying to get target path '" << target_path_ << "' from cgi path '"
-// 	// 			<< cgi_path_ << "'\n";
-
-// 	pid_t pid = ::fork();
-
-// 	if (pid == 0)
-// 	{
-// 		std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
-
-// 		// chdir into the active directory so CGI is run in the correct directory
-// 		printCwd();
-// 		if (::chdir(activeDirectory.c_str()) < 0)
-// 		{
-// 			std::cerr << "Debug: chdir failed.\n";
-// 			// set status code outside?
-// 			exit(1);
-// 		}
-// 		printCwd();
-
-// 		// set pipes
-// 		::dup2(fds[0], STDIN_FILENO);
-// 		::dup2(fds[1], STDOUT_FILENO);
-
-// 		// find another way to make the inputs so we don't malloc stuff
-// 		char* cmds[3];
-
-// 		cmds[0] = strdup(cgi_path_.c_str());
-// 		cmds[1] = strdup(target_path_.c_str());
-// 		cmds[2] = NULL;
-// 		if (::execve(cgi_path_.c_str(), cmds, getEnvp().data()) < 0)
-// 		{
-// 			// TODO: if python tries to run a file that doesn't exist it stalls the whole thing
-// 			//  will probably be solved by cgi timeout?
-// 			std::cerr << "DEBUG: execve fail\n";
-// 			::exit(1); // find a way to store the error code in parent
-// 		}
-// 	}
-// 	else
-// 	{
-// 		::wait(NULL);
-// 		std::string childContent;
-// 		if (HTTPResponse::readFromPipe(fds[0], childContent) < 0)
-// 		{
-// 			std::cerr << "handleGET read fail!\n";
-// 			return; // error code!
-// 		}
-// 		std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-// 		cgi_output_ = childContent;
-// 		return;
-// 	}
-// }
-
-// /** Executes a CGI post request. */
-// void HTTPResponse::handlePostCgi(std::string activeDirectory)
-// {
-// 	// Since we're changing directory inside child process, the path to
-// 	// execute can just be the request_target_ minus /.
-// 	std::cout << "active dir: " << activeDirectory << "\n";
-// 	// target_path_ = activeDirectory.substr(1) + request_target_;
-
-// 	target_path_ = std::filesystem::relative(request_target_, "/");
-// 	std::cout << "target path: " << target_path_ << "\n";
-
-// 	int input_pipe[2];
-// 	int output_pipe[2];
-// 	if (pipe(input_pipe) == -1)
-// 	{
-// 		std::cerr << "Error: pipe() failed in CGI POST handler.\n";
-// 		return; // return error
-// 	}
-// 	if (pipe(output_pipe) == -1)
-// 	{
-// 		std::cerr << "Error: pipe() failed in CGI POST handler.\n";
-// 		return; // return error
-// 	}
-
-// 	generateEnv();
-// 	// CGI cgi((*this));
-// 	// cgi.generateEnv();
-// 	// auto ret = cgi.getEnvpVec();
-// 	// for (auto i : ret)
-// 	// {
-// 	// 	std::cout << i << "\n";
-// 	// }
-
-// 	// also we need to pass env somehow
-// 	pid_t pid = fork();
-
-// 	if (pid == 0)
-// 	{
-// 		// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
-// 		std::cout << "\n\nIn handlePOST child process!\n\n";
-
-// 		printCwd();
-// 		if (::chdir((activeDirectory).c_str()) < 0)
-// 		{
-// 			std::cerr << "Debug: chdir failed.\n";
-// 			// set status code outside?
-// 			exit(1);
-// 		}
-// 		printCwd();
-
-// 		// set pipes
-// 		dup2(input_pipe[0], STDIN_FILENO);
-// 		close(input_pipe[1]);
-// 		// dup2(output_pipe[0], STDIN_FILENO);
-// 		dup2(output_pipe[1], STDOUT_FILENO);
-// 		close(output_pipe[0]);
-
-// 		// find another way to make the inputs so we don't malloc stuff
-// 		std::cerr << "target_path_: " << target_path_ << "\n";
-// 		std::cerr << "cgi_path: " << cgi_path_ << "\n";
-// 		char* cmds[3];
-// 		cmds[0] = strdup(cgi_path_.c_str());
-// 		// cmds[1] = strdup(target_path_.c_str());
-// 		cmds[1] = strdup(target_path_.c_str());
-// 		cmds[2] = NULL;
-
-// 		if (::execve(cmds[0], cmds, getEnvp().data()) < 0)
-// 		{
-// 			std::cerr << "Debug: execve failed\n";
-// 			exit(1);
-// 		}
-// 	}
-// 	else
-// 	{
-// 		::close(input_pipe[0]);
-// 		// std::cout << "test: '" << getMessageBody().c_str() << "'\n";
-// 		::write(input_pipe[1], request_body_.c_str(), request_body_.length());
-// 		// write(input_pipe[1], "hello", 5);
-// 		::close(input_pipe[1]);
-
-// 		::wait(NULL);
-
-// 		std::string childContent;
-// 		if (HTTPResponse::readFromPipe(output_pipe[0], childContent) < 0)
-// 		{
-// 			std::cerr << "handlePOST read() fail!\n";
-// 			return; // error code!
-// 		}
-// 		std::cout << "childContent = '" << childContent << "' END OF CHILD\n";
-// 		// child content should be stored in response -> can contain headers & a body
-// 		// cgi.setCgiResponse(childContent);
-// 		cgi_output_ = childContent;
-
-// 		return;
-// 	}
-// }
 
 void HTTPResponse::generateEnv() noexcept
 {
