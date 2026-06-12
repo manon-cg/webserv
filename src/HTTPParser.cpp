@@ -38,7 +38,11 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::parse(ERequestStatus e_request_
 	if (e_request_state_ != ERequestState::MESSAGE_BODY)
 	{
 		result = HTTPRules::isHTTPMessage(request_);
-		if (!result.has_value()) return std::unexpected(result.error());
+		if (!result.has_value())
+		{
+			e_status_code_ = result.error();
+			return std::unexpected(result.error());
+		}
 		if (!result.value()) return false;
 	}
 
@@ -106,6 +110,7 @@ std::expected<bool, EHTTPStatusCode> HTTPParser::checkResult(std::expected<bool,
 	if (!result.has_value())
 	{
 		logger::error("Parse: ", toString(result.error()));
+		e_status_code_ = result.error();
 		return std::unexpected(result.error());
 	}
 	if (!result.value() && e_request_status_ == ERequestStatus::TIMEOUT)

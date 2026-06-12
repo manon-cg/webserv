@@ -256,7 +256,20 @@ int HTTPResponse::buildResponse(Client& activeClient)
 			response_ += "\r\n";
 			break;
 		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE:
-			// TODO: use an Accept-Post header: application/json; charset=UTF-8
+			{
+				response_ += "Accept-Post: ";
+				std::size_t idx = 0;
+				for (auto mime_type : http::supported_content_types)
+				{
+					if (idx > 0)
+					{
+						response_ += ", ";
+					}
+					response_ += mime_type;
+					idx += 1;
+				}
+				response_ += "\r\n";
+			}
 			break;
 		default: break;
 	}
@@ -499,7 +512,6 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	else
 	{
 		target_path_ =  std::filesystem::path(activeDirectory) / request_target_;
-		target_path_ = std::filesystem::relative(target_path_, "/");
 		logger::debug("Request target: ", request_target_);
 		logger::debug("Target path: ", target_path_);
 	}
