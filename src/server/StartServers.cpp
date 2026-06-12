@@ -264,8 +264,6 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
 			{
 				logger::debug("CGI request found");
-				epoll_event	ev;
-				// std::cout << "DEBUG: CGI request found\n";
 				epoll_event	ev = {};
 				ev.events = EPOLLIN;
 				ev.data.fd = activeClient.getCgiFD();
@@ -275,8 +273,6 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			else
 			{
 				logger::debug("Regular request found");
-				epoll_event	ev;
-				// std::cout << "DEBUG: regular request found\n";
 				activeClient.prepareResponse();
 				activeClient.setResponseStatus(ERequestStatus::COMPLETE);
 				epoll_event	ev = {};
@@ -342,7 +338,6 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 		activeClient.resetResponse();
 
 		logger::trace("Response sent, resetting fd");
-		epoll_event	ev;
 		activeClient.setStatusIdle();
 		epoll_event	ev = {};
 		ev.events = EPOLLIN;
