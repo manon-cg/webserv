@@ -1,2 +1,2 @@
 if __name__ == "__main__":
-	print("content-type: text/plain\r\n\r\nHello, this is a CGI!");
+    print("Content-Type: text/plain\r\n\Hello, this is a CGI!");
