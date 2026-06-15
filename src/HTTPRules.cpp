@@ -423,6 +423,7 @@ bool HTTPRules::isOBSText(unsigned char chr) noexcept
  */
 bool HTTPRules::isDocumentResponse(std::string_view sv) noexcept
 {
+	// std::cerr << "cgi output: " << sv << "\n";
 	std::size_t crlf_pos = sv.find("\r\n");
 	if (crlf_pos == std::string_view::npos)
 	{
@@ -433,7 +434,12 @@ bool HTTPRules::isDocumentResponse(std::string_view sv) noexcept
 	const std::size_t content_type_start = 0;
 	const std::size_t content_type_len = crlf_pos - content_type_start;
 	const std::string_view content_type_sv = sv.substr(content_type_start, content_type_len);
-	if (!isContentTypeCGI(content_type_sv)) return false;
+	if (!isContentTypeCGI(content_type_sv))
+	{
+		// logger::info("CGI content-type invalid.\n");
+		std::cerr << "cgi content type\n";
+		return false;
+	}
 
 	std::size_t idx = content_type_len + CRLF_LEN;
 
@@ -446,7 +452,11 @@ bool HTTPRules::isDocumentResponse(std::string_view sv) noexcept
 	if (isStatus(status_sv))
 		idx += status_len + CRLF_LEN;
 	else if (!isOtherField(status_sv))
+	{
+		// logger::info("CGI invalid header field.\n");
+		std::cerr << "cgi other header\n";
 		return false;
+	}
 
 	while (true)
 	{
@@ -489,7 +499,12 @@ bool HTTPRules::isContentTypeCGI(std::string_view sv) noexcept
 	const std::size_t content_type_start = 0;
 	const std::size_t content_type_len = colon_pos - content_type_start;
 	const std::string_view content_type_sv = sv.substr(content_type_start, content_type_len);
-	if (!ft::ciEqual(content_type_sv, "Content-Type")) return false;
+	if (!ft::ciEqual(content_type_sv, "Content-Type"))
+	{
+		std::cerr << "CONTENTTYPE: '" << content_type_sv << "'\n";
+		std::cerr << "x ciequal contenttype\n";
+		return false;
+	}
 
 	const std::size_t crlf_pos = sv.find("\r\n", colon_pos);
 	if (crlf_pos == std::string_view::npos) return false;
@@ -497,9 +512,17 @@ bool HTTPRules::isContentTypeCGI(std::string_view sv) noexcept
 	const std::size_t media_type_start = colon_pos + 1;
 	const std::size_t media_type_len = crlf_pos - media_type_start;
 	const std::string_view media_type_sv = sv.substr(media_type_start, media_type_len);
-	if (!isMediaType(media_type_sv)) return false;
+	if (!isMediaType(media_type_sv))
+	{
+		std::cerr << "x is mediatype\n";
+		return false;
+	}
 
-	if (crlf_pos + CRLF_LEN != sv.length()) return false;
+	if (crlf_pos + CRLF_LEN != sv.length())
+	{
+		std::cerr << "x clrf\n";
+		return false;
+	}
 
 	return true;
 }

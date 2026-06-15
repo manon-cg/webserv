@@ -49,7 +49,13 @@ namespace http
 		"text/csv"sv,
 		"text/javascript"sv,
 		"text/markdown"sv,
+		"image/png"sv,
+		"image/jpeg"sv,
+		"image/vnd.microsoft.icon"sv,
+		"application/pdf"sv,
+		"application/x-www-form-urlencoded"sv,
 	};
+
 
 	inline const std::unordered_set unique_fields =
 	{

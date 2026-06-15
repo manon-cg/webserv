@@ -133,6 +133,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					if (clientTimedOut)
 					{
 						std::cout << "CGI runtime exceeded timout. Disconnecting to save resources\n";
+						// TODO: store that there was a server_error_ (this is a bool in Client)
 						check->second.resetCGI();
 					}
 					break;
@@ -305,7 +306,15 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 		int	status;
 		waitpid(activeClient.getPid(), &status, 0);
 
-		std::cout << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
+		if (status)
+		{
+			activeClient.setServerError(true);
+		}
+		else
+		{
+			std::cout << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
+		}
+		
 		activeClient.prepareResponse();
 		activeClient.setStatusSending();
 		activeClient.setResponseStatus(ERequestStatus::COMPLETE);
