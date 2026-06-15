@@ -437,7 +437,7 @@ bool HTTPRules::isDocumentResponse(std::string_view sv) noexcept
 	if (!isContentTypeCGI(content_type_sv))
 	{
 		// logger::info("CGI content-type invalid.\n");
-		std::cerr << "cgi content type\n";
+		std::cerr << "cgi content type is the issue\n";
 		return false;
 	}
 
@@ -494,7 +494,11 @@ bool HTTPRules::isDocumentResponse(std::string_view sv) noexcept
 bool HTTPRules::isContentTypeCGI(std::string_view sv) noexcept
 {
 	const std::size_t colon_pos = sv.find(':');
-	if (colon_pos == std::string_view::npos) return false;
+	if (colon_pos == std::string_view::npos)
+	{
+		std::cerr << "colon pos is the issue\n";
+		return false;
+	}
 
 	const std::size_t content_type_start = 0;
 	const std::size_t content_type_len = colon_pos - content_type_start;
@@ -507,7 +511,11 @@ bool HTTPRules::isContentTypeCGI(std::string_view sv) noexcept
 	}
 
 	const std::size_t crlf_pos = sv.find("\r\n", colon_pos);
-	if (crlf_pos == std::string_view::npos) return false;
+	if (crlf_pos == std::string_view::npos)
+	{
+		std::cerr << "clrf pos is the issue\n";
+		return false;
+	}
 
 	const std::size_t media_type_start = colon_pos + 1;
 	const std::size_t media_type_len = crlf_pos - media_type_start;

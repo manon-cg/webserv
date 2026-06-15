@@ -718,17 +718,17 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 
 		// chdir into the active directory so CGI is run in the correct directory
 				// set pipes
-		close(sv[0]);
-		dup2(sv[1], STDOUT_FILENO);
-		close(sv[1]);
-		ft::printCwd();
+		::close(sv[0]);
+		::dup2(sv[1], STDOUT_FILENO);
+		::close(sv[1]);
+		// ft::printCwd();
 		if (::chdir((activeDirectory).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
 			exit(1);
 		}
-		ft::printCwd();
+		// ft::printCwd();
 		// find another way to make the inputs so we don't malloc stuff
 		char *cmds[3];
 
@@ -806,7 +806,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	if (pid == 0)
 	{
 		// std::cout << BRIGHT_PURPLE "\n\nIn handlePOST child process!\n\n" << RESET;
-		std::cout << "\n\nIn handlePOST child process!\n\n";
+		// std::cout << "\n\nIn handlePOST child process!\n\n";
 
 		close(sv[0]);
 		dup2(sv[1], STDIN_FILENO);
