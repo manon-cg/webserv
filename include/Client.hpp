@@ -18,7 +18,8 @@ class Server;
 enum class EClientStatus
 {
 	IDLE, // = default state (timeout 30 minutes)
-	RECIEVING, // = pending response (timeout 30 minutes)
+	RECEIVING, // = pending response (timeout 30 minutes)
+	RECEIVING_CHUNKED,
 	PROCESSING, // = CGI in action (timeout 15 seconds)
 	SENDING // = response is being sent
 };
@@ -30,6 +31,13 @@ struct CGIProcess
 		std::chrono::steady_clock::time_point		cgiStartTime_; /*CGI start time*/
 		std::string									cgiResponse_;
 };
+
+struct chunkedRequest
+{
+	std::string		request_;
+	int				offset_{0};
+};
+
 
 
 class Client
@@ -45,11 +53,14 @@ class Client
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
 		HTTPParser									cRequest_;
 		HTTPResponse								cResponse_;
+		std::optional<chunkedRequest>				requestChunked_;
 		std::optional<CGIProcess>					cgi_;
-		EClientStatus								status_; /*current status of the client*/
-		ERequestStatus								reqStatus_ {ERequestStatus::INCOMPLETE};
-		ERequestStatus								repStatus_{ERequestStatus::INCOMPLETE};
 		bool										server_error_ {false}; // set to 'true' if any part of execute leads to a server error
+		EClientStatus								status_{EClientStatus::IDLE}; /*current status of the client*/
+		ERequestStatus								reqStatus_ {ERequestStatus::DEFAULT};
+		ERequestStatus								repStatus_{ERequestStatus::DEFAULT};
+		EPlaceholder								RStatus_{EPlaceholder::PENDING};
+
 	public:
 		Client(const int fd, int serverFD, std::string rootDir);
 		~Client();
@@ -61,11 +72,7 @@ class Client
 		int			getClientPort(void) const;
 		std::string	getRequest(void) const;
 		std::string	getResponse(void) const;
-		//void		setParser(HTTPParser* parser);
-		//void		setExecute(HTTPExecute execute);
-		//void		setResponse(HTTPResponse* response);
 		HTTPParser	getcParser(void) const;
-		//HTTPExecute	getExecute(void) const;
 		void		prepareResponse();
 		void		setUpResponse();
 		void		executeRequest(); // return val?
@@ -80,6 +87,14 @@ class Client
 		bool		isCurrentDirectoryADirectory(std::string path) const;
 		void		setcurrentDirectory(std::string dir);
 
+		//CHUNKED
+		std::string	getChunkedRequest() const;
+		int			getChunkedOffset() const;
+		void		setChunkedOffset(int offset);
+		void		appendToChunkedRequest(std::string chunk);
+		void		resetChunkedRequest();
+		void		addChunk(std::string chunk);
+
 		//CGI
 		void		configureCgi(int fd, pid_t pid, std::chrono::steady_clock::time_point);
 		void		resetCGI(void);
@@ -93,7 +108,7 @@ class Client
 		void    	setServerError(bool err);
 
 		// status related functions
-		bool			isRequestComplete(void) const;
+		bool			isRequestComplete(void);
 		void			setStatusIdle(void);
 		void			setStatusRecieving(void);
 		void			setStatusProcessing(void);
@@ -103,8 +118,9 @@ class Client
 		ERequestStatus	getResponseStatus(void) const;
 		void			setRequestStatus(ERequestStatus status);
 		void			setResponseStatus(ERequestStatus status);
+		void			setRStatus(EPlaceholder status); // this will replace EREQUESTSTATUS in the future I hope?
+		EPlaceholder	getRStatus(void) const;
 		void			resetRequest(void);
-		//void			resetExecute(void);
 		void			resetResponse(void);
 
 		// time tracking functions

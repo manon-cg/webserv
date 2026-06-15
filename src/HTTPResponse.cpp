@@ -36,6 +36,7 @@ void	HTTPResponse::storeQueryString(std::string_view total_target)
 	}
 }
 
+
 /** Construct a HTTPResponse object out of a HTTPParser object. */
 HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 {
