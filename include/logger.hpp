@@ -4,6 +4,7 @@
 #include "colors.hpp"
 #include <iostream>
 #include <source_location>
+#include <sstream>
 
 namespace logger
 {
@@ -30,7 +31,8 @@ namespace logger
 			return oss.str();
 		}
 
-		inline void emit(Level level, const std::source_location& location, const std::string& tag, const std::string& message)
+		inline void emit(Level level, const std::source_location& location, const std::string& tag,
+						 const std::string& message)
 		{
 			if (level > max_level) return;
 			if (level <= Level::WARN)
@@ -46,7 +48,7 @@ namespace logger
 			}
 			else
 			{
-				std::cout << tag << " " << message << "\n";
+				std::cerr << tag << " " << message << "\n";
 			}
 		}
 	} // namespace detail
