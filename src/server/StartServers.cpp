@@ -141,7 +141,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				default:
 				{
 					std::cout << "checking DEFAULT timeout\n";
-					timeoutSeconds = 1000;
+					timeoutSeconds = 100;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
@@ -150,6 +150,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			}
 			if (clientTimedOut)
 			{
+				// change this to only dump the client if it is an idle timeout. send errors otherwise.
 				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
 				close(check->first);
 				check = server.removeClient(check->first);
@@ -159,28 +160,6 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 		}
 	}
 }
-
-// void	processHTTPRequest(Client& activeClient, int serverConfigIndex)
-// {
-// 	//HTTPParser request(activeClient, server);
-// 	//auto currentStatus = activeClient.parseRequest(server);
-// 	activeClient.parseRequest(serverConfigIndex);
-// 	// if (!currentStatus.hasvalue())
-// 	// 	continue;
-// 	//HTTPExecute executor(activeClient.getcParser());
-// 	//executor.executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
-// 	activeClient.setUpResponse();
-// 	activeClient.executeRequest();
-// 	// getcResponse().executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
-// 	//activeClient.setExecute(executor);
-// 	if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
-// 		return ;
-// 	activeClient.prepareResponse();
-// 	//HTTPResponse response(activeClient.getcParser(), activeClient.getClientAddress());
-// 	//response.buildResponse(); // check success!
-// 	//activeClient.addResponse(response.getResponse());
-// 	activeClient.setResponseStatus(ERequestStatus::COMPLETE);
-// }
 
 void	handleChunkedRequest(Client& activeClient, std::string buffer)
 {
