@@ -24,7 +24,7 @@ enum class EPlaceholder
 enum class EMethod
 {
 	GET,
-	HEAD,
+	HEAD, // unused
 	POST,
 	PUT, // unused
 	DELETE,

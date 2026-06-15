@@ -224,7 +224,7 @@ ERequestStatus Client::getResponseStatus(void) const
 
 void Client::setRequestStatus(ERequestStatus status)
 {
-	std::cout << "request has been marked as " << (int)status << std::endl;
+	logger::trace("Request marked as: ", toString(status));
     reqStatus_ = status;
 }
 
@@ -250,7 +250,7 @@ void Client::resetRequest(void)
 	request_.clear();
 	cRequest_ = HTTPParser();
 	setRequestStatus(ERequestStatus::INCOMPLETE);
-} 
+}
 
 void    Client::resetResponse(void)
 {

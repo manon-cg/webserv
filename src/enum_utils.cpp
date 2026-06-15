@@ -61,7 +61,7 @@ std::string toString(EMethod code) noexcept
 	switch (code)
 	{
 		case EMethod::GET: return "GET"s;
-		case EMethod::HEAD: return "HEAD"s;
+		case EMethod::HEAD: return "HEAD"s; // unused
 		case EMethod::POST: return "POST"s;
 		case EMethod::PUT: return "PUT"s; // unused
 		case EMethod::DELETE: return "DELETE"s;

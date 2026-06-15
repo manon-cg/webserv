@@ -33,7 +33,6 @@ namespace
 
 namespace HTTPRules
 {
-
 	/**
 	 * ABNF: `HTTP-message = start-line CRLF *( field-line CRLF ) CRLF [ message-body ]`
 	 *
@@ -437,7 +436,7 @@ namespace HTTPRules
 		}
 
 		const std::size_t content_type_start = 0;
-		const std::size_t content_type_len = crlf_pos - content_type_start;
+		const std::size_t content_type_len = crlf_pos - content_type_start + CRLF_LEN;
 		const std::string_view content_type_sv = sv.substr(content_type_start, content_type_len);
 		if (!isContentTypeCGI(content_type_sv)) return false;
 
