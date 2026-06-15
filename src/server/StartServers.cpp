@@ -141,7 +141,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				default:
 				{
 					std::cout << "checking DEFAULT timeout\n";
-					timeoutSeconds = 1000;
+					timeoutSeconds = 100;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
@@ -207,6 +207,8 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 {
 	size_t	header_end = buffer.find("\r\n\r\n");
 
+	std::cerr << "CURRENT BUFFER:" << buffer << "\n";
+
 	if (header_end == std::string::npos)
 		return ;
 	activeClient.setRStatus(EPlaceholder::HEADER_RECEIVED);
@@ -227,10 +229,11 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, int epoll_fd)
 {
 	char buffer[2048];
+	logger::debug("now in handleclienteventin");
 	ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
 	if (bytesread == 0)
 	{
-		std::cout << "Client has disconnected" << std::endl;
+		std::cerr << "Client has disconnected" << std::endl;
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
 		close(active_fd);
 		server.removeClient(active_fd);
@@ -241,6 +244,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 		buffer[bytesread] = '\0';
 		if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 		{
+			logger::debug("in handleclienteventin, request status default");
 			activeClient.addInputToRequest(buffer);
 			checkIfRequestIsChunked(activeClient, activeClient.getRequest());
 		}
@@ -248,6 +252,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			handleChunkedRequest(activeClient, buffer);
 		else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
 		{
+			logger::debug("In handlclienteventin, request status incomplete");
 			activeClient.addInputToRequest(buffer);
 			activeClient.isRequestComplete();
 		}
@@ -445,7 +450,10 @@ int	mainServerLoop()
 				{
 					std::cout << "EPOLLIN" << std::endl;
 					if (active_client->getClientStatus() == EClientStatus::PROCESSING)
+					{
+						logger::debug("Client status after EPOLLIN is Processing");
 						continue ;
+					}
 					handleClientEventIn(*active_client, matching_server->second ,active_fd, epoll_fd);
 					//else if (errno != EAGAIN)
 				}

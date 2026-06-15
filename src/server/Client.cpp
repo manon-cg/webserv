@@ -146,6 +146,7 @@ bool Client::isRequestComplete() // make this a void?
 	size_t	header_size = request_.find("\r\n\r\n") + 4;
 	size_t content_length = std::stoul(request_.substr(content_length_pos + 16));
 	//if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
+    logger::debug("In isRequestComplete finding a content_length of: ", content_length);
 	if ((request_.size() - header_size) == content_length)
 	{
 		setRStatus(EPlaceholder::BODY_RECEIVED);
