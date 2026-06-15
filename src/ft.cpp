@@ -161,7 +161,11 @@ namespace ft
 		const std::size_t dot_pos = sv.find_last_of('.');
 		if (dot_pos == std::string_view::npos) return {};
 
-		return std::string(sv.substr(dot_pos));
+		std::string post_dot = std::string(sv.substr(dot_pos));
+		// beyond the extension there could be extra PATH_INFO to be removed
+		const std::size_t slash_pos = post_dot.find_first_of('/');
+		if (slash_pos == std::string_view::npos) return post_dot;
+		return std::string(post_dot.substr(0, slash_pos));
 	}
 
 	/** Generates a random string with length 'size' if size is between 0-63. */

@@ -70,7 +70,7 @@ std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& co
 	server_addr.sin_addr.s_addr = INADDR_ANY;
 	server_addr.sin_port = htons(configData.getListen());
 
-	epoll_event ev;
+	epoll_event	ev = {};
 	ev.events = EPOLLIN;
 	ev.data.fd = server_fd;
 	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, server_fd, &ev) == -1)
@@ -118,6 +118,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::IDLE:
 				{
+					std::cout << "checking IDLE timeout\n";
 					timeoutSeconds = 3000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
@@ -126,6 +127,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				}
 				case EClientStatus::PROCESSING:
 				{
+					std::cout << "checking CGI timeout\n";
 					timeoutSeconds = 15;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
@@ -137,6 +139,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				}
 				default:
 				{
+					std::cout << "checking DEFAULT timeout\n";
 					timeoutSeconds = 1000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
@@ -156,26 +159,68 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 	}
 }
 
-void	processHTTPRequest(Client& activeClient, int serverConfigIndex)
+// void	processHTTPRequest(Client& activeClient, int serverConfigIndex)
+// {
+// 	//HTTPParser request(activeClient, server);
+// 	//auto currentStatus = activeClient.parseRequest(server);
+// 	activeClient.parseRequest(serverConfigIndex);
+// 	// if (!currentStatus.hasvalue())
+// 	// 	continue;
+// 	//HTTPExecute executor(activeClient.getcParser());
+// 	//executor.executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
+// 	activeClient.setUpResponse();
+// 	activeClient.executeRequest();
+// 	// getcResponse().executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
+// 	//activeClient.setExecute(executor);
+// 	if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
+// 		return ;
+// 	activeClient.prepareResponse();
+// 	//HTTPResponse response(activeClient.getcParser(), activeClient.getClientAddress());
+// 	//response.buildResponse(); // check success!
+// 	//activeClient.addResponse(response.getResponse());
+// 	activeClient.setResponseStatus(ERequestStatus::COMPLETE);
+// }
+
+void	handleChunkedRequest(Client& activeClient, std::string buffer)
 {
-	//HTTPParser request(activeClient, server);
-	//auto currentStatus = activeClient.parseRequest(server);
-	activeClient.parseRequest(serverConfigIndex);
-	// if (!currentStatus.hasvalue())
-	// 	continue;
-	//HTTPExecute executor(activeClient.getcParser());
-	//executor.executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
-	activeClient.setUpResponse();
-	activeClient.executeRequest();
-	// getcResponse().executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
-	//activeClient.setExecute(executor);
-	if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
+	size_t	scan_position;
+
+	if (activeClient.getChunkedOffset() == 0)
+	{
+		size_t	header_end = activeClient.getChunkedRequest().find("\r\n\r\n");
+		scan_position = header_end + 4;
+	}
+	else
+		scan_position = activeClient.getChunkedOffset();
+	if (!buffer.empty())
+		activeClient.appendToChunkedRequest(buffer);
+	if (activeClient.getChunkedRequest().find("\r\n0\r\n\r\n", scan_position) != std::string::npos)
+	{
+		activeClient.setRStatus(EPlaceholder::BODY_RECEIVED);
 		return ;
-	activeClient.prepareResponse();
-	//HTTPResponse response(activeClient.getcParser(), activeClient.getClientAddress());
-	//response.buildResponse(); // check success!
-	//activeClient.addResponse(response.getResponse());
-	activeClient.setResponseStatus(ERequestStatus::COMPLETE);
+	}
+	activeClient.setChunkedOffset(activeClient.getChunkedOffset() - 3);
+}
+
+void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
+{
+	size_t	header_end = buffer.find("\r\n\r\n");
+
+	if (header_end == std::string::npos)
+		return ;
+	activeClient.setRStatus(EPlaceholder::HEADER_RECEIVED);
+	if (buffer.find("Transfer-Encoding: chunked") == std::string::npos)
+	{
+		std::cout << "not chunked" << std::endl;
+		activeClient.setRequestStatus(ERequestStatus::INCOMPLETE);
+		activeClient.isRequestComplete();
+		return ;
+	}
+	std::cout << "chunked" << std::endl;
+	activeClient.setRequestStatus(ERequestStatus::CHUNKED);
+	activeClient.addChunk(activeClient.getRequest());
+	handleChunkedRequest(activeClient, ""); // should move this out eventually
+	return ;
 }
 
 void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, int epoll_fd)
@@ -184,32 +229,53 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
 	if (bytesread == 0)
 	{
+		std::cout << "Client has disconnected" << std::endl;
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
-		server.removeClient(active_fd);
 		close(active_fd);
+		server.removeClient(active_fd);
 	}
 	else if (bytesread > 0)
 	{
+		// add a check to see if buffersize exceeds max size?
 		buffer[bytesread] = '\0';
-		activeClient.addInputToRequest(buffer);
-		if (activeClient.isRequestComplete() == true)
+		if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 		{
-			activeClient.setRequestStatus(ERequestStatus::COMPLETE);
-			processHTTPRequest(activeClient, server.getServerIndex());
-
-			// //switching socket to listen for EPOLLOUT, so we can write when the buffer is clear
+			activeClient.addInputToRequest(buffer);
+			checkIfRequestIsChunked(activeClient, activeClient.getRequest());
+		}
+		else if (activeClient.getRequestStatus() == ERequestStatus::CHUNKED)
+			handleChunkedRequest(activeClient, buffer);
+		else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
+		{
+			activeClient.addInputToRequest(buffer);
+			activeClient.isRequestComplete();
+		}
+		//if (activeClient.isRequestComplete() == true)
+		// if BAD_REQUEST - do stuff
+		if (activeClient.getRequestStatus() == ERequestStatus::COMPLETE)
+		{
+			// std::cout << "Parsing request" << std::endl;
+			//processHTTPRequest(activeClient, server.getServerIndex());
+			activeClient.parseRequest(server.getServerIndex());
+			// if (!currentStatus.hasvalue())
+			// 	continue;
+			activeClient.setUpResponse();
+			activeClient.executeRequest();
 			if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
 			{
 				logger::debug("CGI request found");
-				epoll_event	ev;
+				epoll_event	ev = {};
 				ev.events = EPOLLIN;
 				ev.data.fd = activeClient.getCgiFD();
 				epoll_ctl(epoll_fd, EPOLL_CTL_ADD, activeClient.getCgiFD(), &ev);
+				return ;
 			}
 			else
 			{
 				logger::debug("Regular request found");
-				epoll_event	ev;
+				activeClient.prepareResponse();
+				activeClient.setResponseStatus(ERequestStatus::COMPLETE);
+				epoll_event	ev = {};
 				ev.events = EPOLLOUT;
 				ev.data.fd = active_fd;
 				epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
@@ -223,11 +289,11 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	char	buffer[4096];
 	ssize_t	bytes_read = read(activeClient.getCgiFD(), buffer, sizeof(buffer) -1);
 
-	std::cout << "CGI event\n";
+	// std::cout << "CGI event\n";
 	if (bytes_read < 0)
 	{
 		// if something goes wrong
-		std::cout <<"DEBUG: Something went wrong?RESET\n";
+		std::cout <<"DEBUG: Something went wrong?\n";
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
 		activeClient.shutdownCGI();
 		return ;
@@ -241,10 +307,11 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 
 		std::cout << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
 		activeClient.prepareResponse();
+		activeClient.setStatusSending();
 		activeClient.setResponseStatus(ERequestStatus::COMPLETE);
 		activeClient.shutdownCGI();
 
-		epoll_event	ev;
+		epoll_event	ev = {};
 		ev.events = EPOLLOUT;
 		ev.data.fd = activeClient.getFD();
 		epoll_ctl(epoll_fd, EPOLL_CTL_MOD, activeClient.getFD(), &ev);
@@ -271,7 +338,8 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 		activeClient.resetResponse();
 
 		logger::trace("Response sent, resetting fd");
-		epoll_event	ev;
+		activeClient.setStatusIdle();
+		epoll_event	ev = {};
 		ev.events = EPOLLIN;
 		ev.data.fd = active_fd;
 		epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
@@ -307,7 +375,7 @@ int	mainServerLoop()
 	int						epoll_fd;
 	epoll_event				events[128];
 
-	epoll_fd = epoll_create1(0); // no flags just yet. Do we even need flags?
+	epoll_fd = epoll_create1(0);
 	serverList = start_servers(epoll_fd);
 	if (serverList.empty())
 		return -1;
@@ -335,6 +403,7 @@ int	mainServerLoop()
 			}
 			else if (events[i].events & (EPOLLIN | EPOLLOUT))
 			{
+				std::cout << "Client wants something\n";
 				auto active_client = findActiveClient(active_fd, serverList);
 				if (active_client == nullptr)
 				{
@@ -349,11 +418,23 @@ int	mainServerLoop()
 					std::cerr << "Server not found for client\n";
 					continue;
 				}
+				if (events[i].events & (EPOLLHUP | EPOLLERR))
+				{
+					std::cout << "The client did something silly\n";
+					if (events[i].events & EPOLLHUP)
+						std::cout << "It happens to be EPOLLHUP\n";
+					else if (events[i].events & EPOLLERR)
+						std::cout << "It happens to be EPOLLERR\n";
+					// epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+					// close(active_fd);
+					// server_it->second.removeClient(active_fd);
+				}
 				active_client->updateLastActivity();
 				if (active_client->hasCGIRunning() && active_client->getCgiFD() == active_fd)
 					handleCGIEvent(*active_client, epoll_fd);
 				else if (events[i].events & EPOLLIN)
 				{
+					std::cout << "EPOLLIN" << std::endl;
 					if (active_client->getClientStatus() == EClientStatus::PROCESSING)
 						continue ;
 					handleClientEventIn(*active_client, matching_server->second ,active_fd, epoll_fd);
@@ -361,6 +442,7 @@ int	mainServerLoop()
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
+					std::cout << "EPOLLOUT" << std::endl;
 					if (active_client->getResponseStatus() == ERequestStatus::INCOMPLETE)
 					{
 						continue;

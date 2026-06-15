@@ -20,6 +20,23 @@
 #include <wait.h>
 #include "logger.hpp"
 
+/** Checks the request target provided by parser, and checks if it contains a
+ * query string or not. Stores the request_target_ and query_string_ separately
+ * if so.
+ */
+void	HTTPResponse::storeQueryString(std::string_view total_target)
+{
+	std::size_t questionmark_pos = total_target.find('?');
+	if (questionmark_pos == std::string_view::npos)
+		request_target_ = total_target;
+	else
+	{
+		query_string_ = total_target.substr(questionmark_pos + 1);
+		request_target_ = total_target.substr(0, questionmark_pos);
+	}
+}
+
+
 /** Construct a HTTPResponse object out of a HTTPParser object. */
 HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 {
@@ -29,8 +46,7 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 	if (valid_location_)
 		request_location_ = parser->getLocation();
 	server_idx_ = parser->getServerIdx();
-	request_target_ = parser->getRequestTarget();
-	path_info_request_target_ = parser->getRequestTarget();
+	storeQueryString(parser->getRequestTarget());
 	status_code_from_parser_ = parser->getStatusCode();
 	e_status_code_ = status_code_from_parser_; // TODO: this can be handled
 	// a little differently if we want to have a separate route for response construction
@@ -494,7 +510,7 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	std::string target_extension = ft::getFileExtension(request_target_);
 	logger::debug("Extension found: ", target_extension);
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
-		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
+		&& (request_location_.getCgiTypes()[target_extension] != ""))
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		logger::debug("cgi path: ", cgi_path_);
@@ -628,12 +644,36 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	e_status_code_ = EHTTPStatusCode::CREATED;
 }
 
+/** Checks if the CGI target_path_ contains extra PATH_INFO. If so, stores that
+ * separately and takes that away from target_path_. If not, target_path_ stays
+ * the same.
+ */
+void	HTTPResponse::storeTargetPathAndInfo()
+{
+	const std::size_t dot_pos = request_target_.find_last_of('.');
+	std::string post_dot = std::string(request_target_.substr(dot_pos));
+
+	// beyond the extension there could be extra PATH_INFO to be removed
+	const std::size_t slash_pos = post_dot.find_first_of('/');
+	if (slash_pos == std::string_view::npos)
+	{
+		target_path_ = request_target_.substr(1);
+	}
+	else
+	{
+		target_path_ = request_target_.substr(1, slash_pos + dot_pos - 1);
+		// path_info_ = post_dot.substr(slash_pos);
+		path_info_ = post_dot.substr(slash_pos + 1);
+	}
+}
+
 /** Executes a CGI get request. */
 void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClient)
 {
 	std::cout << "active dir: " << activeDirectory << "\n";
-	target_path_ = request_target_.substr(1);
+	storeTargetPathAndInfo();
 	std::cout << "target path: " << target_path_ << "\n";
+	std::cout << "path_info_ " << path_info_ << "\n";
 
 	// TODO: implement epoll with these pipes
 	int sv[2];
@@ -645,14 +685,12 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		return ;
 	}
 
-	// CGI cgi(*this);
-	// cgi.generateEnv();
-	// auto ret = cgi.getEnvpVec();
+
 	generateEnv();
-	// for (auto i : ret)
-	// {
-	// 	std::cout << i << std::endl;
-	// }
+	for (auto i : envp_vec_)
+	{
+		std::cout << i << std::endl;
+	}
 
 	// std::cout << "trying to get target path '" << target_path_ << "' from cgi path '"
 	// 			<< cgi_path_ << "'\n";
@@ -724,9 +762,11 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	// Since we're changing directory inside child process, the path to
 	// execute can just be the request_target_ minus /.
 	std::cout << "active dir: " << activeDirectory << "\n";
-	// target_path_ = activeDirectory.substr(1) + request_target_;
-	target_path_ = request_target_.substr(1);
+
+	storeTargetPathAndInfo();
 	std::cout << "target path: " << target_path_ << "\n";
+	std::cout << "path_info_ " << path_info_ << "\n";
+
 
 	int	sv[2];
 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv))
@@ -746,16 +786,11 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	// 	return ; // return error
 	// }
 
-	// CGI cgi((*this));
-	// cgi.generateEnv();
-	// auto ret = cgi.getEnvpVec();
 	generateEnv();
-	// for (auto i : ret)
-	// {
-	// 	std::cout << i << "\n";
-	// }
-	//
-	// also we need to pass env somehow
+	for (auto i : envp_vec_)
+	{
+		std::cout << i << "\n";
+	}
 	pid_t pid = fork();
 
 	if (pid == 0)
@@ -1104,18 +1139,10 @@ std::string HTTPResponse::generateEnvRequest(std::string_view meta_variable) noe
 		return toString(request_method_);
 	}
 	else if (meta_variable == "QUERY_STRING")
-	{
-		std::size_t questionmark_pos = request_target_.find('?');
-		if (questionmark_pos == std::string_view::npos) return {};
-
-		return std::string(request_target_.substr(questionmark_pos + 1));
-	}
+		return query_string_;
 	else if (meta_variable == "SCRIPT_NAME")
 	{
-		std::size_t questionmark_pos = request_target_.find('?');
-		if (questionmark_pos == std::string_view::npos) return {}; // TODO: should this be empty?
-
-		return std::string(request_target_.substr(0, questionmark_pos));
+		return request_target_; // TODO: or only part of it?
 	}
 	else if (meta_variable == "CONTENT_TYPE")
 	{
@@ -1142,14 +1169,13 @@ std::string HTTPResponse::generateEnvConfig(std::string_view meta_variable) noex
 	// 	"SERVER_NAME"sv,
 	// 	"SERVER_PORT"sv,
 	// };
-	if (meta_variable == "PATH_INFO") // TODO: path_info is distinct from script_name
-	{
-		std::size_t questionmark_pos = path_info_request_target_.find('?');
-		if (questionmark_pos == std::string_view::npos) return {path_info_request_target_};
-		return path_info_request_target_.substr(0, questionmark_pos);
-	}
+	if (meta_variable == "PATH_INFO")
+		return path_info_;
 	else if (meta_variable == "PATH_TRANSLATED")
-		return {}; // TODO: add.
+	{
+		return ("HTTP://" + Config::serverVec_[server_idx_].getHostname() +\
+ ":" + std::to_string(Config::serverVec_[server_idx_].getListen()) + "/" + path_info_);
+	}
 	else if (meta_variable == "SERVER_NAME")
 		return Config::serverVec_[server_idx_].getHostname();
 	else if (meta_variable == "SERVER_PORT")
