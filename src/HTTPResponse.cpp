@@ -618,41 +618,45 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	std::string_view content_type = request_field_line_map_.at("content-type")[0];
 	std::string_view new_file_extension = getExtensionFromType(content_type);
 
-	// generate new file with 16 random characters as title
-	std::string file_name = ft::generateString(16);
-	std::cout << "filename: " << file_name << "\n";
+	int i = 0;
+	while (i < 10) // TODO: do we want to try more than 10 times? there are 2.6*10^29 possible strings so even twice seems preposterous
+	{
+		// generate new file with 16 random characters as title
+		std::string file_name = ft::generateString(16);
+		// std::cout << "filename: " << file_name << "\n";
 
-	// TODO: currently default just makes .txt, but we could implement some kind of
-	// unsupported media type thing?
-	std::cout << "going to make a post with type: " << content_type << " and extension " << new_file_extension << "\n";
-	file_name += new_file_extension;
-	// TODO: create some kind of list of existing filenames so we never get the
-	// same one twice? Or create some kind of while loop that keeps generating file names
-	// until success?
-	std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
-	if (std::filesystem::exists(new_file_path))
-	{
-		std::cerr << "File name you're trying to create already exists!\n"; //CGI event
-		// TODO: instead of exiting here, try to find another name.
-		// theoretically someone could try to create 6 * 10^27 files? but we'd have different problems.
-		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		return;
+		// TODO: currently default just makes .txt, but we could implement some kind of
+		// unsupported media type thing?
+		std::cout << "going to make a post with type: " << content_type << " and extension " << new_file_extension << "\n";
+		file_name += new_file_extension;
+
+		std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
+		if (std::filesystem::exists(new_file_path))
+		{
+			i++;
+			continue ;
+		}
+		std::ofstream outfile;
+		outfile.open(new_file_path);
+		if (outfile.fail())
+		{
+			logger::error("File you're trying to create didn't open.");
+			extra_body_content_ = "ERROR: failed to open the created file ("
+								+ file_name + ") to write content into it.";
+			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+			return;
+		}
+		outfile << request_body_;
+		// TODO: any other relevant info from headers that should be put in the file?
+		created_post_ = new_file_path;
+		created_post_ = "/" + created_post_;
+		e_status_code_ = EHTTPStatusCode::CREATED;
+		return ;
 	}
-	std::ofstream outfile;
-	outfile.open(new_file_path);
-	if (outfile.fail())
-	{
-		std::cerr << "File name you're trying to create didn't open!\n";
-		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		return;
-	}
-	// content of the file should be the entire body
-	// std::cout << "going to write into file!!!: " << request_body_ << "\n";
-	outfile << request_body_;
-	// TODO: any other relevant info from headers that should be put in the file?
-	created_post_ = new_file_path;
-	created_post_ = "/" + created_post_;
-	e_status_code_ = EHTTPStatusCode::CREATED;
+	logger::error("Failed to generate an original file name.");
+	extra_body_content_ = "ERROR: failed to generate an original file name.";
+	e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+	return;
 }
 
 /** Checks if the CGI target_path_ contains extra PATH_INFO. If so, stores that
@@ -709,7 +713,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 
 	if (pid == 0)
 	{
-		std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
+		// std::cout << BRIGHT_PURPLE "\n\nIn handleGET child process!\n\n" RESET;
 
 		// chdir into the active directory so CGI is run in the correct directory
 				// set pipes
