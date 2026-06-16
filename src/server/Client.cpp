@@ -22,8 +22,7 @@ Client::~Client()
 void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
-    auto status = cRequest_.parse();
-    if (!status.has_value())
+    if (!cRequest_.parse())
 		return ; // add error return, because that's just the nice thing to do
 	cRequest_.setLocation(Config::serverVec_[index].getLocations());
 }

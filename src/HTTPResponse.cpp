@@ -79,10 +79,11 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 	page_content += "</h1>\n";
 	if (extraBody != "")
 		page_content += "<p>" + extraBody + "</p>\n";
-	page_content += "<img src=\"https://http.cat/images/";
-	page_content += toString(e_status_code_);
+	page_content += "<img src=\"https://http.cat/";
+	page_content += std::to_string((int)e_status_code_);
 	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
+	logger::debug("\n", page_content);
 	return page_content;
 }
 

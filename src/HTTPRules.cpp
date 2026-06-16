@@ -35,10 +35,8 @@ namespace HTTPRules
 {
 	/**
 	 * ABNF: `HTTP-message = start-line CRLF *( field-line CRLF ) CRLF [ message-body ]`
-	 *
-	 * @note `start-line` has been substituted with `request-line` as the former function is bugged.
 	 */
-	std::expected<bool, EHTTPStatusCode> isHTTPMessage(std::string_view sv) noexcept
+	bool isHTTPMessage(std::string_view sv) noexcept
 	{
 		if (sv.empty()) return false;
 
@@ -48,9 +46,11 @@ namespace HTTPRules
 		const std::size_t start_line_start = 0;
 		const std::size_t start_line_len = first_crlf_pos - start_line_start;
 		const std::string_view start_line = sv.substr(start_line_start, start_line_len);
-		auto ret = isRequestLine(start_line);
-		if (!ret.has_value()) return std::unexpected(ret.error());
-		if (ret.value() == false) return false;
+		if (!isStartLine(start_line))
+		{
+			logger::error("Malformed Start Line");
+			return false;
+		}
 
 		std::size_t idx = start_line_len + CRLF_LEN;
 
@@ -64,9 +64,7 @@ namespace HTTPRules
 			if (field_line_len == 0) break;
 
 			const std::string_view field_line = sv.substr(field_line_start, field_line_len);
-			ret = isFieldLine(field_line);
-			if (!ret.has_value()) return std::unexpected(ret.error());
-			if (!ret.value()) return false;
+			if (!isFieldLine(field_line)) return false;
 
 			idx = field_line_start + field_line_len + CRLF_LEN;
 		}
@@ -79,7 +77,7 @@ namespace HTTPRules
 			const std::size_t message_body_start = idx;
 			const std::size_t message_body_len = len - message_body_start;
 			const std::string_view message_body = sv.substr(message_body_start, message_body_len);
-			if (!isMessageBody(message_body)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			if (!isMessageBody(message_body)) return false;
 		}
 
 		return true;
@@ -87,18 +85,10 @@ namespace HTTPRules
 
 	/**
 	 * ABNF: `start-line = request-line / status-line`
-	 *
-	 * TODO: This function is bugged and does not work. Probably due to std::expected being at play here.
 	 */
-	std::expected<bool, EHTTPStatusCode> isStartLine(std::string_view sv) noexcept
+	bool isStartLine(std::string_view sv) noexcept
 	{
-		auto ret = isRequestLine(sv);
-		if (ret.has_value() && ret.value()) return true;
-
-		ret = isStatusLine(sv);
-		if (ret.has_value() && ret.value()) return true;
-
-		return ret;
+		return isRequestLine(sv) || isStatusLine(sv);
 	}
 
 	/**
@@ -122,28 +112,28 @@ namespace HTTPRules
 	/**
 	 * ABNF: `request-line = method SP request-target SP HTTP-version`
 	 */
-	std::expected<bool, EHTTPStatusCode> isRequestLine(std::string_view sv) noexcept
+	bool isRequestLine(std::string_view sv) noexcept
 	{
 		const std::size_t first_space_pos = ft::findnth(sv, ' ', 0);
-		if (first_space_pos == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (first_space_pos == std::string_view::npos) return false;
 
 		const std::size_t second_space_pos = ft::findnth(sv, ' ', 1);
-		if (second_space_pos == std::string_view::npos) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (second_space_pos == std::string_view::npos) return false;
 
 		const std::size_t method_start = 0;
 		const std::size_t method_len = first_space_pos;
 		const std::string_view method = sv.substr(method_start, method_len);
-		if (!isMethod(method)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (!isMethod(method)) return false;
 
 		const std::size_t request_target_start = first_space_pos + 1;
 		const std::size_t request_target_len = second_space_pos - request_target_start - 1;
 		const std::string_view request_target = sv.substr(request_target_start, request_target_len);
-		if (!isRequestTarget(request_target)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (!isRequestTarget(request_target)) return false;
 
 		const std::size_t http_version_start = second_space_pos;
 		const std::size_t http_version_len = sv.length() - http_version_start;
 		const std::string_view http_version = sv.substr(http_version_start, http_version_len);
-		if (!isHTTPVersion(http_version)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (!isHTTPVersion(http_version)) return false;
 
 		return true;
 	}
@@ -233,7 +223,7 @@ namespace HTTPRules
 	/**
 	 * ABNF: `status-line = HTTP-version SP status-code SP [ reason-phrase ]`
 	 */
-	std::expected<bool, EHTTPStatusCode> isStatusLine(std::string_view sv) noexcept
+	bool isStatusLine(std::string_view sv) noexcept
 	{
 		const std::size_t first_space_pos = ft::findnth(sv, ' ', 0);
 		if (first_space_pos == std::string_view::npos) return false;
@@ -249,9 +239,7 @@ namespace HTTPRules
 		const std::size_t status_code_start = first_space_pos + 1;
 		const std::size_t status_code_len = second_space_pos - status_code_start - 1;
 		const std::string_view status_code = sv.substr(status_code_start, status_code_len);
-		auto ret = isStatusCode(status_code);
-		if (!ret.has_value()) return std::unexpected(ret.error());
-		if (!ret.value()) return false;
+		if (!isStatusCode(status_code)) return false;
 
 		if (second_space_pos + 1 != sv.length())
 		{
@@ -267,7 +255,7 @@ namespace HTTPRules
 	/**
 	 * ABNF: `status-code = 3DIGIT`
 	 */
-	std::expected<bool, EHTTPStatusCode> isStatusCode(std::string_view sv) noexcept
+	bool isStatusCode(std::string_view sv) noexcept
 	{
 		if (sv.length() != 3) return false;
 
@@ -281,7 +269,7 @@ namespace HTTPRules
 		// 	}
 		// }
 
-		if (!http::supported_status_codes.count(sv)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (!http::supported_status_codes.count(sv)) return false;
 
 		return true;
 	}
@@ -345,19 +333,23 @@ namespace HTTPRules
 	/**
 	 * ABNF: `field-line = field-name ":" OWS field-value OWS`
 	 */
-	std::expected<bool, EHTTPStatusCode> isFieldLine(std::string_view sv) noexcept
+	bool isFieldLine(std::string_view sv) noexcept
 	{
 		const std::size_t colon_pos = sv.find(':');
 		if (colon_pos == std::string_view::npos) return false;
 
-		const std::string_view field_name = sv.substr(0, colon_pos);
-		if (!isFieldName(field_name)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		const std::size_t field_name_start = 0;
+		const std::size_t field_name_len = colon_pos - field_name_start;
+		const std::string_view field_name = sv.substr(field_name_start, field_name_len);
+		if (!isFieldName(field_name)) return false;
 
 		const std::size_t field_value_start = colon_pos + 1;
 		const std::size_t field_value_len = sv.length() - field_value_start;
 		const std::string_view field_value_raw = sv.substr(field_value_start, field_value_len);
 		const std::string_view field_value_trimmed = ft::trim(field_value_raw, " \t");
-		return isFieldValue(field_value_trimmed);
+		if (!isFieldValue(field_value_trimmed)) return false;
+
+		return true;
 	}
 
 	/**
@@ -371,7 +363,7 @@ namespace HTTPRules
 	/**
 	 * ABNF: `field-value = *field-content`
 	 */
-	std::expected<bool, EHTTPStatusCode> isFieldValue(std::string_view sv) noexcept
+	bool isFieldValue(std::string_view sv) noexcept
 	{
 		if (sv.empty()) return true;
 
@@ -381,18 +373,18 @@ namespace HTTPRules
 	/**
 	 * ABNF: `field-content = field-vchar [ 1*( SP / HTAB / field-vchar ) field-vchar ]`
 	 */
-	std::expected<bool, EHTTPStatusCode> isFieldContent(std::string_view sv) noexcept
+	bool isFieldContent(std::string_view sv) noexcept
 	{
 		if (sv.empty()) return false;
 
-		if (!isFieldVChar(static_cast<unsigned char>(sv.front()))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (!isFieldVChar(static_cast<unsigned char>(sv.front()))) return false;
 
 		for (const char chr : sv)
 		{
 			const unsigned char uchr = static_cast<unsigned char>(chr);
 			if (!(isSP(uchr) || isHTAB(uchr) || isFieldVChar(uchr)))
 			{
-				return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+				return false;
 			}
 		}
 
@@ -533,8 +525,7 @@ namespace HTTPRules
 		const std::size_t status_code_start = colon_pos + 1;
 		const std::size_t status_code_len = space_pos - status_code_start;
 		const std::string_view status_code_sv = sv.substr(status_code_start, status_code_len);
-		auto ret = isStatusCode(status_code_sv);
-		if (!(ret.has_value() && ret.value())) return false;
+		if (!isStatusCode(status_code_sv)) return false;
 
 		const std::size_t crlf_pos = sv.find(' ', status_code_start + status_code_len);
 		if (crlf_pos == std::string_view::npos) return false;
@@ -614,8 +605,18 @@ namespace HTTPRules
 	 */
 	bool isGenericField(std::string_view sv) noexcept
 	{
-		const auto ret = isFieldLine(sv);
-		if (!(ret.has_value() && ret.value())) return false;
+		const std::size_t colon_pos = sv.find(':');
+		if (colon_pos == std::string_view::npos) return false;
+
+		const std::size_t field_name_start = 0;
+		const std::size_t field_name_len = colon_pos - field_name_start;
+		const std::string_view field_name_sv = sv.substr(field_name_start, field_name_len);
+		if (!isFieldName(field_name_sv)) return false;
+
+		const std::size_t field_value_start = colon_pos + 1;
+		const std::size_t field_value_len = sv.length() - field_value_start;
+		const std::string_view field_value_sv = sv.substr(field_value_start, field_value_len);
+		if (!isFieldValue(field_value_sv)) return false;
 
 		return true;
 	}
@@ -1267,7 +1268,7 @@ namespace HTTPRules
 	/**
 	 * ABNF: `chunked-body = *chunk last-chunk trailer-section CRLF`
 	 */
-	std::expected<bool, EHTTPStatusCode> isChunkedBody(std::string_view sv) noexcept
+	bool isChunkedBody(std::string_view sv) noexcept
 	{
 		if (sv.empty()) return false;
 
@@ -1277,7 +1278,7 @@ namespace HTTPRules
 		while (true)
 		{
 			if (static_cast<unsigned char>(sv.substr(idx, len - idx).empty())) return false;
-			if (!isHEXDIG(static_cast<unsigned char>(sv[idx]))) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			if (!isHEXDIG(static_cast<unsigned char>(sv[idx]))) return false;
 
 			const std::size_t chunk_start = idx;
 
@@ -1286,7 +1287,7 @@ namespace HTTPRules
 			const std::size_t chunk_size_len = idx - chunk_start;
 			const std::string_view chunk_size = sv.substr(chunk_start, chunk_size_len);
 			auto chunk_size_dec = hexToDec(chunk_size);
-			if (!chunk_size_dec) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+			if (!chunk_size_dec) return false;
 
 			const std::size_t crlf_pos = sv.find("\r\n", idx);
 			if (crlf_pos == std::string_view::npos) return false;
@@ -1295,18 +1296,15 @@ namespace HTTPRules
 			{
 				const std::size_t last_chunk_len = crlf_pos + CRLF_LEN - chunk_start;
 				const std::string_view last_chunk = sv.substr(chunk_start, last_chunk_len);
-				auto ret = isLastChunk(last_chunk);
-				if (!ret.has_value()) return std::unexpected(ret.error());
-				if (!ret.value()) return false;
+				if (!isLastChunk(last_chunk)) return false;
 
 				const std::string_view last_crlf = sv.substr(len - CRLF_LEN);
-				if (!isCRLF(last_crlf)) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+				if (!isCRLF(last_crlf)) return false;
 
 				const std::size_t trailer_section_start = chunk_start + last_chunk_len;
 				const std::size_t trailer_section_len = len - CRLF_LEN - trailer_section_start;
 				const std::string_view trailer_section = sv.substr(trailer_section_start, trailer_section_len);
-				ret = isTrailerSection(trailer_section);
-				if (!ret) return false;
+				if (!isTrailerSection(trailer_section)) return false;
 
 				break;
 			}
@@ -1324,7 +1322,7 @@ namespace HTTPRules
 	/**
 	 * ABNF: `chunk = chunk-size [ chunk-ext ] CRLF chunk-data CRLF`
 	 */
-	std::expected<bool, EHTTPStatusCode> isChunk(std::string_view sv) noexcept
+	bool isChunk(std::string_view sv) noexcept
 	{
 		if (!isHEXDIG(static_cast<unsigned char>(sv.front()))) return false;
 
@@ -1346,7 +1344,7 @@ namespace HTTPRules
 		const std::size_t chunk_data_start = crlf_pos + CRLF_LEN;
 		const std::size_t chunk_data_len = chunk_size_dec.value();
 		const std::string_view chunk_data = sv.substr(chunk_data_start, chunk_data_len);
-		if (chunk_data.length() != chunk_size_dec.value()) return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (chunk_data.length() != chunk_size_dec.value()) return false;
 		for (const char chr : chunk_data)
 		{
 			const unsigned char uchr = static_cast<unsigned char>(chr);
@@ -1398,9 +1396,9 @@ namespace HTTPRules
 	/**
 	 * ABNF: `last-chunk = 1*"0" [ chunk-ext ] CRLF`
 	 */
-	std::expected<bool, EHTTPStatusCode> isLastChunk(std::string_view sv) noexcept
+	bool isLastChunk(std::string_view sv) noexcept
 	{
-		if (sv.front() != '0') return std::unexpected(EHTTPStatusCode::BAD_REQUEST);
+		if (sv.front() != '0') return false;
 
 		std::size_t idx = 1;
 		while (static_cast<unsigned char>(sv[idx]) == '0') idx += 1;
