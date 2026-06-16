@@ -34,11 +34,9 @@ struct CGIProcess
 
 struct chunkedRequest
 {
-	std::string		request_;
+	std::string		request_{};
 	int				offset_{0};
 };
-
-
 
 class Client
 {
@@ -53,7 +51,7 @@ class Client
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
 		HTTPParser									cRequest_;
 		HTTPResponse								cResponse_;
-		std::optional<chunkedRequest>				requestChunked_;
+		chunkedRequest								requestChunked_ {};
 		std::optional<CGIProcess>					cgi_;
 		bool										server_error_ {false}; // set to 'true' if any part of execute leads to a server error
 		EClientStatus								status_{EClientStatus::IDLE}; /*current status of the client*/

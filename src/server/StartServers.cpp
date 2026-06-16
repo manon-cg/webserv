@@ -195,8 +195,10 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 		scan_position = activeClient.getChunkedOffset();
 	if (!buffer.empty())
 		activeClient.appendToChunkedRequest(buffer);
+	logger::debug("Going to check if body is complete: '", activeClient.getChunkedRequest(), "'");
 	if (activeClient.getChunkedRequest().find("\r\n0\r\n\r\n", scan_position) != std::string::npos)
 	{
+		logger::debug("Found CRLF 0 double CRLF in chunked request.");
 		activeClient.setRStatus(EPlaceholder::BODY_RECEIVED);
 		return ;
 	}
@@ -207,21 +209,23 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 {
 	size_t	header_end = buffer.find("\r\n\r\n");
-
-	std::cerr << "CURRENT BUFFER:" << buffer << "\n";
+	logger::debug("Current buffer: ", buffer);
+	logger::debug("Found double CRLF at pos: ", header_end); // high number
 
 	if (header_end == std::string::npos)
 		return ;
 	activeClient.setRStatus(EPlaceholder::HEADER_RECEIVED);
 	if (buffer.find("Transfer-Encoding: chunked") == std::string::npos)
 	{
-		std::cout << "not chunked" << std::endl;
+		logger::debug("Set if chunked: no");
 		activeClient.setRequestStatus(ERequestStatus::INCOMPLETE);
 		activeClient.isRequestComplete();
 		return ;
 	}
-	std::cout << "chunked" << std::endl;
+	logger::debug("Set if chunked: yes");
 	activeClient.setRequestStatus(ERequestStatus::CHUNKED);
+	logger::debug("After status set, request in client is: ", activeClient.getRequest());
+	logger::debug("Chunked request in client: ", activeClient.getChunkedRequest());
 	activeClient.addChunk(activeClient.getRequest());
 	handleChunkedRequest(activeClient, ""); // should move this out eventually
 	return ;
@@ -243,6 +247,8 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	{
 		// add a check to see if buffersize exceeds max size?
 		buffer[bytesread] = '\0';
+		logger::debug("Immediately after read, buffer is: ", buffer);
+		logger::debug("bytes read is: ", bytesread);
 		if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 		{
 			logger::debug("in handleclienteventin, request status default");
