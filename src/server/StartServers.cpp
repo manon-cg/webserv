@@ -200,6 +200,7 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 	{
 		logger::debug("Found CRLF 0 double CRLF in chunked request.");
 		activeClient.setRStatus(EPlaceholder::BODY_RECEIVED);
+		activeClient.setRequestStatus(ERequestStatus::COMPLETE);
 		return ;
 	}
 	size_t current_pos = activeClient.getChunkedRequest().size();
