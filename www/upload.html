@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+	<h1>Upload an image via POST!</h1>
+	<input type="file" id="fileInput" accept="*/*">
+	<button onclick="uploadImage()" style="color:DodgerBlue"><b>UPLOAD</b></button>
+	<p id="status"></p>
+	<script>
+		async function uploadImage() {
+			const file = document.getElementById('fileInput').files[0];
+			if (!file) { document.getElementById('status').innerText = 'No file selected.'; return; }
+			const formData = new FormData();
+			formData.append('file', file);
+			try {
+				const res = await fetch('/upload', {
+					method: 'POST',
+					headers: { 'Content-Type': file.type },
+					body: file
+				});
+				document.getElementById('status').innerText = 'Response: ' + res.status + ' ' + res.statusText;
+			} catch (err) {
+				document.getElementById('status').innerText = 'Error: ' + err.message;
+			}
+		}
+	</script>
+</body>
+
+</html>
