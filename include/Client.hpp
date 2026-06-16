@@ -49,7 +49,7 @@ class Client
 		int											clientPort_;
 		std::string									request_; /*the (partial) request is store here. Can be replaced with the request object*/
 		std::string									response_; /*the reply is store here. Can be replaced with the response object*/
-		std::string									activeDirectory_; /*the current directory*/
+		std::string									active_directory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
 		HTTPParser									cRequest_;
 		HTTPResponse								cResponse_;
@@ -62,7 +62,7 @@ class Client
 		EPlaceholder								RStatus_{EPlaceholder::PENDING};
 
 	public:
-		Client(const int fd, int serverFD, std::string rootDir);
+		Client(const int fd, int serverFD, std::string root_directory);
 		~Client();
 
 		void		parseRequest(int index);
@@ -85,7 +85,7 @@ class Client
 		int			addInputToRequest(const std::string input);
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
-		void		setcurrentDirectory(std::string dir);
+		// void		setcurrentDirectory(std::string dir);
 
 		//CHUNKED
 		std::string	getChunkedRequest() const;
