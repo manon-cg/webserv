@@ -200,7 +200,8 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 		activeClient.setRStatus(EPlaceholder::BODY_RECEIVED);
 		return ;
 	}
-	activeClient.setChunkedOffset(activeClient.getChunkedOffset() - 3);
+	size_t current_pos = activeClient.getChunkedRequest().size();
+	activeClient.setChunkedOffset(current_pos >= 3 ? current_pos - 3 : 0);
 }
 
 void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)

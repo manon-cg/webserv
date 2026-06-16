@@ -5,10 +5,10 @@
 #include "logger.hpp"
 //#include "colors.hpp"
 
-Client::Client(const int fd, int serverFD, std::string rootDir) :
+Client::Client(const int fd, int serverFD, std::string root_directory) :
     serverFD_(serverFD),
     fd_(fd),
-    activeDirectory_(rootDir)
+    active_directory_(root_directory)
 {
     // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
@@ -30,7 +30,7 @@ void    Client::parseRequest(int index)
 
 void	Client::executeRequest()
 {
-	cResponse_.executeRequest(activeDirectory_, cRequest_.getMethod(), *this);
+	cResponse_.executeRequest(active_directory_, cRequest_.getMethod(), *this);
 }
 
 void	Client::setUpResponse()
@@ -96,7 +96,7 @@ HTTPResponse	Client::getcResponse(void) const
 
 std::string Client::getCurrentDirectory(void) const
 {
-    return activeDirectory_;
+    return active_directory_;
 }
 
 int Client::getResponseLength(void) const

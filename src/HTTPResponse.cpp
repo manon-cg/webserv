@@ -36,7 +36,6 @@ void	HTTPResponse::storeQueryString(std::string_view total_target)
 	}
 }
 
-
 /** Construct a HTTPResponse object out of a HTTPParser object. */
 HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 {
@@ -93,19 +92,29 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 bool HTTPResponse::grabConfigDefinedPage()
 {
 	std::map<int, std::string>         error_pages_;
+	logger::debug("Checking to see if there's pre-defined pages");
 	if (valid_location_)
 		error_pages_ = request_location_.getErrorPages();
 	else
 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
-
 	auto it = error_pages_.find(toInt(e_status_code_));
 	if (it != error_pages_.end())
 	{
-		std::filesystem::path page_path = std::filesystem::relative(it->second, "/");
-		if (!std::filesystem::exists(page_path)) return false;
+		std::filesystem::path page_path = it->second;
+		if (page_path.c_str()[0] == '/')
+			page_path = std::filesystem::relative(page_path, "/");
+		if (!std::filesystem::exists(page_path))
+		{
+			logger::info("Found an error page set in config, but unable to find that page: ", page_path);
+			return false;
+		}
 		std::ifstream page_file;
 		page_file.open(page_path);
-		if (page_file.fail()) return false;
+		if (page_file.fail()) 
+		{
+			logger::info("Found an error page set in config, but unable to open that page: ", page_path);
+			return false;
+		}
 		std::string line;
 		while (std::getline(page_file, line)) body_ += line += "\n";
 		error_page_file_path_ = page_path;
@@ -131,6 +140,8 @@ int HTTPResponse::buildResponseBody()
 		content_type_ = getContentType();
 		return 0;
 	}
+	if (e_status_code_ == EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED)
+		extra_body_content_ = "This server only supports HTTP 1.1";
 	body_ = buildGenericErrorPage(extra_body_content_);
 	content_type_ = "text/html";
 	return 0;
@@ -219,7 +230,6 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
  */
 int HTTPResponse::buildResponse(Client& activeClient)
 {
-	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
 	logger::debug("Generate response with: ", toString(e_status_code_));
 	std::size_t	content_length_;
 
@@ -365,7 +375,7 @@ void HTTPResponse::updateRequestTarget(std::string locationName)
 
 /** Checks which method is to be executed, determine if it is allowed in this
  * server or location, and if so execute it. */
-void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method, Client& activeClient)
+void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method, Client& activeClient)
 {
 	// TODO: add a check to see if the parser already set a status code!
 	// if so: probably don't need to try execution
@@ -378,29 +388,29 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method,
 	logger::trace("Checking valid locations");
 	if (valid_location_)
 	{
-		activeDirectory = request_location_.getRoot();
-		std::cout << "replaced active dir with: " << activeDirectory << "\n";
+		active_directory = request_location_.getRoot();
+		std::cout << "replaced active dir with: " << active_directory << "\n";
 		// std::cout << "GETTING ROOT: " << request_location_->getRoot() << "\n";
 		// std::cout << "GETTING NAME: " << request_location_->getName() << "\n";
 		updateRequestTarget(request_location_.getName());
 		std::cout << "request target is now: '" << request_target_ << "'\n";
 	}
-	logger::trace("Checking activeDirectory");
-	if (activeDirectory.compare("/")) activeDirectory = std::filesystem::relative(activeDirectory, "/");
+	logger::trace("Checking active_directory");
+	if (active_directory.compare("/")) active_directory = std::filesystem::relative(active_directory, "/");
 	switch (e_method)
 	{
 		case EMethod::GET:
 			logger::trace("ExecuteRequest found: GET");
-			handleGET(activeDirectory, activeClient);
+			handleGET(active_directory, activeClient);
 			break;
 		case EMethod::HEAD: break;
 		case EMethod::POST:
 			logger::trace("ExecuteRequest found: POST");
-			handlePOST(activeDirectory, activeClient);
+			handlePOST(active_directory, activeClient);
 			break;
 		case EMethod::DELETE:
 			logger::trace("ExecuteRequest found: DELETE");;
-			handleDELETE(activeDirectory);
+			handleDELETE(active_directory);
 			break;
 		default: break;
 	}
@@ -428,18 +438,18 @@ std::filesystem::path HTTPResponse::getTargetPath() const
 /** Function during execution if the method is GET. Add a return value later. */
 
 /** TODO: split between handledirget and handledirpost? */
-HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeDirectory)
+HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_directory)
 {
 	logger::info("handleDirectory begin");
 	std::filesystem::path full_dir;
 	if (request_target_ != "/")
 	{
-		full_dir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
+		full_dir = std::filesystem::path(active_directory) / std::filesystem::path(request_target_);
 	}
 	else
-		full_dir = std::filesystem::path(activeDirectory);
+		full_dir = std::filesystem::path(active_directory);
 	logger::debug("Targeted directory: ", full_dir);
-	logger::debug("Active directory: ", activeDirectory);
+	logger::debug("Active directory: ", active_directory);
 	if (!std::filesystem::exists(full_dir))
 	{
 		logger::info("Directory not found.");
@@ -501,7 +511,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 	}
 }
 
-void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
+void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 {
 	logger::info("handleGet Start");
 	logger::trace("From handleGet trying to GET: ", request_target_);
@@ -515,24 +525,25 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		logger::debug("cgi path: ", cgi_path_);
 		was_cgi_ = true;
-		handleGetCgi(activeDirectory, activeClient);
+		handleGetCgi(active_directory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
 	EHandleDirReturn returnVal = EHandleDirReturn::STORED_FILE;
-	logger::debug("Request target nefore directory check: ", request_target_);
+	logger::debug("Request target before directory check: ", request_target_);
 	logger::debug("Target path: ", target_path_);
 	// // store content type for response
 	// content_type_ = getContentTypeFromExtension(target_extension);
 	// logger::debug("Content type in handleGET currently stored as: ", content_type_);
 	if (request_target_.back() == '/' || request_target_ == "") // requested resource is a directory
 	{
-		returnVal = handleDirectory(activeDirectory);
+		returnVal = handleDirectory(active_directory);
 		if (returnVal == EHandleDirReturn::NONE_AVAILABLE) return;
 	}
 	else
 	{
-		target_path_ =  std::filesystem::path(activeDirectory) / request_target_;
+		logger::debug("Active_directory while inside handleGET is: ", active_directory);
+		target_path_ =  std::filesystem::path(active_directory) += request_target_;
 		logger::debug("Request target: ", request_target_);
 		logger::debug("Target path: ", target_path_);
 		if (getContentTypeFromExtension(target_extension) == "invalid")
@@ -582,7 +593,7 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 /** Execute POST requests - currently specifically for CGI tests, but should
  * include checks to see if we need CGI at all.
  */
-void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient) noexcept
+void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient) noexcept
 {
 	std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
 	// determine if this is CGI
@@ -593,7 +604,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		was_cgi_ = true;
-		handlePostCgi(activeDirectory, activeClient);
+		handlePostCgi(active_directory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
@@ -692,9 +703,9 @@ void	HTTPResponse::storeTargetPathAndInfo()
 }
 
 /** Executes a CGI get request. */
-void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClient)
+void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClient)
 {
-	std::cout << "active dir: " << activeDirectory << "\n";
+	std::cout << "active dir: " << active_directory << "\n";
 	storeTargetPathAndInfo();
 	std::cout << "target path: " << target_path_ << "\n";
 	std::cout << "path_info_ " << path_info_ << "\n";
@@ -730,7 +741,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		::dup2(sv[1], STDOUT_FILENO);
 		::close(sv[1]);
 		// ft::printCwd();
-		if (::chdir((activeDirectory).c_str()) < 0)
+		if (::chdir((active_directory).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
@@ -780,11 +791,11 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 }
 
 /** Executes a CGI post request. */
-void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClient)
+void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeClient)
 {
 	// Since we're changing directory inside child process, the path to
 	// execute can just be the request_target_ minus /.
-	std::cout << "active dir: " << activeDirectory << "\n";
+	std::cout << "active dir: " << active_directory << "\n";
 
 	storeTargetPathAndInfo();
 	std::cout << "target path: " << target_path_ << "\n";
@@ -821,7 +832,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
 		ft::printCwd();
-		if (::chdir(activeDirectory.c_str()) < 0)
+		if (::chdir(active_directory.c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			exit(1);
@@ -860,9 +871,9 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	}
 }
 
-void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
+void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 {
-	target_path_ = activeDirectory + request_target_;
+	target_path_ = active_directory + request_target_;
 	target_path_ = std::filesystem::relative(target_path_, "/");
 	logger::info("Trying to delete target path", target_path_);
 	if (getContentTypeFromExtension(request_target_) == "invalid")

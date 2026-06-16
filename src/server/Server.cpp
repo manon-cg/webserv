@@ -58,6 +58,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 	newClient.setClientAddress(client_ip);
 	newClient.setClientPort(client_port);
 	this->addClient(new_client, newClient);
+	logger::debug("After setting and adding, client active dir is: ", newClient.getCurrentDirectory());
 	return 0;
 }
 
