@@ -47,7 +47,7 @@ namespace logger
 			}
 			else
 			{
-				std::cout << tag << " " << message << "\n";
+				std::cerr << tag << " " << message << "\n";
 			}
 		}
 	} // namespace detail

@@ -79,7 +79,7 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 	if (extraBody != "")
 		page_content += "<p>" + extraBody + "</p>\n";
 	page_content += "</h1>\n<img src=\"https://http.cat/images/";
-	page_content += std::to_string(toInt(e_status_code_));
+	page_content += toString(e_status_code_);
 	page_content += ".jpg\" alt=\"http.cat error\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
 	return page_content;
@@ -97,7 +97,7 @@ bool HTTPResponse::grabConfigDefinedPage()
 	else
 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
 
-	auto it = error_pages_.find(toInt(e_status_code_));
+	auto it = error_pages_.find((int)e_status_code_);
 	if (it != error_pages_.end())
 	{
 		std::filesystem::path page_path = std::filesystem::relative(it->second, "/");
