@@ -21,6 +21,7 @@ class HTTPParser
 	public:
 		HTTPParser(const std::string& request, int server_idx);
 		HTTPParser();
+		HTTPParser(EHTTPStatusCode httpcode, ERequestStatus status);
 
 		std::expected<bool, EHTTPStatusCode>
 			parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
@@ -100,6 +101,8 @@ class HTTPParser
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value,
 									   unsigned char delimiter = ',') noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
+		void	handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name);
+
 };
 
 #endif /* HTTPParser_HPP */

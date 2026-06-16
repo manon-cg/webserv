@@ -55,10 +55,12 @@ class Client
 		HTTPResponse								cResponse_;
 		std::optional<chunkedRequest>				requestChunked_;
 		std::optional<CGIProcess>					cgi_;
+		bool										server_error_ {false}; // set to 'true' if any part of execute leads to a server error
 		EClientStatus								status_{EClientStatus::IDLE}; /*current status of the client*/
 		ERequestStatus								reqStatus_ {ERequestStatus::DEFAULT};
 		ERequestStatus								repStatus_{ERequestStatus::DEFAULT};
 		EPlaceholder								RStatus_{EPlaceholder::PENDING};
+
 	public:
 		Client(const int fd, int serverFD, std::string rootDir);
 		~Client();
@@ -102,6 +104,8 @@ class Client
 		void		appendCGIResponse(std::string data);
 		std::string	getCGIResponse(void) const;
 		void		shutdownCGI(void);
+		bool		getServerError(void) const;
+		void    	setServerError(bool err);
 
 		// status related functions
 		bool			isRequestComplete(void);
