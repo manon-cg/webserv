@@ -22,8 +22,7 @@ Client::~Client()
 void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
-    auto status = cRequest_.parse();
-    if (!status.has_value())
+    if (!cRequest_.parse())
 		return ; // add error return, because that's just the nice thing to do
 	cRequest_.setLocation(Config::serverVec_[index].getLocations());
 }
@@ -239,6 +238,7 @@ ERequestStatus Client::getResponseStatus(void) const
 
 void Client::setRequestStatus(ERequestStatus status)
 {
+	logger::trace("Request marked as: ", toString(status));
     reqStatus_ = status;
     logger::debug("Request has been marked as ", (int)status);
 }
@@ -265,7 +265,7 @@ void Client::resetRequest(void)
 	request_.clear();
 	cRequest_ = HTTPParser();
 	setRequestStatus(ERequestStatus::INCOMPLETE);
-} 
+}
 
 void    Client::resetResponse(void)
 {

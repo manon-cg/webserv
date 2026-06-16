@@ -11,20 +11,20 @@ namespace HTTPRules
 	constexpr std::size_t CRLF_LEN = 2;
 
 	// HTTP Message (RFC 9112)
-	std::expected<bool, EHTTPStatusCode> isHTTPMessage(std::string_view sv) noexcept;
-	std::expected<bool, EHTTPStatusCode> isStartLine(std::string_view sv) noexcept;
+	bool isHTTPMessage(std::string_view sv) noexcept;
+	bool isStartLine(std::string_view sv) noexcept;
 	bool isMessageBody(std::string_view sv) noexcept;
 
 	// Request Line (RFC 9112)
-	std::expected<bool, EHTTPStatusCode> isRequestLine(std::string_view sv) noexcept;
+	bool isRequestLine(std::string_view sv) noexcept;
 	bool isMethod(std::string_view sv) noexcept;
 	bool isRequestTarget(std::string_view sv) noexcept;
 	bool isOriginForm(std::string_view sv) noexcept;
 	bool isAbsolutePath(std::string_view sv) noexcept;
 
 	// Status Line (RFC 9112)
-	std::expected<bool, EHTTPStatusCode> isStatusLine(std::string_view sv) noexcept;
-	std::expected<bool, EHTTPStatusCode> isStatusCode(std::string_view sv) noexcept;
+	bool isStatusLine(std::string_view sv) noexcept;
+	bool isStatusCode(std::string_view sv) noexcept;
 	bool isReasonPhrase(std::string_view sv) noexcept;
 
 	// HTTP Version (RFC 9112)
@@ -32,10 +32,10 @@ namespace HTTPRules
 	bool isHTTPName(std::string_view sv) noexcept;
 
 	// Header Fields (RFC 9112)
-	std::expected<bool, EHTTPStatusCode> isFieldLine(std::string_view sv) noexcept;
+	bool isFieldLine(std::string_view sv) noexcept;
 	bool isFieldName(std::string_view sv) noexcept;
-	std::expected<bool, EHTTPStatusCode> isFieldValue(std::string_view sv) noexcept;
-	std::expected<bool, EHTTPStatusCode> isFieldContent(std::string_view sv) noexcept;
+	bool isFieldValue(std::string_view sv) noexcept;
+	bool isFieldContent(std::string_view sv) noexcept;
 	bool isFieldVChar(unsigned char chr) noexcept;
 	bool isOBSText(unsigned char chr) noexcept; // OBS - Obsolete
 
@@ -92,11 +92,11 @@ namespace HTTPRules
 	bool isPctEncoded(std::string_view sv) noexcept;
 
 	// Chunked Transfer Encoding (RFC 9112)
-	std::expected<bool, EHTTPStatusCode> isChunkedBody(std::string_view sv) noexcept;
-	std::expected<bool, EHTTPStatusCode> isChunk(std::string_view sv) noexcept;
+	bool isChunkedBody(std::string_view sv) noexcept;
+	bool isChunk(std::string_view sv) noexcept;
 	bool isChunkSize(std::string_view sv) noexcept;
 	bool isChunkData(std::string_view sv) noexcept;
-	std::expected<bool, EHTTPStatusCode> isLastChunk(std::string_view sv) noexcept;
+	bool isLastChunk(std::string_view sv) noexcept;
 	bool isChunkExt(std::string_view sv) noexcept; // Ext - Extension
 	bool isChunkExtName(std::string_view sv) noexcept;
 	bool isChunkExtVal(std::string_view sv) noexcept;

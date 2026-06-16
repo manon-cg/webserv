@@ -78,10 +78,11 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 	page_content += "</h1>\n";
 	if (extraBody != "")
 		page_content += "<p>" + extraBody + "</p>\n";
-	page_content += "<img src=\"https://http.cat/images/";
-	page_content += std::to_string(toInt(e_status_code_));
+	page_content += "<img src=\"https://http.cat/";
+	page_content += std::to_string((int)e_status_code_);
 	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
+	logger::debug("\n", page_content);
 	return page_content;
 }
 
@@ -97,7 +98,8 @@ bool HTTPResponse::grabConfigDefinedPage()
 		error_pages_ = request_location_.getErrorPages();
 	else
 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
-	auto it = error_pages_.find(toInt(e_status_code_));
+
+	auto it = error_pages_.find((int)e_status_code_);
 	if (it != error_pages_.end())
 	{
 		std::filesystem::path page_path = it->second;
@@ -110,7 +112,7 @@ bool HTTPResponse::grabConfigDefinedPage()
 		}
 		std::ifstream page_file;
 		page_file.open(page_path);
-		if (page_file.fail()) 
+		if (page_file.fail())
 		{
 			logger::info("Found an error page set in config, but unable to open that page: ", page_path);
 			return false;
@@ -530,11 +532,8 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 		return;
 	}
 	EHandleDirReturn returnVal = EHandleDirReturn::STORED_FILE;
-	logger::debug("Request target before directory check: ", request_target_);
+	logger::debug("Request target nefore directory check: ", request_target_);
 	logger::debug("Target path: ", target_path_);
-	// // store content type for response
-	// content_type_ = getContentTypeFromExtension(target_extension);
-	// logger::debug("Content type in handleGET currently stored as: ", content_type_);
 	if (request_target_.back() == '/' || request_target_ == "") // requested resource is a directory
 	{
 		returnVal = handleDirectory(active_directory);

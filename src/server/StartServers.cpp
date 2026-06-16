@@ -150,6 +150,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			}
 			if (clientTimedOut)
 			{
+				// change this to only dump the client if it is an idle timeout. send errors otherwise.
 				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
 				close(check->first);
 				check = server.removeClient(check->first);
@@ -159,28 +160,6 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 		}
 	}
 }
-
-// void	processHTTPRequest(Client& activeClient, int serverConfigIndex)
-// {
-// 	//HTTPParser request(activeClient, server);
-// 	//auto currentStatus = activeClient.parseRequest(server);
-// 	activeClient.parseRequest(serverConfigIndex);
-// 	// if (!currentStatus.hasvalue())
-// 	// 	continue;
-// 	//HTTPExecute executor(activeClient.getcParser());
-// 	//executor.executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
-// 	activeClient.setUpResponse();
-// 	activeClient.executeRequest();
-// 	// getcResponse().executeRequest(activeClient.getCurrentDirectory(), activeClient.getcParser().getMethod(), activeClient);
-// 	//activeClient.setExecute(executor);
-// 	if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
-// 		return ;
-// 	activeClient.prepareResponse();
-// 	//HTTPResponse response(activeClient.getcParser(), activeClient.getClientAddress());
-// 	//response.buildResponse(); // check success!
-// 	//activeClient.addResponse(response.getResponse());
-// 	activeClient.setResponseStatus(ERequestStatus::COMPLETE);
-// }
 
 void	handleChunkedRequest(Client& activeClient, std::string buffer)
 {
@@ -403,7 +382,7 @@ int	mainServerLoop()
 		return -1;
 	while (true)
 	{
-		int nfds = epoll_wait(epoll_fd, events, 128, 5000); // set this to 5000 for 5 second checks. Maybe 10000 for 10 secs? 30000 for half a minute?
+		int nfds = epoll_wait(epoll_fd, events, 128, 5000); // set this to 5000 for 5 seconds, 10000 for 10 seconds
 		if (nfds == -1)
 		{
 			std::cerr << "epoll_wait failed\n";
