@@ -369,7 +369,7 @@ int	mainServerLoop()
 		return -1;
 	while (true)
 	{
-		int nfds = epoll_wait(epoll_fd, events, 128, 5000); // set this to 5000 for 5 second checks. Maybe 10000 for 10 secs? 30000 for half a minute?
+		int nfds = epoll_wait(epoll_fd, events, 128, 5000); // set this to 5000 for 5 seconds, 10000 for 10 seconds
 		if (nfds == -1)
 		{
 			std::cerr << "epoll_wait failed\n";

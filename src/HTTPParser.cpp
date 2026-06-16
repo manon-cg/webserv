@@ -15,6 +15,13 @@ HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 {
 }
 
+HTTPParser::HTTPParser(EHTTPStatusCode httpcode, ERequestStatus status) :
+	e_request_status_(status),
+	e_status_code_(httpcode)
+{
+	logger::trace("Error code HTTPParser Constructor");
+}
+
 HTTPParser::HTTPParser()
 {
 	logger::trace("Default HTTPParser Constructor");
