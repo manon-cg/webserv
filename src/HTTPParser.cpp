@@ -365,7 +365,7 @@ bool HTTPParser::parseMessageBody() noexcept
 		std::cerr << "message_body_ end of if: '" << message_body_ << "'\n";
 	}
 	//HARDCODED:
-	message_body_ = "0\r\n";
+	// message_body_ = "0\r\n";
 	switch (e_message_body_type_)
 	{
 		case EMessageBody::NONE:

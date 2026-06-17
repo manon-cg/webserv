@@ -68,8 +68,7 @@ HTTPResponse::HTTPResponse()
 }
 
 /** Creates a HTML page containing the status code and message, to be used
- * as the body for a response. TODO: instead of return string, we could
- * store the error pages as response_body_?
+ * as the body for a response.
  */
 std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
@@ -228,9 +227,8 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 }
 
 /** Create a response_ string from the other variables stored in the object.
- * TODO: check if anything can break? if not -> void return
  */
-int HTTPResponse::buildResponse(Client& activeClient)
+void HTTPResponse::buildResponse(Client& activeClient)
 {
 	logger::debug("Generate response with: ", toString(e_status_code_));
 	std::size_t	content_length_;
@@ -246,7 +244,7 @@ int HTTPResponse::buildResponse(Client& activeClient)
 			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		}
 		else
-			return 0;
+			return ;
 	}
 	// std::cout << "Current body: " << body_ << "\n";
 	buildResponseBody();
@@ -285,10 +283,7 @@ int HTTPResponse::buildResponse(Client& activeClient)
 				std::size_t idx = 0;
 				for (auto mime_type : http::supported_content_types)
 				{
-					if (idx > 0)
-					{
-						response_ += ", ";
-					}
+					if (idx > 0) response_ += ", ";
 					response_ += mime_type;
 					idx += 1;
 				}
@@ -302,7 +297,6 @@ int HTTPResponse::buildResponse(Client& activeClient)
 		response_ += "\r\n" + body_ + "\r\n";
 	}
 	// printResponse(); // debugging
-	return 0;
 }
 
 /* Getters */
@@ -433,15 +427,13 @@ std::filesystem::path HTTPResponse::getTargetPath() const
 /**
  * TODO: things to figure out for proper GET handling
  * > check if the request has a field with ....?
- * > if path listed is folder instead of file, do we check index.html & index.htm files within that folder?
- * > find a way to guess content type so we can have a content-type header in the response
  * > if request has an 'accept' header, we need to check if the response is allowed
- * > find a way to pass environmental variables to CGI
- *
  */
-/** Function during execution if the method is GET. Add a return value later. */
 
-/** TODO: split between handledirget and handledirpost? */
+ /** Handles a directory for a GET request, by searching for the config-determined
+  * index file. If not found, serve autoindex if allowed in config. If neither,
+  * set status code 404.
+  */
 HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_directory)
 {
 	logger::info("handleDirectory begin");
@@ -492,21 +484,20 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 			generateAutoIndex(full_dir); // return val for possible errors?
 			content_type_ = "text/html";
 			std::cout << "content type set to text/html\n";
-			// TODO: set contenttype to text/html
 			return EHandleDirReturn::STORED_AUTOINDEX;
 		}
 
-		// if neither of those, see if the standard names exist? or skip this part?
-		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
-		for (const auto& index : index_files)
-		{
-			full_path = full_dir / index;
-			if (std::filesystem::exists(full_path))
-			{
-				target_path_ = full_path.string();
-				return EHandleDirReturn::STORED_FILE;
-			}
-		}
+		// // if neither of those, see if the standard names exist? or skip this part?
+		// std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
+		// for (const auto& index : index_files)
+		// {
+		// 	full_path = full_dir / index;
+		// 	if (std::filesystem::exists(full_path))
+		// 	{
+		// 		target_path_ = full_path.string();
+		// 		return EHandleDirReturn::STORED_FILE;
+		// 	}
+		// }
 
 		// if none of those, 404? TODO: check that this is passed on outside
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
@@ -646,12 +637,8 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 		// generate new file with 16 random characters as title
 		std::string file_name = ft::generateString(16);
 		// std::cout << "filename: " << file_name << "\n";
-
-		// TODO: currently default just makes .txt, but we could implement some kind of
-		// unsupported media type thing?
 		std::cout << "going to make a post with type: " << content_type << " and extension " << new_file_extension << "\n";
 		file_name += new_file_extension;
-
 		std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
 		if (std::filesystem::exists(new_file_path))
 		{
@@ -712,7 +699,6 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 	std::cout << "target path: " << target_path_ << "\n";
 	std::cout << "path_info_ " << path_info_ << "\n";
 
-	// TODO: implement epoll with these pipes
 	int sv[2];
 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == -1)
 	{

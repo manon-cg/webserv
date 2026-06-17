@@ -46,7 +46,7 @@ int main(int argc, char *argv[])
 		configFile.close();
 		return 1;
 	}
-	if (Config::debugMode_)
+	if (Config::debug_mode_)
 		Config::printConfig();
 
 	if (Config::validateListenPorts() == (int)EReturnValues::FAILURE_FATAL)
@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	if (Config::debugMode_)
+	if (Config::debug_mode_)
 	{
 		std::cout << "\n" GREEN "AFTER ROUND 2 OF PARSING:" RESET;
 		Config::printConfig();

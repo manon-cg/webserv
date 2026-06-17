@@ -25,7 +25,7 @@ namespace Config
 	// for debugging
 	void printConfig(void);
 	inline int uri_limit = 2048;
-	extern bool debugMode_; // TODO: set to false somewhere
+	extern bool debug_mode_;
 	extern std::vector<ServerConfig> serverVec_;
 }; // namespace Config
 

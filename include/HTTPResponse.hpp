@@ -60,7 +60,7 @@ class HTTPResponse
 		std::vector<std::string> getEnvpVec() const;
 		std::vector<char*> getEnvp() const;
 
-		int buildResponse(Client& activeClient);
+		void buildResponse(Client& activeClient);
 		std::string buildGenericErrorPage(std::string extraBody);
 		int buildResponseBody();
 		bool grabConfigDefinedPage();
@@ -116,7 +116,7 @@ class HTTPResponse
 		std::string	error_page_file_path_; // stores the filepath if a pre-defined error page is grabbed
 		std::filesystem::path target_path_;
 		std::string	path_info_ {""};
-		std::string	extra_body_content_ {""}; // TODO: if we want this implemented for bad request we'll need it in parser
+		std::string	extra_body_content_ {""};
 
 		// functions
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;

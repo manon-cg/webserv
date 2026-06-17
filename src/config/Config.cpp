@@ -8,7 +8,7 @@
 
 namespace Config
 {
-	bool	debugMode_; // TODO: set to false somewhere
+	bool	debug_mode_; // TODO: set to false somewhere
 	std::vector<ServerConfig> serverVec_;
 
 	/** Returns SUCCESS or a fatal or non-fatal error code. */
@@ -23,8 +23,8 @@ namespace Config
 		firstLine = ft::trim(firstLine, " \n\t\r\v\f");
 		if (firstLine.find("DEBUG") != std::string::npos)
 		{
-			std::cout << "DEBUG MODE ON.\n";
-			debugMode_ = true;
+			std::cerr << "Debug mode for config parsing active.\n";
+			debug_mode_ = true;
 			firstLine = firstLine.substr(5);
 			firstLine = ft::trim(firstLine, " \n\t\r\v\f");
 		}
@@ -234,7 +234,7 @@ namespace Config
 	// 	if (firstLine.find("DEBUG") != std::string::npos)
 	// 	{
 	// 		std::cout << "DEBUG MODE ON.\n";
-	// 		Config::debugMode_ = true;
+	// 		Config::debug_mode_ = true;
 	// 		firstLine = firstLine.substr(5);
 	// 		ft::trimSpace(firstLine);
 	// 	}
