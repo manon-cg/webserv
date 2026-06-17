@@ -3,6 +3,7 @@
 
 #include "colors.hpp"
 #include <iostream>
+#include <sstream>
 #include <source_location>
 #include <sstream>
 

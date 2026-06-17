@@ -1,4 +1,5 @@
 #include "enum_utils.hpp"
+#include "logger.hpp"
 
 std::string toString(EHTTPStatusCode code) noexcept
 {
@@ -25,33 +26,8 @@ std::string toString(EHTTPStatusCode code) noexcept
 		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED: return "505 HTTP Version Not Supported"s;
 		default: break;
 	}
+	logger::error("Missing status code string");
 	return "Missing status code string"s;
-}
-
-int toInt(EHTTPStatusCode code) noexcept
-{
-	switch (code)
-	{
-		case EHTTPStatusCode::OK: return 200;
-		case EHTTPStatusCode::CREATED: return 201;
-		case EHTTPStatusCode::NO_CONTENT: return 204;
-		case EHTTPStatusCode::BAD_REQUEST: return 400;
-		case EHTTPStatusCode::UNAUTHORIZED: return 401;
-		case EHTTPStatusCode::FORBIDDEN: return 403;
-		case EHTTPStatusCode::NOT_FOUND: return 404;
-		case EHTTPStatusCode::METHOD_NOT_ALLOWED: return 405;
-		case EHTTPStatusCode::REQUEST_TIMEOUT: return 408;
-		case EHTTPStatusCode::CONTENT_TOO_LARGE: return 413;
-		case EHTTPStatusCode::URI_TOO_LONG: return 414;
-		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE: return 415;
-		case EHTTPStatusCode::IM_A_TEAPOT: return 418;
-		case EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE: return 431;
-		case EHTTPStatusCode::INTERNAL_SERVER_ERROR: return 500;
-		case EHTTPStatusCode::NOT_IMPLEMENTED: return 501;
-		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED: return 505;
-		default: break;
-	}
-	return 500;
 }
 
 std::string toString(EMethod code) noexcept
@@ -61,7 +37,7 @@ std::string toString(EMethod code) noexcept
 	switch (code)
 	{
 		case EMethod::GET: return "GET"s;
-		case EMethod::HEAD: return "HEAD"s;
+		case EMethod::HEAD: return "HEAD"s; // unused
 		case EMethod::POST: return "POST"s;
 		case EMethod::PUT: return "PUT"s; // unused
 		case EMethod::DELETE: return "DELETE"s;
@@ -71,9 +47,11 @@ std::string toString(EMethod code) noexcept
 		case EMethod::PATCH: return "PATCH"s;     // unused
 		default: break;
 	}
-	return "Unknown Method (This shouldn't happen)"s;
+	logger::error("Missing Method String");
+	return "Unknown Method"s;
 }
 
+// TODO: Remove/Replace this
 std::string toString(ERequestStatus code) noexcept
 {
 	using namespace std::string_literals;

@@ -5,10 +5,10 @@
 #include "logger.hpp"
 //#include "colors.hpp"
 
-Client::Client(const int fd, int serverFD, std::string rootDir) :
+Client::Client(const int fd, int serverFD, std::string root_directory) :
     serverFD_(serverFD),
     fd_(fd),
-    activeDirectory_(rootDir)
+    active_directory_(root_directory)
 {
     // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
@@ -22,15 +22,14 @@ Client::~Client()
 void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
-    auto status = cRequest_.parse();
-    if (!status.has_value())
+    if (!cRequest_.parse())
 		return ; // add error return, because that's just the nice thing to do
 	cRequest_.setLocation(Config::serverVec_[index].getLocations());
 }
 
 void	Client::executeRequest()
 {
-	cResponse_.executeRequest(activeDirectory_, cRequest_.getMethod(), *this);
+	cResponse_.executeRequest(active_directory_, cRequest_.getMethod(), *this);
 }
 
 void	Client::setUpResponse()
@@ -96,7 +95,7 @@ HTTPResponse	Client::getcResponse(void) const
 
 std::string Client::getCurrentDirectory(void) const
 {
-    return activeDirectory_;
+    return active_directory_;
 }
 
 int Client::getResponseLength(void) const
@@ -146,6 +145,7 @@ bool Client::isRequestComplete() // make this a void?
 	size_t	header_size = request_.find("\r\n\r\n") + 4;
 	size_t content_length = std::stoul(request_.substr(content_length_pos + 16));
 	//if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
+    logger::debug("In isRequestComplete finding a content_length of: ", content_length);
 	if ((request_.size() - header_size) == content_length)
 	{
 		setRStatus(EPlaceholder::BODY_RECEIVED);
@@ -194,32 +194,36 @@ bool Client::isCurrentDirectoryADirectory(std::string dir) const
 
 std::string	Client::getChunkedRequest() const
 {
-	return requestChunked_->request_;
+	return requestChunked_.request_;
 }
 
 int	Client::getChunkedOffset() const
 {
-	return requestChunked_->offset_;
+	return requestChunked_.offset_;
 }
 
 void	Client::setChunkedOffset(int offset)
 {
-	requestChunked_->offset_ = offset;
+	requestChunked_.offset_ = offset;
 }
 void	Client::appendToChunkedRequest(std::string chunk)
 {
-	requestChunked_->request_ += chunk;
+	requestChunked_.request_ += chunk;
 }
 
 void	Client::resetChunkedRequest()
 {
-	if (requestChunked_.has_value())
-		requestChunked_.reset();
+	// if (requestChunked_.has_value())
+	// 	requestChunked_.reset();
+    requestChunked_.offset_ = {};
+    requestChunked_.request_ = {};
 }
 
 void	Client::addChunk(std::string chunk)
 {
-	requestChunked_->request_  += chunk;
+	logger::debug("Now trying to add chunk to requestChunked_.request_");
+    logger::debug("Current request_: ", requestChunked_.request_);
+    requestChunked_.request_  += chunk;
 }
 
 ERequestStatus Client::getRequestStatus(void) const
@@ -234,8 +238,9 @@ ERequestStatus Client::getResponseStatus(void) const
 
 void Client::setRequestStatus(ERequestStatus status)
 {
-	std::cout << "request has been marked as " << (int)status << std::endl;
+	logger::trace("Request marked as: ", toString(status));
     reqStatus_ = status;
+    logger::debug("Request has been marked as ", (int)status);
 }
 
 void Client::setResponseStatus(ERequestStatus status)
@@ -260,7 +265,7 @@ void Client::resetRequest(void)
 	request_.clear();
 	cRequest_ = HTTPParser();
 	setRequestStatus(ERequestStatus::INCOMPLETE);
-} 
+}
 
 void    Client::resetResponse(void)
 {

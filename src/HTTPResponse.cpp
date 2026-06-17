@@ -36,7 +36,6 @@ void	HTTPResponse::storeQueryString(std::string_view total_target)
 	}
 }
 
-
 /** Construct a HTTPResponse object out of a HTTPParser object. */
 HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 {
@@ -79,10 +78,11 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 	page_content += "</h1>\n";
 	if (extraBody != "")
 		page_content += "<p>" + extraBody + "</p>\n";
-	page_content += "<img src=\"https://http.cat/images/";
-	page_content += std::to_string(toInt(e_status_code_));
+	page_content += "<img src=\"https://http.cat/";
+	page_content += std::to_string((int)e_status_code_);
 	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
 	page_content += "</body>\n</html>\n";
+	logger::debug("\n", page_content);
 	return page_content;
 }
 
@@ -93,19 +93,30 @@ std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 bool HTTPResponse::grabConfigDefinedPage()
 {
 	std::map<int, std::string>         error_pages_;
+	logger::debug("Checking to see if there's pre-defined pages");
 	if (valid_location_)
 		error_pages_ = request_location_.getErrorPages();
 	else
 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
 
-	auto it = error_pages_.find(toInt(e_status_code_));
+	auto it = error_pages_.find((int)e_status_code_);
 	if (it != error_pages_.end())
 	{
-		std::filesystem::path page_path = std::filesystem::relative(it->second, "/");
-		if (!std::filesystem::exists(page_path)) return false;
+		std::filesystem::path page_path = it->second;
+		if (page_path.c_str()[0] == '/')
+			page_path = std::filesystem::relative(page_path, "/");
+		if (!std::filesystem::exists(page_path))
+		{
+			logger::info("Found an error page set in config, but unable to find that page: ", page_path);
+			return false;
+		}
 		std::ifstream page_file;
 		page_file.open(page_path);
-		if (page_file.fail()) return false;
+		if (page_file.fail())
+		{
+			logger::info("Found an error page set in config, but unable to open that page: ", page_path);
+			return false;
+		}
 		std::string line;
 		while (std::getline(page_file, line)) body_ += line += "\n";
 		error_page_file_path_ = page_path;
@@ -131,14 +142,8 @@ int HTTPResponse::buildResponseBody()
 		content_type_ = getContentType();
 		return 0;
 	}
-
-	switch (e_status_code_)
-	{
-		case EHTTPStatusCode::BAD_REQUEST:
-			extra_body_content_ = "This is where we'd write WHY the request failed (what info was invalid/missing?)"; // TODO
-			break;
-		default: break;
-	}
+	if (e_status_code_ == EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED)
+		extra_body_content_ = "This server only supports HTTP 1.1";
 	body_ = buildGenericErrorPage(extra_body_content_);
 	content_type_ = "text/html";
 	return 0;
@@ -227,7 +232,6 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
  */
 int HTTPResponse::buildResponse(Client& activeClient)
 {
-	// code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED; // hardcoding for tests
 	logger::debug("Generate response with: ", toString(e_status_code_));
 	std::size_t	content_length_;
 
@@ -247,7 +251,6 @@ int HTTPResponse::buildResponse(Client& activeClient)
 	// std::cout << "Current body: " << body_ << "\n";
 	buildResponseBody();
 	content_length_ = body_.length();
-
 
 	response_ = http_version_ + ' ' + toString(e_status_code_) + "\r\n" + "Date: " + http::generateIMFFixdate()
 			  + "\r\n" + "Content-Length: " + std::to_string(content_length_) + "\r\n";
@@ -308,7 +311,9 @@ std::string HTTPResponse::getResponse() const
 	return response_;
 }
 
-/** Returns content type based on error_page_file_path_ extension. */
+/** Returns content type based on error_page_file_path_ extension. Returns invalid
+ * if not in map.
+*/
 std::string HTTPResponse::getContentType() const
 {
 	std::filesystem::path p(error_page_file_path_);
@@ -317,15 +322,16 @@ std::string HTTPResponse::getContentType() const
 	// std::cout << "extension is " << ext << std::endl;
 	auto it = http::extension_to_mime_map.find(ext);
 	if (it != http::extension_to_mime_map.end()) return std::string(it->second);
-	return ("text/plain");
+	return ("invalid");
 }
 
-/** Returns content type based on extension. */
+/** Returns content type based on extension. Returns invalid
+ * if not in map. */
 std::string HTTPResponse::getContentTypeFromExtension(std::string_view extension) const
 {
 	auto it = http::extension_to_mime_map.find(extension);
 	if (it != http::extension_to_mime_map.end()) return std::string(it->second);
-	return ("text/plain");
+	return ("invalid");
 }
 
 /* Debugging */
@@ -349,16 +355,16 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 {
 	// turn e_method into string
 	std::string methodString = toString(e_method);
-
 	logger::debug("Method: ", methodString);
 
-	// (void)Config::serverVec_[server_idx_].getMethods().begin();
+	std::vector<std::string> allowed_methods;
+	if (valid_location_)
+		allowed_methods = request_location_.getMethods();
+	else
+		allowed_methods = Config::serverVec_[server_idx_].getMethods();
 
-	// try to find method in allowed_methods_ vector
-	auto it = std::find(Config::serverVec_[server_idx_].getMethods().begin(), Config::serverVec_[server_idx_].getMethods().end(), methodString);
-	// std::cout << "checked metohd\n";
-	return it != Config::serverVec_[server_idx_].getMethods().end();
-	// return true;
+	std::vector<std::string>::iterator it = std::find(allowed_methods.begin(), allowed_methods.end(), methodString);
+	return it != allowed_methods.end();
 }
 
 /** Updates the request_target_ variable by removing the location name from
@@ -371,10 +377,11 @@ void HTTPResponse::updateRequestTarget(std::string locationName)
 
 /** Checks which method is to be executed, determine if it is allowed in this
  * server or location, and if so execute it. */
-void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method, Client& activeClient)
+void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method, Client& activeClient)
 {
 	// TODO: add a check to see if the parser already set a status code!
 	// if so: probably don't need to try execution
+	logger::trace("Checking if a status code was already set.");
 	if (http::error_status_codes.contains(e_status_code_)) return;
 	if (!checkIfMethodAllowed(e_method))
 	{
@@ -384,29 +391,30 @@ void HTTPResponse::executeRequest(std::string activeDirectory, EMethod e_method,
 	logger::trace("Checking valid locations");
 	if (valid_location_)
 	{
-		activeDirectory = request_location_.getRoot();
-		std::cout << "replaced active dir with: " << activeDirectory << "\n";
+		logger::debug("Valid location found to be true!");
+		active_directory = request_location_.getRoot();
+		std::cout << "replaced active dir with: " << active_directory << "\n";
 		// std::cout << "GETTING ROOT: " << request_location_->getRoot() << "\n";
 		// std::cout << "GETTING NAME: " << request_location_->getName() << "\n";
 		updateRequestTarget(request_location_.getName());
 		std::cout << "request target is now: '" << request_target_ << "'\n";
 	}
-	logger::trace("Checking activeDirectory");
-	if (activeDirectory.compare("/")) activeDirectory = std::filesystem::relative(activeDirectory, "/");
+	logger::trace("Checking active_directory");
+	if (active_directory.compare("/")) active_directory = std::filesystem::relative(active_directory, "/");
 	switch (e_method)
 	{
 		case EMethod::GET:
 			logger::trace("ExecuteRequest found: GET");
-			handleGET(activeDirectory, activeClient);
+			handleGET(active_directory, activeClient);
 			break;
 		case EMethod::HEAD: break;
 		case EMethod::POST:
 			logger::trace("ExecuteRequest found: POST");
-			handlePOST(activeDirectory, activeClient);
+			handlePOST(active_directory, activeClient);
 			break;
 		case EMethod::DELETE:
 			logger::trace("ExecuteRequest found: DELETE");;
-			handleDELETE(activeDirectory);
+			handleDELETE(active_directory);
 			break;
 		default: break;
 	}
@@ -434,24 +442,22 @@ std::filesystem::path HTTPResponse::getTargetPath() const
 /** Function during execution if the method is GET. Add a return value later. */
 
 /** TODO: split between handledirget and handledirpost? */
-HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeDirectory)
+HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_directory)
 {
 	logger::info("handleDirectory begin");
-	std::filesystem::path fullDir;
+	std::filesystem::path full_dir;
 	if (request_target_ != "/")
 	{
-		fullDir = std::filesystem::path(activeDirectory) / std::filesystem::path(request_target_);
+		full_dir = std::filesystem::path(active_directory) / std::filesystem::path(request_target_);
 	}
 	else
-		fullDir = std::filesystem::path(activeDirectory);
-	logger::debug("Targeted directory: ", fullDir);
-	logger::debug("Active directory: ", activeDirectory);
-	if (!std::filesystem::exists(fullDir))
+		full_dir = std::filesystem::path(active_directory);
+	logger::debug("Targeted directory: ", full_dir);
+	logger::debug("Active directory: ", active_directory);
+	if (!std::filesystem::exists(full_dir))
 	{
-		std::cout << "directory not found!\n";
-		// target_path_ = "www/defaulterror.html";
+		logger::info("Directory not found.");
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
-		// store other stuff we need for response? or will this be enough for the response builder?
 		return EHandleDirReturn::NONE_AVAILABLE;
 	}
 	else
@@ -462,12 +468,15 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 			index_file = request_location_.getIndex();
 		else
 			index_file = Config::serverVec_[server_idx_].getIndex();
-		std::filesystem::path fullPath = fullDir / index_file;
-		logger::debug("Looking for File: ", index_file);
-		if (std::filesystem::exists(fullPath))
+		std::filesystem::path full_path = full_dir / index_file;
+		logger::debug("Looking for File: ", full_path);
+		if (full_path.c_str()[0] == '/')
+			full_path = std::filesystem::relative(full_path, "/");
+		if (std::filesystem::exists(full_path))
 		{
-			target_path_ = fullPath.string();
+			target_path_ = full_path.string();
 			logger::debug("Target path: ", target_path_);
+			// content_type_ = getContentTypeFromExtension(index_file); // done outside
 			return EHandleDirReturn::STORED_FILE;
 		}
 
@@ -480,7 +489,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 		if (auto_index_)
 		{
 			std::cout << "going to gen autoindex\n";
-			generateAutoIndex(fullDir); // return val for possible errors?
+			generateAutoIndex(full_dir); // return val for possible errors?
 			content_type_ = "text/html";
 			std::cout << "content type set to text/html\n";
 			// TODO: set contenttype to text/html
@@ -491,10 +500,10 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
 		for (const auto& index : index_files)
 		{
-			fullPath = fullDir / index;
-			if (std::filesystem::exists(fullPath))
+			full_path = full_dir / index;
+			if (std::filesystem::exists(full_path))
 			{
-				target_path_ = fullPath.string();
+				target_path_ = full_path.string();
 				return EHandleDirReturn::STORED_FILE;
 			}
 		}
@@ -506,7 +515,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string activeD
 	}
 }
 
-void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
+void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 {
 	logger::info("handleGet Start");
 	logger::trace("From handleGet trying to GET: ", request_target_);
@@ -520,34 +529,39 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		logger::debug("cgi path: ", cgi_path_);
 		was_cgi_ = true;
-		handleGetCgi(activeDirectory, activeClient);
+		handleGetCgi(active_directory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
 	EHandleDirReturn returnVal = EHandleDirReturn::STORED_FILE;
 	logger::debug("Request target nefore directory check: ", request_target_);
-	logger::debug("Target path: ", target_path_);	
+	logger::debug("Target path: ", target_path_);
 	if (request_target_.back() == '/' || request_target_ == "") // requested resource is a directory
 	{
-		returnVal = handleDirectory(activeDirectory); // UNCLIPPED
+		returnVal = handleDirectory(active_directory);
 		if (returnVal == EHandleDirReturn::NONE_AVAILABLE) return;
 	}
 	else
 	{
-		target_path_ =  std::filesystem::path(activeDirectory) / request_target_;
+		logger::debug("Active_directory while inside handleGET is: ", active_directory);
+		target_path_ =  std::filesystem::path(active_directory) += request_target_;
 		logger::debug("Request target: ", request_target_);
 		logger::debug("Target path: ", target_path_);
+		if (getContentTypeFromExtension(target_extension) == "invalid")
+		{
+			logger::info("Target extension leads to invalid content type.");
+			e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
+			return ;
+		}
 	}
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX)
 	{
 		return; // with a code to demonstrate we have a response body now
 	}
 
-	// logger::debug("Opening: ", target_path_);
 	if (target_path_.c_str()[0] == '/')
 		target_path_ = std::filesystem::relative(target_path_, "/");
-	logger::debug("Opening2: ", target_path_);
-
+	logger::debug("Opening: ", target_path_);
 	if (!std::filesystem::exists(target_path_))
 	{
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
@@ -566,20 +580,21 @@ void HTTPResponse::handleGET(std::string activeDirectory, Client& activeClient)
 	// check success of creating body? in case we need to change the status code from SUCCESS
 	infile.close();
 
+	target_extension = ft::getFileExtension(target_path_.c_str());
+	// store content type for response
+	content_type_ = getContentTypeFromExtension(target_extension);
+	logger::debug("Content type in handleGET currently stored as: ", content_type_);
+
 	// TODO: not important, but response_body_ will sometimes print stuff that wrecks the terminal output
 	// Remove later or fix the issue.
 	// std::cout << "resopnsebody at the end of GET: " << "\n";
-
-	// store content type for response header
-	std::string extension = ft::getFileExtension(target_path_.string());
-	content_type_ = getContentTypeFromExtension(extension);
 	logger::info("handleGet End");
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should
  * include checks to see if we need CGI at all.
  */
-void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient) noexcept
+void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient) noexcept
 {
 	std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
 	// determine if this is CGI
@@ -590,7 +605,7 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		was_cgi_ = true;
-		handlePostCgi(activeDirectory, activeClient);
+		handlePostCgi(active_directory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
 		return;
 	}
@@ -618,6 +633,12 @@ void HTTPResponse::handlePOST(std::string activeDirectory, Client& activeClient)
 	// bad request is already triggered by parser if there's no content type
 	std::string_view content_type = request_field_line_map_.at("content-type")[0];
 	std::string_view new_file_extension = getExtensionFromType(content_type);
+	if (new_file_extension == "invalid")
+	{
+		logger::info("Setting status to 415 because request content_type creates invalid extension.");
+		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
+		return ;
+	}
 
 	int i = 0;
 	while (i < 10) // TODO: do we want to try more than 10 times? there are 2.6*10^29 possible strings so even twice seems preposterous
@@ -684,9 +705,9 @@ void	HTTPResponse::storeTargetPathAndInfo()
 }
 
 /** Executes a CGI get request. */
-void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClient)
+void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClient)
 {
-	std::cout << "active dir: " << activeDirectory << "\n";
+	std::cout << "active dir: " << active_directory << "\n";
 	storeTargetPathAndInfo();
 	std::cout << "target path: " << target_path_ << "\n";
 	std::cout << "path_info_ " << path_info_ << "\n";
@@ -722,7 +743,7 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 		::dup2(sv[1], STDOUT_FILENO);
 		::close(sv[1]);
 		// ft::printCwd();
-		if (::chdir((activeDirectory).c_str()) < 0)
+		if (::chdir((active_directory).c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			// set status code outside?
@@ -772,11 +793,11 @@ void HTTPResponse::handleGetCgi(std::string activeDirectory, Client& activeClien
 }
 
 /** Executes a CGI post request. */
-void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClient)
+void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeClient)
 {
 	// Since we're changing directory inside child process, the path to
 	// execute can just be the request_target_ minus /.
-	std::cout << "active dir: " << activeDirectory << "\n";
+	std::cout << "active dir: " << active_directory << "\n";
 
 	storeTargetPathAndInfo();
 	std::cout << "target path: " << target_path_ << "\n";
@@ -813,7 +834,7 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
 		ft::printCwd();
-		if (::chdir(activeDirectory.c_str()) < 0)
+		if (::chdir(active_directory.c_str()) < 0)
 		{
 			std::cerr << "Debug: chdir failed.\n";
 			exit(1);
@@ -852,27 +873,17 @@ void HTTPResponse::handlePostCgi(std::string activeDirectory, Client& activeClie
 	}
 }
 
-void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
+void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 {
-	std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
-	// determine if this is CGI
-	std::string target_extension = ft::getFileExtension(request_target_);
-	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
-		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
-	{
-		std::cout << "CGI Delete not implemented\n";
-		e_status_code_ = EHTTPStatusCode::NOT_IMPLEMENTED; // TODO: or do we just delete as normal?
-		// was_cgi_ = true;
-
-		// cgi_path_ = request_location_.getCgiTypes()[target_extension];
-		// std::cout << "stored cgi path: " << cgi_path_ << "\n";
-		// handlePostCgi(activeDirectory);
-		return;
-	}
-	target_path_ = activeDirectory + request_target_;
+	target_path_ = active_directory + request_target_;
 	target_path_ = std::filesystem::relative(target_path_, "/");
-	std::cout << "Deleting target path: " << target_path_ << "\n";
-	if (!std::filesystem::exists(target_path_))
+	logger::info("Trying to delete target path", target_path_);
+	if (getContentTypeFromExtension(request_target_) == "invalid")
+	{
+		logger::info("Trying to delete item with an unknown extension.");
+		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
+	}
+	else if (!std::filesystem::exists(target_path_))
 	{
 		logger::info("DELETE target does not exist\n");
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
@@ -890,11 +901,7 @@ void HTTPResponse::handleDELETE(std::string activeDirectory) noexcept
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
 	else
-	{
-		// check target against our unordered_map of file extensions and only
-		// delete if it's in there? that way we won't get cpp files etc
 		std::filesystem::remove(target_path_);
-	}
 }
 
 /** DEBUGGING ONLY. TODO: remove when we're confident it all works, since
@@ -1071,14 +1078,15 @@ int HTTPResponse::readFromPipe(int fd, std::string& content)
 	return 0;
 }
 
-/** Returns an extension based on the content_type. Default .txt.
+/** Returns an extension based on the content_type. Returns "invalid" if not in
+ * the map.
  * Inverse of getContentType from HTTPResponse. */
 std::string_view HTTPResponse::getExtensionFromType(std::string_view content_type) const
 {
 	auto it = http::mime_to_extension_map.find(content_type);
 	if (it != http::mime_to_extension_map.end()) return it->second;
 
-	return ".txt";
+	return "invalid";
 }
 
 /** Generate a HTML page containing an index page for the folder in folderName.

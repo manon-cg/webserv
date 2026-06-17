@@ -17,13 +17,14 @@ namespace http
 	inline const std::unordered_map<std::string_view, EMethod> supported_methods =
 	{
 		{"GET"sv, EMethod::GET},
-		{"HEAD"sv, EMethod::HEAD},
+		// {"HEAD"sv, EMethod::HEAD},
 		{"POST"sv, EMethod::POST},
 		{"DELETE"sv, EMethod::DELETE},
 	};
 
 	inline const std::unordered_set unsupported_methods =
 	{
+		"HEAD"sv,
 		"PUT"sv,
 		"CONNECT"sv,
 		"OPTIONS"sv,
@@ -54,8 +55,8 @@ namespace http
 		"image/vnd.microsoft.icon"sv,
 		"application/pdf"sv,
 		"application/x-www-form-urlencoded"sv,
+		"test/file"sv,
 	};
-
 
 	inline const std::unordered_set unique_fields =
 	{
@@ -177,6 +178,7 @@ namespace http
 		{"image/vnd.microsoft.icon"sv, ".ico"sv},
 		{"application/pdf"sv, ".pdf"sv},
 		{"text/plain"sv, ".txt"sv},
+		{"test/file"sv, ".txt"sv}, // for tester -_-
 	};
 
 	inline const std::unordered_map<std::string_view, std::string_view> extension_to_mime_map =

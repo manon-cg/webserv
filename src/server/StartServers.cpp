@@ -174,30 +174,38 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 		scan_position = activeClient.getChunkedOffset();
 	if (!buffer.empty())
 		activeClient.appendToChunkedRequest(buffer);
+	logger::debug("Going to check if body is complete: '", activeClient.getChunkedRequest(), "'");
 	if (activeClient.getChunkedRequest().find("\r\n0\r\n\r\n", scan_position) != std::string::npos)
 	{
+		logger::debug("Found CRLF 0 double CRLF in chunked request.");
 		activeClient.setRStatus(EPlaceholder::BODY_RECEIVED);
+		activeClient.setRequestStatus(ERequestStatus::COMPLETE);
 		return ;
 	}
-	activeClient.setChunkedOffset(activeClient.getChunkedOffset() - 3);
+	size_t current_pos = activeClient.getChunkedRequest().size();
+	activeClient.setChunkedOffset(current_pos >= 3 ? current_pos - 3 : 0);
 }
 
 void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 {
 	size_t	header_end = buffer.find("\r\n\r\n");
+	// logger::debug("Current buffer: ", buffer);
+	// logger::debug("Found double CRLF at pos: ", header_end); // high number
 
 	if (header_end == std::string::npos)
 		return ;
 	activeClient.setRStatus(EPlaceholder::HEADER_RECEIVED);
 	if (buffer.find("Transfer-Encoding: chunked") == std::string::npos)
 	{
-		std::cout << "not chunked" << std::endl;
+		logger::debug("Set if chunked: no");
 		activeClient.setRequestStatus(ERequestStatus::INCOMPLETE);
 		activeClient.isRequestComplete();
 		return ;
 	}
-	std::cout << "chunked" << std::endl;
+	logger::debug("Set if chunked: yes");
 	activeClient.setRequestStatus(ERequestStatus::CHUNKED);
+	logger::debug("After status set, request in client is: ", activeClient.getRequest());
+	logger::debug("Chunked request in client: ", activeClient.getChunkedRequest());
 	activeClient.addChunk(activeClient.getRequest());
 	handleChunkedRequest(activeClient, ""); // should move this out eventually
 	return ;
@@ -206,10 +214,11 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, int epoll_fd)
 {
 	char buffer[2048];
+	logger::debug("now in handleclienteventin");
 	ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
 	if (bytesread == 0)
 	{
-		std::cout << "Client has disconnected" << std::endl;
+		std::cerr << "Client has disconnected" << std::endl;
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
 		close(active_fd);
 		server.removeClient(active_fd);
@@ -218,8 +227,11 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	{
 		// add a check to see if buffersize exceeds max size?
 		buffer[bytesread] = '\0';
+		// logger::debug("Immediately after read, buffer is: ", buffer);
+		// logger::debug("bytes read is: ", bytesread);
 		if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 		{
+			logger::debug("in handleclienteventin, request status default");
 			activeClient.addInputToRequest(buffer);
 			checkIfRequestIsChunked(activeClient, activeClient.getRequest());
 		}
@@ -227,6 +239,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			handleChunkedRequest(activeClient, buffer);
 		else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
 		{
+			logger::debug("In handlclienteventin, request status incomplete");
 			activeClient.addInputToRequest(buffer);
 			activeClient.isRequestComplete();
 		}
@@ -424,7 +437,10 @@ int	mainServerLoop()
 				{
 					std::cout << "EPOLLIN" << std::endl;
 					if (active_client->getClientStatus() == EClientStatus::PROCESSING)
+					{
+						logger::debug("Client status after EPOLLIN is Processing");
 						continue ;
+					}
 					handleClientEventIn(*active_client, matching_server->second ,active_fd, epoll_fd);
 					//else if (errno != EAGAIN)
 				}

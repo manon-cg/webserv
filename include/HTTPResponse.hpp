@@ -29,12 +29,12 @@ class HTTPResponse
 		HTTPResponse(HTTPParser* parser, std::string clientAddress);
 		HTTPResponse();
 
-		void executeRequest(std::string activeDirectory, EMethod e_method, Client& activeClient);
+		void executeRequest(std::string active_directory, EMethod e_method, Client& activeClient);
 		bool checkIfMethodAllowed(EMethod e_method);
 
 		std::string getResponseBody() const;
 		std::filesystem::path getTargetPath() const;
-		EHandleDirReturn handleDirectory(std::string activeDirectory);
+		EHandleDirReturn handleDirectory(std::string active_directory);
 		void updateRequestTarget(std::string locationName);
 
 		EHTTPStatusCode getStatusCode() const;
@@ -127,11 +127,11 @@ class HTTPResponse
 		void	storeQueryString(std::string_view total_target);
 		void	storeTargetPathAndInfo();
 
-		void handlePOST(std::string activeDirectory, Client& activeClient) noexcept;
-		void handleGET(std::string activeDirectory, Client& activeClient);
-		void handleDELETE(std::string activeDirectory) noexcept;
-		void handlePostCgi(std::string activeDirectory, Client& activeClient);
-		void handleGetCgi(std::string activeDirectory, Client& activeClient);
+		void handlePOST(std::string active_directory, Client& activeClient) noexcept;
+		void handleGET(std::string active_directory, Client& activeClient);
+		void handleDELETE(std::string active_directory) noexcept;
+		void handlePostCgi(std::string active_directory, Client& activeClient);
+		void handleGetCgi(std::string active_directory, Client& activeClient);
 };
 
 #endif /* HTTPResponse_HPP */

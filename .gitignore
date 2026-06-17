@@ -94,3 +94,5 @@ webserv
 # Test files for HTTP
 eend.jpg
 file.txt
+own_test.sh
+test_commands.txt
