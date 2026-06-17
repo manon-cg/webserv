@@ -355,16 +355,16 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 {
 	// turn e_method into string
 	std::string methodString = toString(e_method);
-
 	logger::debug("Method: ", methodString);
 
-	// (void)Config::serverVec_[server_idx_].getMethods().begin();
+	std::vector<std::string> allowed_methods;
+	if (valid_location_)
+		allowed_methods = request_location_.getMethods();
+	else
+		allowed_methods = Config::serverVec_[server_idx_].getMethods();
 
-	// try to find method in allowed_methods_ vector
-	auto it = std::find(Config::serverVec_[server_idx_].getMethods().begin(), Config::serverVec_[server_idx_].getMethods().end(), methodString);
-	// std::cout << "checked metohd\n";
-	return it != Config::serverVec_[server_idx_].getMethods().end();
-	// return true;
+	std::vector<std::string>::iterator it = std::find(allowed_methods.begin(), allowed_methods.end(), methodString);
+	return it != allowed_methods.end();
 }
 
 /** Updates the request_target_ variable by removing the location name from
@@ -381,6 +381,7 @@ void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method
 {
 	// TODO: add a check to see if the parser already set a status code!
 	// if so: probably don't need to try execution
+	logger::trace("Checking if a status code was already set.");
 	if (http::error_status_codes.contains(e_status_code_)) return;
 	if (!checkIfMethodAllowed(e_method))
 	{
@@ -390,6 +391,7 @@ void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method
 	logger::trace("Checking valid locations");
 	if (valid_location_)
 	{
+		logger::debug("Valid location found to be true!");
 		active_directory = request_location_.getRoot();
 		std::cout << "replaced active dir with: " << active_directory << "\n";
 		// std::cout << "GETTING ROOT: " << request_location_->getRoot() << "\n";
@@ -633,6 +635,7 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	std::string_view new_file_extension = getExtensionFromType(content_type);
 	if (new_file_extension == "invalid")
 	{
+		logger::info("Setting status to 415 because request content_type creates invalid extension.");
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 		return ;
 	}

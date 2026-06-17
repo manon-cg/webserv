@@ -55,8 +55,8 @@ namespace http
 		"image/vnd.microsoft.icon"sv,
 		"application/pdf"sv,
 		"application/x-www-form-urlencoded"sv,
+		"test/file"sv,
 	};
-
 
 	inline const std::unordered_set unique_fields =
 	{

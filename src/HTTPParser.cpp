@@ -336,6 +336,7 @@ bool HTTPParser::validateFieldLines() noexcept
 	}
 	if (!http::supported_content_types.count(content_type->second.at(0)))
 	{
+		logger::info("Setting status to 415 in parser based on provided content-type.");
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 		return false;
 	}

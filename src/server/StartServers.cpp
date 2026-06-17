@@ -189,8 +189,8 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 {
 	size_t	header_end = buffer.find("\r\n\r\n");
-	logger::debug("Current buffer: ", buffer);
-	logger::debug("Found double CRLF at pos: ", header_end); // high number
+	// logger::debug("Current buffer: ", buffer);
+	// logger::debug("Found double CRLF at pos: ", header_end); // high number
 
 	if (header_end == std::string::npos)
 		return ;
@@ -227,8 +227,8 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	{
 		// add a check to see if buffersize exceeds max size?
 		buffer[bytesread] = '\0';
-		logger::debug("Immediately after read, buffer is: ", buffer);
-		logger::debug("bytes read is: ", bytesread);
+		// logger::debug("Immediately after read, buffer is: ", buffer);
+		// logger::debug("bytes read is: ", bytesread);
 		if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 		{
 			logger::debug("in handleclienteventin, request status default");
