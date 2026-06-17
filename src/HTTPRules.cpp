@@ -1270,6 +1270,8 @@ namespace HTTPRules
 	 */
 	bool isChunkedBody(std::string_view sv) noexcept
 	{
+		std::cerr << "Chunked body being checked: '" << sv << "'\n";
+		
 		if (sv.empty()) return false;
 
 		std::size_t idx = 0;

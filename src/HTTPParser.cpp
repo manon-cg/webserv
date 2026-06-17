@@ -346,10 +346,13 @@ bool HTTPParser::validateFieldLines() noexcept
 
 bool HTTPParser::parseMessageBody() noexcept
 {
+	std::cerr << "message_body_ at start of parsemssagebody: '" << message_body_ << "'\n";
+	std::cerr << "request_ at start of parsemssagebody: '" << request_ << "'\n";
 	if (message_body_.empty())
 	{
 		const std::size_t message_body_start = request_.find("\r\n\r\n") + HTTPRules::CRLF_LEN * 2;
 		std::size_t message_body_len;
+		logger::debug("Length message body found to be: ", message_body_len);
 		if (e_message_body_type_ == EMessageBody::CONTENT_LENGTH)
 		{
 			message_body_len = content_length_;
@@ -359,13 +362,27 @@ bool HTTPParser::parseMessageBody() noexcept
 			message_body_len = request_.length() - message_body_start;
 		}
 		message_body_ = request_.substr(message_body_start, message_body_len);
+		std::cerr << "message_body_ end of if: '" << message_body_ << "'\n";
 	}
-
+	//HARDCODED:
+	message_body_ = "0\r\n";
 	switch (e_message_body_type_)
 	{
-		case EMessageBody::NONE: return parseEmptyBody();
-		case EMessageBody::CONTENT_LENGTH: return parseContentLengthBody();
-		case EMessageBody::CHUNKED: return parseChunkedBody();
+		case EMessageBody::NONE:
+		{
+			logger::debug("Parsing empty message body.");
+			return parseEmptyBody();
+		}
+		case EMessageBody::CONTENT_LENGTH:
+		{
+			logger::debug("Parsing content_length message body.");
+			return parseContentLengthBody();
+		}
+		case EMessageBody::CHUNKED:
+		{
+			logger::debug("Parsing chunked message body.");
+			return parseChunkedBody();
+		}
 		default: break;
 	}
 	logger::fatal("Unhandled Body type");
