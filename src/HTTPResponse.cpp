@@ -358,13 +358,9 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 
 	logger::debug("Method: ", methodString);
 
-	// (void)Config::serverVec_[server_idx_].getMethods().begin();
-
-	// try to find method in allowed_methods_ vector
-	auto it = std::find(Config::serverVec_[server_idx_].getMethods().begin(), Config::serverVec_[server_idx_].getMethods().end(), methodString);
-	// std::cout << "checked metohd\n";
-	return it != Config::serverVec_[server_idx_].getMethods().end();
-	// return true;
+	const auto& methods = Config::serverVec_[server_idx_].getMethods();
+	auto it = std::find(methods.begin(), methods.end(), methodString);
+	return it != methods.end();
 }
 
 /** Updates the request_target_ variable by removing the location name from

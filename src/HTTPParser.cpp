@@ -48,7 +48,6 @@ bool HTTPParser::parse() noexcept
 		message_error_ = "Request start line could not be read properly.";
 		return false;
 	}
-	e_request_state_ = ERequestState::FIELD_LINE;
 
 	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
 	const std::size_t field_line_start = request_line_.length() + HTTPRules::CRLF_LEN;
@@ -62,16 +61,29 @@ bool HTTPParser::parse() noexcept
 		message_error_ = "Request field lines could not be read properly.";
 		return false;
 	}
-	e_request_state_ = ERequestState::MESSAGE_BODY;
 
-	logger::trace("Parsing body");
+	const std::size_t message_body_start = field_line_body_seperator_pos + HTTPRules::CRLF_LEN * 2;
+	switch (e_message_body_type_)
+	{
+		case EMessageBody::NONE:
+			message_body_ = "";
+			break;
+		case EMessageBody::CONTENT_LENGTH:
+			message_body_ = std::string_view(request_.data() + message_body_start, content_length_);
+			break;
+		case EMessageBody::CHUNKED:
+			message_body_ = std::string_view(request_.data() + message_body_start);
+			break;
+		default:
+			logger::fatal("Unhandled Message body type");
+			break;
+	}
 	if (!parseMessageBody())
 	{
 		logger::error("Malformed Message Body");
 		message_error_ = "Request body could not be read properly.";
 		return false;
 	}
-	e_request_state_ = ERequestState::END;
 
 	logger::info("Parse Request End");
 	return true;
@@ -528,7 +540,7 @@ std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInse
 	return field_line_map_;
 }
 
-std::string HTTPParser::getMessageBody() const
+std::string_view HTTPParser::getMessageBody() const
 {
 	return message_body_;
 }

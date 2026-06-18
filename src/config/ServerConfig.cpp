@@ -217,7 +217,7 @@ int ServerConfig::getListen() const
 	return listen_;
 }
 
-std::vector<std::string> ServerConfig::getMethods() const
+const std::vector<std::string>& ServerConfig::getMethods() const
 {
 	return methods_;
 }
