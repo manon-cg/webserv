@@ -118,11 +118,11 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::IDLE:
 				{
-					std::cout << "checking IDLE timeout\n";
+					logger::info("checking IDLE timeout");
 					timeoutSeconds = 3000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						logger::info("client has been idle for too long. Disconnecting to save resources");
 					break;
 				}
 				case EClientStatus::PROCESSING:
@@ -132,7 +132,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "CGI runtime exceeded timout. Disconnecting to save resources\n";
+						logger::info("CGI runtime exceeded timout. Disconnecting to save resources");
 						// TODO: store that there was a server_error_ (this is a bool in Client)
 						check->second.resetCGI();
 					}
@@ -140,17 +140,17 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				}
 				default:
 				{
-					std::cout << "checking DEFAULT timeout\n";
+					std::cerr << "checking DEFAULT timeout\n";
 					timeoutSeconds = 100;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						logger::info("Client has been idle for too long. Disconnecting to save resources");
 					break;
 				}
 			}
 			if (clientTimedOut)
 			{
-				// change this to only dump the client if it is an idle timeout. send errors otherwise.
+				// TODO: change this to only dump the client if it is an idle timeout. send errors otherwise.
 				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
 				close(check->first);
 				check = server.removeClient(check->first);

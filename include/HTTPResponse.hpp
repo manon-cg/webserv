@@ -54,7 +54,7 @@ class HTTPResponse
 		std::string_view	getExtensionFromType(std::string_view content_type) const;
 		std::string			getContentTypeFromExtension(std::string_view  extension) const;
 
-		static int readFromPipe(int fd, std::string& content); // TODO: make nonstatic??
+		// static int readFromPipe(int fd, std::string& content);
 		void generateEnv() noexcept;
 
 		std::vector<std::string> getEnvpVec() const;

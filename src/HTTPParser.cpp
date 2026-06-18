@@ -497,15 +497,12 @@ void HTTPParser::setLocation(std::vector<LocationConfig> location_vec)
 		{
 			valid_location_ = true;
 			if (location.getReturn().second != "")
-			{
 				handleRedirect(location_vec, location.getReturn().second);
-			}
 			else
 				request_location_ = location;
 			logger::trace("Matching location found");
 			// request_location_->printLocation();
 		}
-		// TODO: do some handling for infinite return loop there as well !
 	}
 	requestLoc = {};
 }

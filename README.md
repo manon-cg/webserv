@@ -11,13 +11,13 @@ The following can be edited in the config files
 - Hostname
 - Server root
 - Custom error pages
-- Maxiumum body size
+- Maximum body size
 - autoindexing
 - upload paths
 - supported cgi types
 - allowed methods
 - locations within servers
-- rediretion
+- redirection
 
 # Instructions
 

@@ -8,7 +8,7 @@
 
 namespace Config
 {
-	bool	debug_mode_; // TODO: set to false somewhere
+	bool	debug_mode_; // TODO: set to false somewhere? or trust since it's a new bool it's okay
 	std::vector<ServerConfig> serverVec_;
 
 	/** Returns SUCCESS or a fatal or non-fatal error code. */

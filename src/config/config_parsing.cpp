@@ -53,8 +53,6 @@ int parseMaxSize(std::string str, long long& obj_max_size)
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}
-
-	// TODO: add a max max_size if we want
 	if (max_size < 0 || max_size > 100'000'000)
 	{
 		logger::error("client_max_body_size: '", max_size, "' must be between 0 and 100000000");

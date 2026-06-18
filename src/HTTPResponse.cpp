@@ -252,7 +252,6 @@ void HTTPResponse::buildResponse(Client& activeClient)
 
 	response_ = http_version_ + ' ' + toString(e_status_code_) + "\r\n" + "Date: " + http::generateIMFFixdate()
 			  + "\r\n" + "Content-Length: " + std::to_string(content_length_) + "\r\n";
-	// TODO: content_type_ is sometimes empty. make sure we define it everywhere.
 	if (content_length_ != 0) response_ += "Content-Type: " + content_type_ + "\r\n";
 	std::vector<std::string> allowed_methods_; // TODO: if we need it somewhere else, might still be more practical to store allowed_methods_ as class variable early on. if not, keep like this.
 
@@ -261,8 +260,6 @@ void HTTPResponse::buildResponse(Client& activeClient)
 	{
 		case EHTTPStatusCode::CREATED:
 			response_ += "Location: " + created_post_ + "\r\n";
-			// TODO: does not contain full path yet; implement -> either here or
-			// in execute when setting up created_post_
 			break;
 		case EHTTPStatusCode::METHOD_NOT_ALLOWED:
 			response_ += "Allow: ";
@@ -279,7 +276,7 @@ void HTTPResponse::buildResponse(Client& activeClient)
 			break;
 		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE:
 			{
-				response_ += "Accept-Post: ";
+				response_ += "Accept: ";
 				std::size_t idx = 0;
 				for (auto mime_type : http::supported_content_types)
 				{
@@ -468,7 +465,6 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 		{
 			target_path_ = full_path.string();
 			logger::debug("Target path: ", target_path_);
-			// content_type_ = getContentTypeFromExtension(index_file); // done outside
 			return EHandleDirReturn::STORED_FILE;
 		}
 
@@ -480,26 +476,11 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 		std::cout << "autoindex: " << auto_index_ << "\n";
 		if (auto_index_)
 		{
-			std::cout << "going to gen autoindex\n";
+			logger::info("Going to generate an autoindex and set content type to text/html");
 			generateAutoIndex(full_dir); // return val for possible errors?
 			content_type_ = "text/html";
-			std::cout << "content type set to text/html\n";
 			return EHandleDirReturn::STORED_AUTOINDEX;
 		}
-
-		// // if neither of those, see if the standard names exist? or skip this part?
-		// std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
-		// for (const auto& index : index_files)
-		// {
-		// 	full_path = full_dir / index;
-		// 	if (std::filesystem::exists(full_path))
-		// 	{
-		// 		target_path_ = full_path.string();
-		// 		return EHandleDirReturn::STORED_FILE;
-		// 	}
-		// }
-
-		// if none of those, 404? TODO: check that this is passed on outside
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		logger::info("handleDirectory end");
 		return EHandleDirReturn::NONE_AVAILABLE;
@@ -826,9 +807,6 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 			exit(1);
 		}
 		ft::printCwd();
-		// // dup2(output_pipe[0], STDIN_FILENO);
-		// dup2(output_pipe[1], STDOUT_FILENO);
-		// close(output_pipe[0]);
 
 		// find another way to make the inputs so we don't malloc stuff
 		std::cerr << "target_path_: " << target_path_ << "\n";
@@ -888,23 +866,6 @@ void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 	}
 	else
 		std::filesystem::remove(target_path_);
-}
-
-/** DEBUGGING ONLY. TODO: remove when we're confident it all works, since
- * getcwd is not on the function list? or store it in utils somewhere
- */
-void printCwd()
-{
-	char buffer[1024];
-	if (::getcwd(buffer, 1024) != NULL)
-	{
-		std::cout << "Current working directory: " << buffer << "\n";
-	}
-	else
-	{
-		std::cerr << "Error getting current working directory"
-				  << "\n";
-	}
 }
 
 void HTTPResponse::generateEnv() noexcept
@@ -1043,26 +1004,26 @@ void HTTPResponse::generateEnvRemaining() noexcept
 	}
 }
 
-/** Reads all input from pipe and stores in a string. Could be a general function? */
-int HTTPResponse::readFromPipe(int fd, std::string& content)
-{
-	char readContent[READSIZE + 1];
-	int readAmount = 0;
-	// keep reading until no longer reaching readsize
-	int readReturn = READSIZE;
-	while (readReturn == READSIZE)
-	{
-		readReturn = ::read(fd, readContent, READSIZE);
-		readContent[READSIZE] = '\0';
-		if (readReturn < 0) return -1;
-		content += readContent;
-		readAmount++;
-	}
-	// cut off the final read if incomplete
-	int actualSize = readAmount * READSIZE - (READSIZE - readReturn);
-	content = content.substr(0, actualSize);
-	return 0;
-}
+// /** Reads all input from pipe and stores in a string. Could be a general function? */
+// int HTTPResponse::readFromPipe(int fd, std::string& content)
+// {
+// 	char readContent[READSIZE + 1];
+// 	int readAmount = 0;
+// 	// keep reading until no longer reaching readsize
+// 	int readReturn = READSIZE;
+// 	while (readReturn == READSIZE)
+// 	{
+// 		readReturn = ::read(fd, readContent, READSIZE);
+// 		readContent[READSIZE] = '\0';
+// 		if (readReturn < 0) return -1;
+// 		content += readContent;
+// 		readAmount++;
+// 	}
+// 	// cut off the final read if incomplete
+// 	int actualSize = readAmount * READSIZE - (READSIZE - readReturn);
+// 	content = content.substr(0, actualSize);
+// 	return 0;
+// }
 
 /** Returns an extension based on the content_type. Returns "invalid" if not in
  * the map.
