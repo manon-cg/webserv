@@ -34,19 +34,18 @@ class HTTPResponse
 
 		std::string getResponseBody() const;
 		std::filesystem::path getTargetPath() const;
-		EHandleDirReturn handleDirectory(std::string active_directory);
 		void updateRequestTarget(std::string locationName);
 
 		EHTTPStatusCode getStatusCode() const;
-		EMethod getMethod() const;
-		std::string getFieldLine() const;
+		// EMethod getMethod() const;
+		// std::string getFieldLine() const;
 		std::string getRequestTarget() const;
-		std::string getMessageBody() const;
+		// std::string getMessageBody() const;
 		// std::vector<std::string> getAllowedMethods() const;
-		std::size_t getContentLength() const;
-		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
-						   ft::CaseInsensitiveEqual>
-			getFieldLineMap() const;
+		// std::size_t getContentLength() const;
+		// std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
+		// 				   ft::CaseInsensitiveEqual>
+		// 	getFieldLineMap() const;
 		std::string getCgiResponse() const;
 		std::string getCreatedPost() const;
 
@@ -132,6 +131,7 @@ class HTTPResponse
 		void handleDELETE(std::string active_directory) noexcept;
 		void handlePostCgi(std::string active_directory, Client& activeClient);
 		void handleGetCgi(std::string active_directory, Client& activeClient);
+		EHandleDirReturn handleDirectory(std::string active_directory);
 };
 
 #endif /* HTTPResponse_HPP */

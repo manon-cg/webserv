@@ -110,12 +110,12 @@ namespace Config
 	}
 
 	/** Adds the server passed as parameter to the end of the config object.
-	 * Mostly to use to add a default server to an empty config file.
-	 */
-	void	addServer(ServerConfig serverConfig)
-	{
-		serverVec_.push_back(serverConfig);
-	}
+	//  * Mostly to use to add a default server to an empty config file.
+	//  */
+	// void	addServer(ServerConfig serverConfig)
+	// {
+	// 	serverVec_.push_back(serverConfig);
+	// }
 
 	/** Function to return the amount of servers the config obj contains. */
 	int		getServerCount()

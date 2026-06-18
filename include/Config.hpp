@@ -20,10 +20,12 @@ namespace Config
 	std::expected<ServerConfig, EReturnValues> getServerOnIndex(int index);
 
 	// setters
-	void addServer(ServerConfig serverConfig);
+	// void addServer(ServerConfig serverConfig);
 
 	// for debugging
 	void printConfig(void);
+
+	// variables
 	inline int uri_limit = 2048;
 	extern bool debug_mode_;
 	extern std::vector<ServerConfig> serverVec_;

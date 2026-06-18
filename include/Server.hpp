@@ -33,8 +33,8 @@ class	Server
 		int									addClient(int fd, Client& newClient);
 		int									acceptClient(int epoll_fd, int active_fd);
 		std::map<int, Client>::iterator		removeClient(int fd);
-		Client								*getClient(int fd);
-		const Client						*getClient(int fd) const;
+		// Client								*getClient(int fd);
+		// const Client						*getClient(int fd) const;
 		Client								*getClientByFD(int fd);
 
 		//Getters, Setters and other Utils
