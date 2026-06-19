@@ -118,11 +118,11 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::IDLE:
 				{
-					std::cout << "checking IDLE timeout\n";
+					logger::info("checking IDLE timeout");
 					timeoutSeconds = 3000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						logger::info("client has been idle for too long. Disconnecting to save resources");
 					break;
 				}
 				case EClientStatus::PROCESSING:
@@ -132,7 +132,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "CGI runtime exceeded timout. Disconnecting to save resources\n";
+						logger::info("CGI runtime exceeded timout. Disconnecting to save resources");
 						// TODO: store that there was a server_error_ (this is a bool in Client)
 						check->second.resetCGI();
 					}
@@ -140,17 +140,17 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				}
 				default:
 				{
-					std::cout << "checking DEFAULT timeout\n";
+					std::cerr << "checking DEFAULT timeout\n";
 					timeoutSeconds = 100;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						logger::info("Client has been idle for too long. Disconnecting to save resources");
 					break;
 				}
 			}
 			if (clientTimedOut)
 			{
-				// change this to only dump the client if it is an idle timeout. send errors otherwise.
+				// TODO: change this to only dump the client if it is an idle timeout. send errors otherwise.
 				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
 				close(check->first);
 				check = server.removeClient(check->first);
@@ -174,9 +174,12 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 		scan_position = activeClient.getChunkedOffset();
 	if (!buffer.empty())
 		activeClient.appendToChunkedRequest(buffer);
+	logger::debug("Going to check if body is complete: '", activeClient.getChunkedRequest(), "'");
 	if (activeClient.getChunkedRequest().find("\r\n0\r\n\r\n", scan_position) != std::string::npos)
 	{
+		logger::debug("Found CRLF 0 double CRLF in chunked request.");
 		activeClient.setRStatus(EPlaceholder::BODY_RECEIVED);
+		activeClient.setRequestStatus(ERequestStatus::COMPLETE);
 		return ;
 	}
 	size_t current_pos = activeClient.getChunkedRequest().size();
@@ -186,21 +189,23 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer)
 void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 {
 	size_t	header_end = buffer.find("\r\n\r\n");
-
-	std::cerr << "CURRENT BUFFER:" << buffer << "\n";
+	// logger::debug("Current buffer: ", buffer);
+	// logger::debug("Found double CRLF at pos: ", header_end); // high number
 
 	if (header_end == std::string::npos)
 		return ;
 	activeClient.setRStatus(EPlaceholder::HEADER_RECEIVED);
 	if (buffer.find("Transfer-Encoding: chunked") == std::string::npos)
 	{
-		std::cout << "not chunked" << std::endl;
+		logger::debug("Set if chunked: no");
 		activeClient.setRequestStatus(ERequestStatus::INCOMPLETE);
 		activeClient.isRequestComplete();
 		return ;
 	}
-	std::cout << "chunked" << std::endl;
+	logger::debug("Set if chunked: yes");
 	activeClient.setRequestStatus(ERequestStatus::CHUNKED);
+	logger::debug("After status set, request in client is: ", activeClient.getRequest());
+	logger::debug("Chunked request in client: ", activeClient.getChunkedRequest());
 	activeClient.addChunk(activeClient.getRequest());
 	handleChunkedRequest(activeClient, ""); // should move this out eventually
 	return ;
@@ -222,6 +227,8 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	{
 		// add a check to see if buffersize exceeds max size?
 		buffer[bytesread] = '\0';
+		// logger::debug("Immediately after read, buffer is: ", buffer);
+		// logger::debug("bytes read is: ", bytesread);
 		if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 		{
 			logger::debug("in handleclienteventin, request status default");

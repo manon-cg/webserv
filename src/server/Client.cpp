@@ -194,32 +194,36 @@ bool Client::isCurrentDirectoryADirectory(std::string dir) const
 
 std::string	Client::getChunkedRequest() const
 {
-	return requestChunked_->request_;
+	return requestChunked_.request_;
 }
 
 int	Client::getChunkedOffset() const
 {
-	return requestChunked_->offset_;
+	return requestChunked_.offset_;
 }
 
 void	Client::setChunkedOffset(int offset)
 {
-	requestChunked_->offset_ = offset;
+	requestChunked_.offset_ = offset;
 }
 void	Client::appendToChunkedRequest(std::string chunk)
 {
-	requestChunked_->request_ += chunk;
+	requestChunked_.request_ += chunk;
 }
 
 void	Client::resetChunkedRequest()
 {
-	if (requestChunked_.has_value())
-		requestChunked_.reset();
+	// if (requestChunked_.has_value())
+	// 	requestChunked_.reset();
+    requestChunked_.offset_ = {};
+    requestChunked_.request_ = {};
 }
 
 void	Client::addChunk(std::string chunk)
 {
-	requestChunked_->request_  += chunk;
+	logger::debug("Now trying to add chunk to requestChunked_.request_");
+    logger::debug("Current request_: ", requestChunked_.request_);
+    requestChunked_.request_  += chunk;
 }
 
 ERequestStatus Client::getRequestStatus(void) const
@@ -236,6 +240,7 @@ void Client::setRequestStatus(ERequestStatus status)
 {
 	logger::trace("Request marked as: ", toString(status));
     reqStatus_ = status;
+    logger::debug("Request has been marked as ", (int)status);
 }
 
 void Client::setResponseStatus(ERequestStatus status)

@@ -34,19 +34,18 @@ class HTTPResponse
 
 		std::string getResponseBody() const;
 		std::filesystem::path getTargetPath() const;
-		EHandleDirReturn handleDirectory(std::string active_directory);
 		void updateRequestTarget(std::string locationName);
 
 		EHTTPStatusCode getStatusCode() const;
-		EMethod getMethod() const;
-		std::string getFieldLine() const;
+		// EMethod getMethod() const;
+		// std::string getFieldLine() const;
 		std::string getRequestTarget() const;
-		std::string getMessageBody() const;
+		// std::string getMessageBody() const;
 		// std::vector<std::string> getAllowedMethods() const;
-		std::size_t getContentLength() const;
-		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
-						   ft::CaseInsensitiveEqual>
-			getFieldLineMap() const;
+		// std::size_t getContentLength() const;
+		// std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
+		// 				   ft::CaseInsensitiveEqual>
+		// 	getFieldLineMap() const;
 		std::string getCgiResponse() const;
 		std::string getCreatedPost() const;
 
@@ -54,13 +53,13 @@ class HTTPResponse
 		std::string_view	getExtensionFromType(std::string_view content_type) const;
 		std::string			getContentTypeFromExtension(std::string_view  extension) const;
 
-		static int readFromPipe(int fd, std::string& content); // TODO: make nonstatic??
+		// static int readFromPipe(int fd, std::string& content);
 		void generateEnv() noexcept;
 
 		std::vector<std::string> getEnvpVec() const;
 		std::vector<char*> getEnvp() const;
 
-		int buildResponse(Client& activeClient);
+		void buildResponse(Client& activeClient);
 		std::string buildGenericErrorPage(std::string extraBody);
 		int buildResponseBody();
 		bool grabConfigDefinedPage();
@@ -116,7 +115,7 @@ class HTTPResponse
 		std::string	error_page_file_path_; // stores the filepath if a pre-defined error page is grabbed
 		std::filesystem::path target_path_;
 		std::string	path_info_ {""};
-		std::string	extra_body_content_ {""}; // TODO: if we want this implemented for bad request we'll need it in parser
+		std::string	extra_body_content_ {""};
 
 		// functions
 		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
@@ -132,6 +131,7 @@ class HTTPResponse
 		void handleDELETE(std::string active_directory) noexcept;
 		void handlePostCgi(std::string active_directory, Client& activeClient);
 		void handleGetCgi(std::string active_directory, Client& activeClient);
+		EHandleDirReturn handleDirectory(std::string active_directory);
 };
 
 #endif /* HTTPResponse_HPP */

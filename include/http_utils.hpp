@@ -56,8 +56,8 @@ namespace http
 		"application/pdf"sv,
 		"application/x-www-form-urlencoded"sv,
 		"multipart/form-data"sv,
+		"test/file"sv,
 	};
-
 
 	inline const std::unordered_set unique_fields =
 	{

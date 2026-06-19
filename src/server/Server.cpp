@@ -72,27 +72,27 @@ std::map<int, Client>::iterator Server::removeClient(int fd)
 	return clients_.erase(clients_.find(fd));
 }
 
-Client* Server::getClient(int fd)
-{
-	auto target = clients_.find(fd);
-	if (target == clients_.end())
-	{
-		std::cerr << "This should not be possible?\n";
-		return nullptr;
-	}
-	return &target->second;
-}
+// Client* Server::getClient(int fd)
+// {
+// 	auto target = clients_.find(fd);
+// 	if (target == clients_.end())
+// 	{
+// 		std::cerr << "This should not be possible?\n";
+// 		return nullptr;
+// 	}
+// 	return &target->second;
+// }
 
-const Client* Server::getClient(int fd) const
-{
-	auto target = clients_.find(fd);
-	if (target == clients_.end())
-	{
-		std::cerr << "This should not be possible?\n";
-		return nullptr;
-	}
-	return &target->second;
-}
+// const Client* Server::getClient(int fd) const
+// {
+// 	auto target = clients_.find(fd);
+// 	if (target == clients_.end())
+// 	{
+// 		std::cerr << "This should not be possible?\n";
+// 		return nullptr;
+// 	}
+// 	return &target->second;
+// }
 
 Client* Server::getClientByFD(int fd)
 {

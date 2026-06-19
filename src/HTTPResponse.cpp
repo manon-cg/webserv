@@ -68,8 +68,7 @@ HTTPResponse::HTTPResponse()
 }
 
 /** Creates a HTML page containing the status code and message, to be used
- * as the body for a response. TODO: instead of return string, we could
- * store the error pages as response_body_?
+ * as the body for a response.
  */
 std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
 {
@@ -228,9 +227,8 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 }
 
 /** Create a response_ string from the other variables stored in the object.
- * TODO: check if anything can break? if not -> void return
  */
-int HTTPResponse::buildResponse(Client& activeClient)
+void HTTPResponse::buildResponse(Client& activeClient)
 {
 	logger::debug("Generate response with: ", toString(e_status_code_));
 	std::size_t	content_length_;
@@ -246,7 +244,7 @@ int HTTPResponse::buildResponse(Client& activeClient)
 			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		}
 		else
-			return 0;
+			return ;
 	}
 	// std::cout << "Current body: " << body_ << "\n";
 	buildResponseBody();
@@ -254,7 +252,6 @@ int HTTPResponse::buildResponse(Client& activeClient)
 
 	response_ = http_version_ + ' ' + toString(e_status_code_) + "\r\n" + "Date: " + http::generateIMFFixdate()
 			  + "\r\n" + "Content-Length: " + std::to_string(content_length_) + "\r\n";
-	// TODO: content_type_ is sometimes empty. make sure we define it everywhere.
 	if (content_length_ != 0) response_ += "Content-Type: " + content_type_ + "\r\n";
 	std::vector<std::string> allowed_methods_; // TODO: if we need it somewhere else, might still be more practical to store allowed_methods_ as class variable early on. if not, keep like this.
 
@@ -263,8 +260,6 @@ int HTTPResponse::buildResponse(Client& activeClient)
 	{
 		case EHTTPStatusCode::CREATED:
 			response_ += "Location: " + created_post_ + "\r\n";
-			// TODO: does not contain full path yet; implement -> either here or
-			// in execute when setting up created_post_
 			break;
 		case EHTTPStatusCode::METHOD_NOT_ALLOWED:
 			response_ += "Allow: ";
@@ -281,14 +276,11 @@ int HTTPResponse::buildResponse(Client& activeClient)
 			break;
 		case EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE:
 			{
-				response_ += "Accept-Post: ";
+				response_ += "Accept: ";
 				std::size_t idx = 0;
 				for (auto mime_type : http::supported_content_types)
 				{
-					if (idx > 0)
-					{
-						response_ += ", ";
-					}
+					if (idx > 0) response_ += ", ";
 					response_ += mime_type;
 					idx += 1;
 				}
@@ -302,7 +294,6 @@ int HTTPResponse::buildResponse(Client& activeClient)
 		response_ += "\r\n" + body_ + "\r\n";
 	}
 	// printResponse(); // debugging
-	return 0;
 }
 
 /* Getters */
@@ -355,12 +346,16 @@ bool HTTPResponse::checkIfMethodAllowed(EMethod e_method)
 {
 	// turn e_method into string
 	std::string methodString = toString(e_method);
-
 	logger::debug("Method: ", methodString);
 
-	const auto& methods = Config::serverVec_[server_idx_].getMethods();
-	auto it = std::find(methods.begin(), methods.end(), methodString);
-	return it != methods.end();
+	std::vector<std::string> allowed_methods;
+	if (valid_location_)
+		allowed_methods = request_location_.getMethods();
+	else
+		allowed_methods = Config::serverVec_[server_idx_].getMethods();
+
+	std::vector<std::string>::iterator it = std::find(allowed_methods.begin(), allowed_methods.end(), methodString);
+	return it != allowed_methods.end();
 }
 
 /** Updates the request_target_ variable by removing the location name from
@@ -377,6 +372,7 @@ void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method
 {
 	// TODO: add a check to see if the parser already set a status code!
 	// if so: probably don't need to try execution
+	logger::trace("Checking if a status code was already set.");
 	if (http::error_status_codes.contains(e_status_code_)) return;
 	if (!checkIfMethodAllowed(e_method))
 	{
@@ -386,6 +382,7 @@ void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method
 	logger::trace("Checking valid locations");
 	if (valid_location_)
 	{
+		logger::debug("Valid location found to be true!");
 		active_directory = request_location_.getRoot();
 		std::cout << "replaced active dir with: " << active_directory << "\n";
 		// std::cout << "GETTING ROOT: " << request_location_->getRoot() << "\n";
@@ -427,15 +424,13 @@ std::filesystem::path HTTPResponse::getTargetPath() const
 /**
  * TODO: things to figure out for proper GET handling
  * > check if the request has a field with ....?
- * > if path listed is folder instead of file, do we check index.html & index.htm files within that folder?
- * > find a way to guess content type so we can have a content-type header in the response
  * > if request has an 'accept' header, we need to check if the response is allowed
- * > find a way to pass environmental variables to CGI
- *
  */
-/** Function during execution if the method is GET. Add a return value later. */
 
-/** TODO: split between handledirget and handledirpost? */
+ /** Handles a directory for a GET request, by searching for the config-determined
+  * index file. If not found, serve autoindex if allowed in config. If neither,
+  * set status code 404.
+  */
 HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_directory)
 {
 	logger::info("handleDirectory begin");
@@ -470,7 +465,6 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 		{
 			target_path_ = full_path.string();
 			logger::debug("Target path: ", target_path_);
-			// content_type_ = getContentTypeFromExtension(index_file); // done outside
 			return EHandleDirReturn::STORED_FILE;
 		}
 
@@ -482,27 +476,11 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 		std::cout << "autoindex: " << auto_index_ << "\n";
 		if (auto_index_)
 		{
-			std::cout << "going to gen autoindex\n";
+			logger::info("Going to generate an autoindex and set content type to text/html");
 			generateAutoIndex(full_dir); // return val for possible errors?
 			content_type_ = "text/html";
-			std::cout << "content type set to text/html\n";
-			// TODO: set contenttype to text/html
 			return EHandleDirReturn::STORED_AUTOINDEX;
 		}
-
-		// if neither of those, see if the standard names exist? or skip this part?
-		std::array<std::string, 3> index_files = {"index.html", "index.htm", "index.txt"};
-		for (const auto& index : index_files)
-		{
-			full_path = full_dir / index;
-			if (std::filesystem::exists(full_path))
-			{
-				target_path_ = full_path.string();
-				return EHandleDirReturn::STORED_FILE;
-			}
-		}
-
-		// if none of those, 404? TODO: check that this is passed on outside
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 		logger::info("handleDirectory end");
 		return EHandleDirReturn::NONE_AVAILABLE;
@@ -629,6 +607,7 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	std::string_view new_file_extension = getExtensionFromType(content_type);
 	if (new_file_extension == "invalid")
 	{
+		logger::info("Setting status to 415 because request content_type creates invalid extension.");
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 		return ;
 	}
@@ -639,12 +618,8 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 		// generate new file with 16 random characters as title
 		std::string file_name = ft::generateUUID();
 		// std::cout << "filename: " << file_name << "\n";
-
-		// TODO: currently default just makes .txt, but we could implement some kind of
-		// unsupported media type thing?
 		std::cout << "going to make a post with type: " << content_type << " and extension " << new_file_extension << "\n";
 		file_name += new_file_extension;
-
 		std::filesystem::path new_file_path = std::filesystem::path(upload_path_) / file_name;
 		if (std::filesystem::exists(new_file_path))
 		{
@@ -705,7 +680,6 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 	std::cout << "target path: " << target_path_ << "\n";
 	std::cout << "path_info_ " << path_info_ << "\n";
 
-	// TODO: implement epoll with these pipes
 	int sv[2];
 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == -1)
 	{
@@ -833,9 +807,6 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 			exit(1);
 		}
 		ft::printCwd();
-		// // dup2(output_pipe[0], STDIN_FILENO);
-		// dup2(output_pipe[1], STDOUT_FILENO);
-		// close(output_pipe[0]);
 
 		// find another way to make the inputs so we don't malloc stuff
 		std::cerr << "target_path_: " << target_path_ << "\n";
@@ -896,23 +867,6 @@ void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 	}
 	else
 		std::filesystem::remove(target_path_);
-}
-
-/** DEBUGGING ONLY. TODO: remove when we're confident it all works, since
- * getcwd is not on the function list? or store it in utils somewhere
- */
-void printCwd()
-{
-	char buffer[1024];
-	if (::getcwd(buffer, 1024) != NULL)
-	{
-		std::cout << "Current working directory: " << buffer << "\n";
-	}
-	else
-	{
-		std::cerr << "Error getting current working directory"
-				  << "\n";
-	}
 }
 
 void HTTPResponse::generateEnv() noexcept
@@ -1051,26 +1005,26 @@ void HTTPResponse::generateEnvRemaining() noexcept
 	}
 }
 
-/** Reads all input from pipe and stores in a string. Could be a general function? */
-int HTTPResponse::readFromPipe(int fd, std::string& content)
-{
-	char readContent[READSIZE + 1];
-	int readAmount = 0;
-	// keep reading until no longer reaching readsize
-	int readReturn = READSIZE;
-	while (readReturn == READSIZE)
-	{
-		readReturn = ::read(fd, readContent, READSIZE);
-		readContent[READSIZE] = '\0';
-		if (readReturn < 0) return -1;
-		content += readContent;
-		readAmount++;
-	}
-	// cut off the final read if incomplete
-	int actualSize = readAmount * READSIZE - (READSIZE - readReturn);
-	content = content.substr(0, actualSize);
-	return 0;
-}
+// /** Reads all input from pipe and stores in a string. Could be a general function? */
+// int HTTPResponse::readFromPipe(int fd, std::string& content)
+// {
+// 	char readContent[READSIZE + 1];
+// 	int readAmount = 0;
+// 	// keep reading until no longer reaching readsize
+// 	int readReturn = READSIZE;
+// 	while (readReturn == READSIZE)
+// 	{
+// 		readReturn = ::read(fd, readContent, READSIZE);
+// 		readContent[READSIZE] = '\0';
+// 		if (readReturn < 0) return -1;
+// 		content += readContent;
+// 		readAmount++;
+// 	}
+// 	// cut off the final read if incomplete
+// 	int actualSize = readAmount * READSIZE - (READSIZE - readReturn);
+// 	content = content.substr(0, actualSize);
+// 	return 0;
+// }
 
 /** Returns an extension based on the content_type. Returns "invalid" if not in
  * the map.

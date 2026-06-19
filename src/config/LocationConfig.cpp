@@ -276,7 +276,7 @@ std::string	LocationConfig::getName() const
 	return name_;
 }
 
-std::vector<std::string>	LocationConfig::getMethods() const
+const std::vector<std::string>& LocationConfig::getMethods() const
 {
 	return methods_;
 }
