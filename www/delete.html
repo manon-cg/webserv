@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+	<body>
+		<h1>This is a page to test DELETE requests!</h1>
+		<input type="text" id="path" placeholder="/upload/filename.txt">
+		<button onclick="sendDelete()" style="color:DodgerBlue"><b>DELETE</b></button>
+		<p id="status"></p>
+		<script>
+			async function sendDelete() {
+				const path = document.getElementById('path').value;
+				if (!path) { document.getElementById('status').innerText = 'No path given.'; return; }
+				try {
+					const res = await fetch(path, { method: 'DELETE' });
+					document.getElementById('status').innerText = 'Response: ' + res.status + ' ' + res.statusText;
+				} catch (err) {
+					document.getElementById('status').innerText = 'Error: ' + err.message;
+				}
+			}
+		</script>
+	</body>
+</html>
