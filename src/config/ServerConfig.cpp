@@ -189,7 +189,7 @@ int ServerConfig::parseListenPort(std::string str, int& objListen)
 				  << "' is not an acceptable argument for listen.\n";
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	if (listenPort < 0 || listenPort > INT64_MAX) // TODO: decide what we want the max to be
+	if (listenPort < 1024 || listenPort > 65536)
 	{
 		std::cerr << "Config file error: listen needs to be a positive number below xyz.\n";
 		return (int)EReturnValues::FAILURE_NONFATAL;
@@ -217,7 +217,7 @@ int ServerConfig::getListen() const
 	return listen_;
 }
 
-std::vector<std::string> ServerConfig::getMethods() const
+const std::vector<std::string> &ServerConfig::getMethods() const
 {
 	return methods_;
 }

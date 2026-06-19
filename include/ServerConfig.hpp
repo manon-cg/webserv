@@ -50,7 +50,7 @@ class ServerConfig
 		void printServer(void);
 
 		// getters
-		std::vector<std::string>    getMethods() const;
+		const std::vector<std::string>&		getMethods() const;
 		bool                        getAutoindex() const;
 		long long                   getClientMaxBodySize() const;
 		std::map<int, std::string>  getErrorPages() const;
