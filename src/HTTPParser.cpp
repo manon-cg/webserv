@@ -38,9 +38,6 @@ bool HTTPParser::parse() noexcept
 		return false;
 	}
 
-	const std::size_t request_line_len = request_.find("\r\n");
-	request_line_ = std::string_view(request_.data(), request_line_len);
-
 	logger::trace("Parsing request line");
 	if (!parseRequestLine())
 	{
@@ -48,12 +45,6 @@ bool HTTPParser::parse() noexcept
 		message_error_ = "Request start line could not be read properly.";
 		return false;
 	}
-	e_request_state_ = ERequestState::FIELD_LINE;
-
-	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
-	const std::size_t field_line_start = request_line_.length() + HTTPRules::CRLF_LEN;
-	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + HTTPRules::CRLF_LEN;
-	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
 	logger::trace("Parsing field line");
 	if (!parseFieldLine())
@@ -62,16 +53,16 @@ bool HTTPParser::parse() noexcept
 		message_error_ = "Request field lines could not be read properly.";
 		return false;
 	}
-	e_request_state_ = ERequestState::MESSAGE_BODY;
 
-	logger::trace("Parsing body");
 	if (!parseMessageBody())
 	{
 		logger::error("Malformed Message Body");
 		message_error_ = "Request body could not be read properly.";
 		return false;
 	}
-	e_request_state_ = ERequestState::END;
+
+	logger::debug("");
+	ft::printRaw(ft::getRaw(request_));
 
 	logger::info("Parse Request End");
 	return true;
@@ -79,6 +70,9 @@ bool HTTPParser::parse() noexcept
 
 bool HTTPParser::parseRequestLine() noexcept
 {
+	const std::size_t request_line_len = request_.find("\r\n");
+	request_line_ = std::string_view(request_.data(), request_line_len);
+
 	return extractMethod() && extractRequestTarget() && extractHTTPVersion();
 }
 
@@ -143,6 +137,11 @@ bool HTTPParser::extractHTTPVersion() noexcept
 
 bool HTTPParser::parseFieldLine() noexcept
 {
+	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
+	const std::size_t field_line_start = request_line_.length() + HTTPRules::CRLF_LEN;
+	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + HTTPRules::CRLF_LEN;
+	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
+
 	if (field_line_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 	{
 		e_status_code_ = EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE;
@@ -346,26 +345,18 @@ bool HTTPParser::validateFieldLines() noexcept
 
 bool HTTPParser::parseMessageBody() noexcept
 {
-	std::cerr << "message_body_ at start of parsemssagebody: '" << message_body_ << "'\n";
-	std::cerr << "request_ at start of parsemssagebody: '" << request_ << "'\n";
-	if (message_body_.empty())
+	const std::size_t message_body_start =
+		request_line_.size() + field_line_.size() + HTTPRules::CRLF_LEN * 2;
+	switch (e_message_body_type_)
 	{
-		const std::size_t message_body_start = request_.find("\r\n\r\n") + HTTPRules::CRLF_LEN * 2;
-		std::size_t message_body_len;
-		logger::debug("Length message body found to be: ", message_body_len);
-		if (e_message_body_type_ == EMessageBody::CONTENT_LENGTH)
-		{
-			message_body_len = content_length_;
-		}
-		else
-		{
-			message_body_len = request_.length() - message_body_start;
-		}
-		message_body_ = request_.substr(message_body_start, message_body_len);
-		std::cerr << "message_body_ end of if: '" << message_body_ << "'\n";
+		case EMessageBody::NONE: message_body_ = ""; break;
+		case EMessageBody::CONTENT_LENGTH:
+			message_body_ = std::string_view(request_.data() + message_body_start, content_length_);
+			break;
+		case EMessageBody::CHUNKED: message_body_ = std::string_view(request_.data() + message_body_start); break;
+		default: logger::fatal("Unhandled Message body type"); break;
 	}
-	//HARDCODED:
-	// message_body_ = "0\r\n";
+
 	switch (e_message_body_type_)
 	{
 		case EMessageBody::NONE:
@@ -471,13 +462,12 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 	e_request_status_ = e_request_status;
 }
 
-void	HTTPParser::handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name)
+void HTTPParser::handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name)
 {
 	logger::debug("Redirecting to ", new_name);
 	for (LocationConfig& location : location_vec)
 	{
-		if (new_name == location.getName())
-			request_location_ = location;
+		if (new_name == location.getName()) request_location_ = location;
 	}
 }
 
@@ -543,7 +533,7 @@ std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInse
 	return field_line_map_;
 }
 
-std::string HTTPParser::getMessageBody() const
+std::string_view HTTPParser::getMessageBody() const
 {
 	return message_body_;
 }

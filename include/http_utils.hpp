@@ -55,6 +55,7 @@ namespace http
 		"image/vnd.microsoft.icon"sv,
 		"application/pdf"sv,
 		"application/x-www-form-urlencoded"sv,
+		"multipart/form-data"sv,
 		"test/file"sv,
 	};
 
@@ -178,7 +179,9 @@ namespace http
 		{"image/vnd.microsoft.icon"sv, ".ico"sv},
 		{"application/pdf"sv, ".pdf"sv},
 		{"text/plain"sv, ".txt"sv},
-		{"test/file"sv, ".txt"sv}, // for tester -_-
+		{"test/file"sv, ".txt"sv}, // for tester
+		{"application/x-www-form-urlencoded"sv, ""sv},
+		{"multipart/form-data"sv, ""sv},
 	};
 
 	inline const std::unordered_map<std::string_view, std::string_view> extension_to_mime_map =

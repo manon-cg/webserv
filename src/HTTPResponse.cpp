@@ -320,7 +320,7 @@ std::string HTTPResponse::getContentType() const
  * if not in map. */
 std::string HTTPResponse::getContentTypeFromExtension(std::string_view extension) const
 {
-	auto it = http::extension_to_mime_map.find(extension);
+	auto it = http::extension_to_mime_map.find(ft::getFileExtension(extension));
 	if (it != http::extension_to_mime_map.end()) return std::string(it->second);
 	return ("invalid");
 }
@@ -616,7 +616,7 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	while (i < 10) // TODO: do we want to try more than 10 times? there are 2.6*10^29 possible strings so even twice seems preposterous
 	{
 		// generate new file with 16 random characters as title
-		std::string file_name = ft::generateString(16);
+		std::string file_name = ft::generateUUID();
 		// std::cout << "filename: " << file_name << "\n";
 		std::cout << "going to make a post with type: " << content_type << " and extension " << new_file_extension << "\n";
 		file_name += new_file_extension;
@@ -840,7 +840,8 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 {
 	target_path_ = active_directory + request_target_;
-	target_path_ = std::filesystem::relative(target_path_, "/");
+	if (target_path_.c_str()[0] == '/')
+		target_path_ = std::filesystem::relative(target_path_, "/");
 	logger::info("Trying to delete target path", target_path_);
 	if (getContentTypeFromExtension(request_target_) == "invalid")
 	{

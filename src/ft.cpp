@@ -1,10 +1,11 @@
 #include "ft.hpp"
-#include <string>
-#include <vector>
 #include <algorithm>
-#include <random>
 #include <iostream>
+#include <random>
+#include <sstream>
+#include <string>
 #include <unistd.h> // for getcwd
+#include <vector>
 
 namespace ft
 {
@@ -18,8 +19,7 @@ namespace ft
 		while (cnt <= nth)
 		{
 			pos = haystack.find(needle, pos);
-			if (pos == std::string_view::npos)
-				return std::string_view::npos;
+			if (pos == std::string_view::npos) return std::string_view::npos;
 			pos += 1;
 			cnt += 1;
 		}
@@ -37,9 +37,7 @@ namespace ft
 		while (cnt <= nth)
 		{
 			pos = haystack.find(needle, pos);
-			if (pos == std::string_view::npos)
-				return std::string_view::npos;
-
+			if (pos == std::string_view::npos) return std::string_view::npos;
 			pos += needle.length();
 			cnt += 1;
 		}
@@ -148,15 +146,16 @@ namespace ft
 
 	bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept
 	{
-		return std::ranges::equal(lhs, rhs,
-		[](const char a, const char b)
-		{
-			return ft::tolower(static_cast<unsigned char>(a)) ==
-					ft::tolower(static_cast<unsigned char>(b));
-		});
+		return std::ranges::equal(lhs,
+								  rhs,
+								  [](const char a, const char b)
+								  {
+									  return ft::tolower(static_cast<unsigned char>(a))
+										  == ft::tolower(static_cast<unsigned char>(b));
+								  });
 	};
 
-	std::string	getFileExtension(std::string_view sv)
+	std::string getFileExtension(std::string_view sv)
 	{
 		const std::size_t dot_pos = sv.find_last_of('.');
 		if (dot_pos == std::string_view::npos) return {};
@@ -168,20 +167,39 @@ namespace ft
 		return std::string(post_dot.substr(0, slash_pos));
 	}
 
-	/** Generates a random string with length 'size' if size is between 0-63. */
-	std::string generateString(unsigned int size)
+	const std::string generateUUID() noexcept
 	{
-		if (size > 62)
-			size = 62;
-		const std::string chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-		std::random_device random_device;
-		// mersennse twister engine, 32 bit
-		std::mt19937 random_nbr_generator(random_device());
+		static std::random_device rd;
+		static std::mt19937_64 gen(rd());
+		static std::uniform_int_distribution<> dis(0, 15);
 
-		std::string random_string(chars);
-		std::shuffle(random_string.begin(), random_string.end(), random_nbr_generator);
-
-		return random_string.substr(0, size);
+		std::stringstream ss;
+		ss << std::hex;
+		for (std::size_t idx = 0; idx < 8; idx += 1)
+		{
+			ss << dis(gen);
+		}
+		ss << '-';
+		for (std::size_t idx = 0; idx < 4; idx += 1)
+		{
+			ss << dis(gen);
+		}
+		ss << '-';
+		for (std::size_t idx = 0; idx < 4; idx += 1)
+		{
+			ss << dis(gen);
+		}
+		ss << '-';
+		for (std::size_t idx = 0; idx < 4; idx += 1)
+		{
+			ss << dis(gen);
+		}
+		ss << '-';
+		for (std::size_t idx = 0; idx < 12; idx += 1)
+		{
+			ss << dis(gen);
+		}
+		return ss.str();
 	}
 
 	std::string_view trim(std::string_view sv, std::string_view delimiters) noexcept
@@ -196,12 +214,10 @@ namespace ft
 	}
 
 	/** Frees all items in an array. */
-	void	freeArrayContent(char **array)
+	void freeArrayContent(char** array)
 	{
-		if (!array)
-			return ;
-		for (int i = 0; array[i] != NULL; i++)
-			::free(array[i]);
+		if (!array) return;
+		for (int i = 0; array[i] != NULL; i++) ::free(array[i]);
 	}
 
 	std::size_t CaseInsensitiveHash::operator()(std::string_view str) const
@@ -232,7 +248,43 @@ namespace ft
 		else
 		{
 			std::cerr << "Error getting current working directory"
-					<< "\n";
+					  << "\n";
 		}
 	}
-}
+
+	const std::string getRaw(const std::string& str) noexcept
+	{
+		std::string new_str;
+		for (char chr : str)
+		{
+			switch (chr)
+			{
+				case 7: new_str.append("\\a"); break;
+				case 8: new_str.append("\\b"); break;
+				case 9: new_str.append("\\t"); break;
+				case 10: new_str.append("\\n"); break;
+				case 11: new_str.append("\\v"); break;
+				case 12: new_str.append("\\f"); break;
+				case 13: new_str.append("\\r"); break;
+				default: new_str.push_back(chr); break;
+			}
+		}
+		return new_str;
+	}
+
+	void printRaw(const std::string& str) noexcept
+	{
+		for (std::size_t idx = 0; idx < str.size(); idx += 1)
+		{
+			if (idx + 1 < str.size() && str.at(idx) == '\\' && str.at(idx + 1) == 'n')
+			{
+				std::cout << str.at(idx) << str.at(idx + 1) << '\n';
+				idx += 1;
+			}
+			else
+			{
+				std::cout << str.at(idx);
+			}
+		}
+	}
+} // namespace ft

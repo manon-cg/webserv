@@ -37,7 +37,7 @@ class HTTPParser
 		EHTTPStatusCode getStatusCode() const;
 		std::string_view getRequestLine() const;
 		std::string_view getFieldLine() const;
-		std::string getMessageBody() const;
+		std::string_view getMessageBody() const;
 		std::string getMessageError() const;
 		EMethod getMethod() const;
 		std::string_view getRequestTarget() const;
@@ -52,34 +52,26 @@ class HTTPParser
 		int getServerIdx() const;
 
 	private:
-		enum class ERequestState
-		{
-			START_LINE,
-			FIELD_LINE,
-			MESSAGE_BODY,
-			END,
-		};
 		// grab upon construction
 		std::string request_; // Stores start_line and field_line except for message_body;
 		int server_idx_;
+
+		std::string_view request_line_;
+		std::string_view field_line_;
+		std::string_view message_body_;
 
 		// grab separately
 		LocationConfig request_location_;
 		bool valid_location_{false};
 
 		// create/parse from request
-		ERequestState e_request_state_{ERequestState::START_LINE};
 		ERequestStatus e_request_status_{ERequestStatus::INCOMPLETE};
 		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
 		EMethod e_method_;
 		EMessageBody e_message_body_type_;
-		std::string message_body_;
 		std::string message_error_;
-		std::string hostname_;
-		std::string_view request_line_;
 		std::string request_target_;
 		std::string_view http_version_;
-		std::string_view field_line_;
 		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
 						   ft::CaseInsensitiveEqual>
 			field_line_map_;

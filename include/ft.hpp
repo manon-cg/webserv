@@ -57,9 +57,11 @@ namespace ft
 	std::string getFileExtension(std::string_view sv);
 
 	/**
-	 * @brief Returns a random string of length 'size'.
+	 * @brief Generate a UUID string following RFC 9562
+	 *
+	 * @note Not a true UUID due to only having 64 bits of randomness instead of 128.
 	 */
-	std::string generateString(unsigned int size);
+	const std::string generateUUID() noexcept;
 
 	/**
 	 * @brief Cuts starting and trailing delimiters off `sv`.
@@ -75,6 +77,16 @@ namespace ft
 	 * @brief Print current working directory for debugging.
 	 */
 	void printCwd();
+
+	/**
+	 * @brief Return a new string with escape characters as raw characters.
+	 */
+	const std::string getRaw(const std::string& str) noexcept;
+
+	/**
+	 * @brief Print the content of `str` with every instance of `\n` printing an actual newline.
+	 */
+	void printRaw(const std::string& str) noexcept;
 
 	struct CaseInsensitiveHash
 	{

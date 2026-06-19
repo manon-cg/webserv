@@ -23,7 +23,7 @@ class LocationConfig
 		// getters
 		std::map<std::string, std::string> getCgiTypes() const;
 		std::string                        getName() const;
-		const std::vector<std::string>		&getMethods() const;
+		const std::vector<std::string>&    getMethods() const;
 		std::string                        getRoot() const;
 		std::string                        getIndex() const;
 		std::string                        getUploadPath() const;
