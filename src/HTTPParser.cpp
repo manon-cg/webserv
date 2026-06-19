@@ -346,7 +346,7 @@ bool HTTPParser::validateFieldLines() noexcept
 bool HTTPParser::parseMessageBody() noexcept
 {
 	const std::size_t message_body_start =
-		request_line_.size() + HTTPRules::CRLF_LEN + field_line_.size() + HTTPRules::CRLF_LEN * 2;
+		request_line_.size() + field_line_.size() + HTTPRules::CRLF_LEN * 2;
 	switch (e_message_body_type_)
 	{
 		case EMessageBody::NONE: message_body_ = ""; break;
