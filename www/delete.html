@@ -5,15 +5,19 @@
 		<input type="text" id="path" placeholder="/upload/filename.txt">
 		<button onclick="sendDelete()" style="color:DodgerBlue"><b>DELETE</b></button>
 		<p id="status"></p>
+		<iframe id="body" style="border:none;width:100%;height:600px;"></iframe>
 		<script>
 			async function sendDelete() {
 				const path = document.getElementById('path').value;
 				if (!path) { document.getElementById('status').innerText = 'No path given.'; return; }
 				try {
 					const res = await fetch(path, { method: 'DELETE' });
+					const text = await res.text();
 					document.getElementById('status').innerText = 'Response: ' + res.status + ' ' + res.statusText;
+					document.getElementById('body').srcdoc = text;
 				} catch (err) {
 					document.getElementById('status').innerText = 'Error: ' + err.message;
+					document.getElementById('body').srcdoc = '';
 				}
 			}
 		</script>

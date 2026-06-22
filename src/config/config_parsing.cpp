@@ -50,7 +50,7 @@ int parseMaxSize(std::string str, long long& obj_max_size)
 			max_size = max_size * pow(2, 10);
 		else
 		{
-			logger::error("client_max_body_size: '", str, "is an invalid value");
+			logger::error("client_max_body_size: '", str, "' is an invalid value");
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}

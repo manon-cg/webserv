@@ -56,6 +56,7 @@ namespace http
 		"application/pdf"sv,
 		"application/x-www-form-urlencoded"sv,
 		"multipart/form-data"sv,
+		"application/octet-stream"sv,
 		"test/file"sv,
 	};
 
@@ -182,6 +183,7 @@ namespace http
 		{"test/file"sv, ".txt"sv}, // for tester
 		{"application/x-www-form-urlencoded"sv, ""sv},
 		{"multipart/form-data"sv, ""sv},
+		{"application/octet-stream"sv, ""sv},
 	};
 
 	inline const std::unordered_map<std::string_view, std::string_view> extension_to_mime_map =

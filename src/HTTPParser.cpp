@@ -61,8 +61,8 @@ bool HTTPParser::parse() noexcept
 		return false;
 	}
 
-	logger::debug("");
-	ft::printRaw(ft::getRaw(request_));
+	// logger::debug("");
+	// ft::printRaw(ft::getRaw(request_));
 
 	logger::info("Parse Request End");
 	return true;
