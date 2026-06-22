@@ -7,9 +7,9 @@
 enum class ERequestStatus
 {
 	DEFAULT,
-	COMPLETE,
-	INCOMPLETE,
-	CHUNKED,
+	COMPLETE, // will be replaced
+	INCOMPLETE, // will be replaced
+	CHUNKED, // deprecated
 	TIMEOUT,
 	BAD_REQUEST,
 };
@@ -19,6 +19,7 @@ enum class EPlaceholder
 	PENDING,
 	HEADER_RECEIVED,
 	BODY_RECEIVED,
+	ERROR,
 };
 
 enum class EMethod

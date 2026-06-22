@@ -12,6 +12,7 @@ Client::Client(const int fd, int serverFD, std::string rootDir) :
 {
     // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
+	breakItOnPurpose();
 }
 
 Client::~Client()
@@ -79,6 +80,16 @@ std::string Client::getRequest(void) const
     return request_;
 }
 
+void		Client::setErrorResponse(std::string string)
+{
+    ErrorResponse_ += string;
+}
+
+std::string	Client::getErrorResponse(void) const
+{
+    return ErrorResponse_;
+}
+
 std::string Client::getResponse(void) const
 {
     return cResponse_.getResponse();
@@ -122,7 +133,6 @@ void Client::setClientPort(int port)
 int Client::addInputToRequest(const std::string input)
 {
     request_.append(input);
-	//isRequestComplete();
     return 0;
 }
 
@@ -234,7 +244,7 @@ ERequestStatus Client::getResponseStatus(void) const
 
 void Client::setRequestStatus(ERequestStatus status)
 {
-	std::cout << "request has been marked as " << (int)status << std::endl;
+	//std::cout << "request has been marked as " << (int)status << std::endl;
     reqStatus_ = status;
 }
 
@@ -246,7 +256,7 @@ void Client::setResponseStatus(ERequestStatus status)
 
 void	Client::setRStatus(EPlaceholder	status)
 {
-	std::cout << "-------------------setting RStatus to: " << (int)status << std::endl;
+	//std::cout << "-------------------setting RStatus to: " << (int)status << std::endl;
 	RStatus_ = status;
 }
 
@@ -269,8 +279,15 @@ void    Client::resetResponse(void)
 	setResponseStatus(ERequestStatus::INCOMPLETE);
 }
 
+void Client::breakItOnPurpose()
+{
+	//std::cout << "We going back in time with this one" << std::endl;
+	lastActivity_ = std::chrono::steady_clock::now() - std::chrono::seconds(120);
+}
+
 void Client::updateLastActivity()
 {
+	//std::cout << "We going good in time with this one" << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
 }
 
