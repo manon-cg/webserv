@@ -80,7 +80,7 @@ class Client
 		void		setServerFD(int newserverfd);
 		void		setClientAddress(std::string address);
 		void		setClientPort(int port);
-		int			addInputToRequest(const std::string input);
+		void		addInputToRequest(const char* input, ssize_t len);
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
 		// void		setcurrentDirectory(std::string dir);

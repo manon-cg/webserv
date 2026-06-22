@@ -572,7 +572,7 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
  */
 void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient) noexcept
 {
-	std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
+	// std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()

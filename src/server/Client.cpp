@@ -118,11 +118,9 @@ void Client::setClientPort(int port)
     clientPort_ = port;
 }
 
-int Client::addInputToRequest(const std::string input)
+void Client::addInputToRequest(const char* input, ssize_t len)
 {
-    request_.append(input);
-	//isRequestComplete();
-    return 0;
+    request_.append(input, len);
 }
 
 int Client::addResponse(const std::string output)
@@ -134,7 +132,7 @@ int Client::addResponse(const std::string output)
 bool Client::isRequestComplete() // make this a void?
 {
 	logger::info("Request start");
-	logger::trace("\n", request_);
+	// logger::trace("\n", request_);
 	logger::info("Request end");
 	size_t content_length_pos = request_.find("Content-Length");
 	if (content_length_pos == std::string::npos)

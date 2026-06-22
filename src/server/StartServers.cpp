@@ -211,70 +211,73 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 	return ;
 }
 
-void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, int epoll_fd)
+void handleClientEventIn(Client& activeClient, Server& server, int active_fd, int epoll_fd)
 {
-	char buffer[2048];
-	logger::debug("now in handleclienteventin");
-	ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
-	if (bytesread == 0)
-	{
-		std::cerr << "Client has disconnected" << std::endl;
-		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
-		close(active_fd);
-		server.removeClient(active_fd);
-	}
-	else if (bytesread > 0)
-	{
-		// add a check to see if buffersize exceeds max size?
-		buffer[bytesread] = '\0';
-		// logger::debug("Immediately after read, buffer is: ", buffer);
-		// logger::debug("bytes read is: ", bytesread);
-		if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
-		{
-			logger::debug("in handleclienteventin, request status default");
-			activeClient.addInputToRequest(buffer);
-			checkIfRequestIsChunked(activeClient, activeClient.getRequest());
-		}
-		else if (activeClient.getRequestStatus() == ERequestStatus::CHUNKED)
-			handleChunkedRequest(activeClient, buffer);
-		else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
-		{
-			logger::debug("In handlclienteventin, request status incomplete");
-			activeClient.addInputToRequest(buffer);
-			activeClient.isRequestComplete();
-		}
-		//if (activeClient.isRequestComplete() == true)
-		// if BAD_REQUEST - do stuff
-		if (activeClient.getRequestStatus() == ERequestStatus::COMPLETE)
-		{
-			// std::cout << "Parsing request" << std::endl;
-			//processHTTPRequest(activeClient, server.getServerIndex());
-			activeClient.parseRequest(server.getServerIndex());
-			// if (!currentStatus.hasvalue())
-			// 	continue;
-			activeClient.setUpResponse();
-			activeClient.executeRequest();
-			if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
-			{
-				logger::debug("CGI request found");
-				epoll_event	ev = {};
-				ev.events = EPOLLIN;
-				ev.data.fd = activeClient.getCgiFD();
-				epoll_ctl(epoll_fd, EPOLL_CTL_ADD, activeClient.getCgiFD(), &ev);
-				return ;
-			}
-			else
-			{
-				logger::debug("Regular request found");
-				activeClient.prepareResponse();
-				activeClient.setResponseStatus(ERequestStatus::COMPLETE);
-				epoll_event	ev = {};
-				ev.events = EPOLLOUT;
-				ev.data.fd = active_fd;
-				epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
-			}
-		}
-	}
+    char buffer[65536];  // 64KB — large enough to drain TCP buffers quickly
+    logger::debug("now in handleclienteventin");
+
+    ssize_t bytesread = recv(active_fd, buffer, sizeof(buffer), 0);  // no -1, buffer is not a string
+
+    if (bytesread == 0)
+    {
+        std::cerr << "Client has disconnected" << std::endl;
+        epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+        close(active_fd);
+        server.removeClient(active_fd);
+        return;
+    }
+    else if (bytesread < 0)
+    {
+        if (errno == EAGAIN || errno == EWOULDBLOCK)
+            return;  // no data right now, epoll will wake us again
+        perror("recv");
+        epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
+        close(active_fd);
+        server.removeClient(active_fd);
+        return;
+    }
+
+    // bytesread > 0 — pass raw bytes with explicit length, never as C-string
+    if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
+    {
+        logger::debug("in handleclienteventin, request status default");
+        activeClient.addInputToRequest(buffer, bytesread);  // ← length-aware
+        checkIfRequestIsChunked(activeClient, activeClient.getRequest());
+    }
+    // else if (activeClient.getRequestStatus() == ERequestStatus::CHUNKED)
+    //     handleChunkedRequest(activeClient, buffer, bytesread);  // ← length-aware
+    else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
+    {
+        logger::debug("In handleclienteventin, request status incomplete");
+        activeClient.addInputToRequest(buffer, bytesread);  // ← length-aware
+        activeClient.isRequestComplete();
+    }
+
+    if (activeClient.getRequestStatus() == ERequestStatus::COMPLETE)
+    {
+        activeClient.parseRequest(server.getServerIndex());
+        activeClient.setUpResponse();
+        activeClient.executeRequest();
+
+        if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
+        {
+            logger::debug("CGI request found");
+            epoll_event ev = {};
+            ev.events = EPOLLIN;
+            ev.data.fd = activeClient.getCgiFD();
+            epoll_ctl(epoll_fd, EPOLL_CTL_ADD, activeClient.getCgiFD(), &ev);
+        }
+        else
+        {
+            logger::debug("Regular request found");
+            activeClient.prepareResponse();
+            activeClient.setResponseStatus(ERequestStatus::COMPLETE);
+            epoll_event ev = {};
+            ev.events = EPOLLOUT;
+            ev.data.fd = active_fd;
+            epoll_ctl(epoll_fd, EPOLL_CTL_MOD, active_fd, &ev);
+        }
+    }
 }
 
 void	handleCGIEvent(Client& activeClient, int epoll_fd)
@@ -306,7 +309,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 		{
 			std::cout << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
 		}
-		
+
 		activeClient.prepareResponse();
 		activeClient.setStatusSending();
 		activeClient.setResponseStatus(ERequestStatus::COMPLETE);
