@@ -115,9 +115,7 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 
 	if (body.empty())
 	{
-		body = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
-		body += toString(code);
-		body += "</h1>\n</body>\n</html>\n";
+		body = ft::buildGenericErrorPage(code, "");
 	}
 	// header generation
 	std::string response = "HTTP/1.1 " + toString(code) + "\r\n";
@@ -127,6 +125,69 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 	response += body;
 	activeClient.setErrorResponse(response);
 }
+
+// /** Stores the correct response body in body_. Body can already be passed by execute,
+//  * be a specific status code error page passed in the config file, or built
+//  * by using the buildGenericErrorPage() function.
+//  */
+// int HTTPResponse::buildResponseBody()
+// {
+// 	if (response_body_.length() > 0)
+// 	{
+// 		logger::debug("Body already exists.");
+// 		body_ = response_body_;
+// 		return 0;
+// 	}
+// 	if (grabConfigDefinedPage())
+// 	{
+// 		content_type_ = getContentType();
+// 		return 0;
+// 	}
+// 	if (e_status_code_ == EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED)
+// 		extra_body_content_ = "This server only supports HTTP 1.1";
+// 	body_ = buildGenericErrorPage(extra_body_content_);
+// 	content_type_ = "text/html";
+// 	return 0;
+// }
+
+// /** Store the content of the page listed in the config file as corresponding
+//  * to the status code in body_. Return true if done successfully, false if
+//  * there was no page listed or if the file doesn't exist/open.
+//  */
+// bool HTTPResponse::grabConfigDefinedPage()
+// {
+// 	std::map<int, std::string> error_pages_;
+// 	logger::debug("Checking to see if there's pre-defined pages");
+// 	if (valid_location_)
+// 		error_pages_ = request_location_.getErrorPages();
+// 	else
+// 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
+
+// 	auto it = error_pages_.find((int)e_status_code_);
+// 	if (it != error_pages_.end())
+// 	{
+// 		std::filesystem::path page_path = it->second;
+// 		if (page_path.c_str()[0] == '/') page_path = std::filesystem::relative(page_path, "/");
+// 		if (!std::filesystem::exists(page_path))
+// 		{
+// 			logger::info("Found an error page set in config, but unable to find that page: ", page_path);
+// 			return false;
+// 		}
+// 		std::ifstream page_file;
+// 		page_file.open(page_path);
+// 		if (page_file.fail())
+// 		{
+// 			logger::info("Found an error page set in config, but unable to open that page: ", page_path);
+// 			return false;
+// 		}
+// 		std::string line;
+// 		while (std::getline(page_file, line)) body_ += line += "\n";
+// 		error_page_file_path_ = page_path;
+// 		return true;
+// 	}
+// 	return false;
+// }
+
 
 void	handleEpollErrors(Client& activeClient, int epoll_fd, EHTTPStatusCode code)
 {

@@ -65,22 +65,23 @@ HTTPResponse::HTTPResponse()
 {
 }
 
+// moved to ft::
 /** Creates a HTML page containing the status code and message, to be used
- * as the body for a response.
- */
-std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
-{
-	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
-	page_content += toString(e_status_code_);
-	page_content += "</h1>\n";
-	if (extraBody != "") page_content += "<p>" + extraBody + "</p>\n";
-	page_content += "<img src=\"https://http.cat/";
-	page_content += std::to_string((int)e_status_code_);
-	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
-	page_content += "</body>\n</html>\n";
-	logger::debug("\n", page_content);
-	return page_content;
-}
+//  * as the body for a response.
+//  */
+// std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
+// {
+// 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
+// 	page_content += toString(e_status_code_);
+// 	page_content += "</h1>\n";
+// 	if (extraBody != "") page_content += "<p>" + extraBody + "</p>\n";
+// 	page_content += "<img src=\"https://http.cat/";
+// 	page_content += std::to_string((int)e_status_code_);
+// 	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
+// 	page_content += "</body>\n</html>\n";
+// 	logger::debug("\n", page_content);
+// 	return page_content;
+// }
 
 /** Store the content of the page listed in the config file as corresponding
  * to the status code in body_. Return true if done successfully, false if
@@ -139,7 +140,7 @@ int HTTPResponse::buildResponseBody()
 	}
 	if (e_status_code_ == EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED)
 		extra_body_content_ = "This server only supports HTTP 1.1";
-	body_ = buildGenericErrorPage(extra_body_content_);
+	body_ = ft::buildGenericErrorPage(e_status_code_, extra_body_content_);
 	content_type_ = "text/html";
 	return 0;
 }

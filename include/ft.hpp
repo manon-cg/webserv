@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string_view>
+#include "enum_utils.hpp"
 
 namespace ft
 {
@@ -97,6 +98,8 @@ namespace ft
 	{
 			bool operator()(std::string_view lhs, std::string_view rhs) const;
 	};
+
+	std::string buildGenericErrorPage(EHTTPStatusCode e_status_code, std::string extra_body);
 } // namespace ft
 
 #endif /* FT_HPP */

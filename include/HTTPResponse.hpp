@@ -60,7 +60,7 @@ class HTTPResponse
 		std::vector<char*> getEnvp() const;
 
 		void buildResponse(Client& activeClient);
-		std::string buildGenericErrorPage(std::string extraBody);
+		// std::string buildGenericErrorPage(std::string extraBody); // change to ft
 		int buildResponseBody();
 		bool grabConfigDefinedPage();
 		int buildCgiResponse(Client& activeClient);

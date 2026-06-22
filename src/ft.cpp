@@ -237,6 +237,23 @@ namespace ft
 		return ciEqual(lhs, rhs);
 	}
 
+	/** Creates a HTML page containing the status code and message, to be used
+	 * as the body for a response.
+	 */
+	std::string buildGenericErrorPage(EHTTPStatusCode e_status_code, std::string extra_body)
+	{
+		std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
+		page_content += toString(e_status_code);
+		page_content += "</h1>\n";
+		if (extra_body != "") page_content += "<p>" + extra_body + "</p>\n";
+		page_content += "<img src=\"https://http.cat/";
+		page_content += std::to_string((int)e_status_code);
+		page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
+		page_content += "</body>\n</html>\n";
+		// logger::debug("\n", page_content);
+		return page_content;
+	}
+
 	/** For debugging. */
 	void printCwd()
 	{
