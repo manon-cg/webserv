@@ -104,6 +104,42 @@ Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
 	return nullptr;
 }
 
+void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
+{
+	std::string body;
+
+	// get pre-defined pages working (GO MANON I BELIEVE IN YOU!!!)
+
+	// auto error_pages = Config::serverVec_[server_idx_].getErrorPages();
+	// auto it = error_pages.find(toInt(e_status_code_));
+
+	if (body.empty())
+	{
+		body = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
+		body += toString(code);
+		body += "</h1>\n</body>\n</html>\n";
+	}
+	// header generation
+	std::string response = "HTTP/1.1 " + toString(code) + "\r\n";
+	response += "Content-Length: " + std::to_string(body.size()) + "\r\n";
+	response += "Content-Type: text/html\r\n";
+	response += "\r\n";
+	response += body;
+	activeClient.setErrorResponse(response);
+}
+
+void	handleEpollErrors(Client& activeClient, int epoll_fd, EHTTPStatusCode code)
+{
+	fasttrackErrorPageGeneration(activeClient, code);
+
+	activeClient.setResponseStatus(ERequestStatus::COMPLETE);
+	activeClient.setRStatus(EPlaceholder::ERROR);
+	epoll_event	ev = {};
+	ev.events = EPOLLOUT;
+	ev.data.fd = activeClient.getFD();
+	epoll_ctl(epoll_fd, EPOLL_CTL_MOD, activeClient.getFD(), &ev);
+}
+
 void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 {
 	for (auto& [serverFD, server] : serverList)
@@ -118,44 +154,44 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::IDLE:
 				{
-					logger::info("checking IDLE timeout");
+					//std::cout << "checking IDLE timeout\n";
 					timeoutSeconds = 3000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						logger::info("client has been idle for too long. Disconnecting to save resources");
+					{
+						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
+						close(check->first);
+						check = server.removeClient(check->first);
+					}
 					break;
 				}
 				case EClientStatus::PROCESSING:
 				{
-					std::cout << "checking CGI timeout\n";
+					//std::cout << "checking CGI timeout\n";
 					timeoutSeconds = 15;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						logger::info("CGI runtime exceeded timout. Disconnecting to save resources");
-						// TODO: store that there was a server_error_ (this is a bool in Client)
+						std::cout << "CGI runtime exceeded timout.\n";
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR); // needs to be replaced with a different code
 						check->second.resetCGI();
 					}
 					break;
 				}
 				default:
 				{
-					std::cerr << "checking DEFAULT timeout\n";
-					timeoutSeconds = 100;
+					//std::cout << "checking DEFAULT timeout\n";
+					timeoutSeconds = 60; // NGINX default timeout
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						logger::info("Client has been idle for too long. Disconnecting to save resources");
+					{
+						std::cout << "client has been idle for too long.\n";
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT);
+					}
 					break;
 				}
 			}
-			if (clientTimedOut)
-			{
-				// TODO: change this to only dump the client if it is an idle timeout. send errors otherwise.
-				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-				close(check->first);
-				check = server.removeClient(check->first);
-			}
-			else
 				check++;
 		}
 	}
@@ -335,10 +371,14 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 {
 	// std::cout << "Going to send resopnse! resopnse is: '" << activeClient.getResponse() << "'\n";
-	ssize_t written = write(active_fd, activeClient.getResponse().c_str(), activeClient.getResponseLength());
+	ssize_t written = 0;
+	if (activeClient.getRStatus() == EPlaceholder::ERROR)
+		written = write(active_fd, activeClient.getErrorResponse().c_str(), activeClient.getErrorResponse().size());
+	else
+		written = write(active_fd, activeClient.getResponse().c_str(), activeClient.getResponseLength());
 	if (written == 0)
 	{
-		std::cerr << "No data written to fd\n";
+		std::cerr << "No data written to fd\n"; // this could be things, but should be a disconnect me thinks?
 	}
 	else if (written > 0)
 	{
@@ -347,6 +387,8 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 
 		logger::trace("Response sent, resetting fd");
 		activeClient.setStatusIdle();
+		//if (activeClient.getRStatus() == EPlaceholder::ERROR)
+			activeClient.setRStatus(EPlaceholder::PENDING);
 		epoll_event	ev = {};
 		ev.events = EPOLLIN;
 		ev.data.fd = active_fd;
@@ -437,7 +479,7 @@ int	mainServerLoop()
 					// close(active_fd);
 					// server_it->second.removeClient(active_fd);
 				}
-				active_client->updateLastActivity();
+				//active_client->updateLastActivity();
 				if (active_client->hasCGIRunning() && active_client->getCgiFD() == active_fd)
 					handleCGIEvent(*active_client, epoll_fd);
 				else if (events[i].events & EPOLLIN)
@@ -449,7 +491,6 @@ int	mainServerLoop()
 						continue ;
 					}
 					handleClientEventIn(*active_client, matching_server->second ,active_fd, epoll_fd);
-					//else if (errno != EAGAIN)
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
@@ -459,7 +500,10 @@ int	mainServerLoop()
 						continue;
 					}
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
+					{
 						sendResponse(*active_client, active_fd, epoll_fd);
+						active_client->updateLastActivity();
+					}
 				}
 			}
 			checkClientTimeouts(serverList, epoll_fd);

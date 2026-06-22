@@ -8,10 +8,11 @@
 Client::Client(const int fd, int serverFD, std::string root_directory) :
     serverFD_(serverFD),
     fd_(fd),
-    active_directory_(root_directory)
+    activeDirectory_(root_directory)
 {
     // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
+	breakItOnPurpose();
 }
 
 Client::~Client()
@@ -29,7 +30,7 @@ void    Client::parseRequest(int index)
 
 void	Client::executeRequest()
 {
-	cResponse_.executeRequest(active_directory_, cRequest_.getMethod(), *this);
+	cResponse_.executeRequest(activeDirectory_, cRequest_.getMethod(), *this);
 }
 
 void	Client::setUpResponse()
@@ -78,6 +79,16 @@ std::string Client::getRequest(void) const
     return request_;
 }
 
+void Client::setErrorResponse(std::string string)
+{
+    ErrorResponse_ += string;
+}
+
+std::string	Client::getErrorResponse(void) const
+{
+    return ErrorResponse_;
+}
+
 std::string Client::getResponse(void) const
 {
     return cResponse_.getResponse();
@@ -95,7 +106,7 @@ HTTPResponse	Client::getcResponse(void) const
 
 std::string Client::getCurrentDirectory(void) const
 {
-    return active_directory_;
+    return activeDirectory_;
 }
 
 int Client::getResponseLength(void) const
@@ -249,7 +260,7 @@ void Client::setResponseStatus(ERequestStatus status)
 
 void	Client::setRStatus(EPlaceholder	status)
 {
-	std::cout << "-------------------setting RStatus to: " << (int)status << std::endl;
+	//std::cout << "-------------------setting RStatus to: " << (int)status << std::endl;
 	RStatus_ = status;
 }
 
@@ -272,8 +283,15 @@ void    Client::resetResponse(void)
 	setResponseStatus(ERequestStatus::INCOMPLETE);
 }
 
+void Client::breakItOnPurpose()
+{
+	//std::cout << "We going back in time with this one" << std::endl;
+	lastActivity_ = std::chrono::steady_clock::now() - std::chrono::seconds(120);
+}
+
 void Client::updateLastActivity()
 {
+	//std::cout << "We going good in time with this one" << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
 }
 

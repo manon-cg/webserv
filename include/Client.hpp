@@ -18,10 +18,11 @@ class Server;
 enum class EClientStatus
 {
 	IDLE, // = default state (timeout 30 minutes)
-	RECEIVING, // = pending response (timeout 30 minutes)
+	RECEIVING, // = pending response (timeout 60 seconds)
 	RECEIVING_CHUNKED,
 	PROCESSING, // = CGI in action (timeout 15 seconds)
-	SENDING // = response is being sent
+	SENDING, // = response is being sent
+	TIMEOUT, // connection timed out (non-idle)
 };
 
 struct CGIProcess
@@ -46,11 +47,12 @@ class Client
 		std::string									clientAddress_;
 		int											clientPort_;
 		std::string									request_; /*the (partial) request is store here. Can be replaced with the request object*/
-		std::string									response_; /*the reply is store here. Can be replaced with the response object*/
-		std::string									active_directory_; /*the current directory*/
+		std::string									response_; /*the reply is store here. Can be replaced with the response object. On second thought, is this still used even?*/
+		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
 		HTTPParser									cRequest_;
 		HTTPResponse								cResponse_;
+		std::string									ErrorResponse_;
 		chunkedRequest								requestChunked_ {};
 		std::optional<CGIProcess>					cgi_;
 		bool										server_error_ {false}; // set to 'true' if any part of execute leads to a server error
@@ -69,6 +71,8 @@ class Client
 		std::string	getClientAddress(void) const;
 		int			getClientPort(void) const;
 		std::string	getRequest(void) const;
+		void		setErrorResponse(std::string string);
+		std::string	getErrorResponse(void) const;
 		std::string	getResponse(void) const;
 		HTTPParser	getcParser(void) const;
 		void		prepareResponse();
@@ -122,6 +126,7 @@ class Client
 		void			resetResponse(void);
 
 		// time tracking functions
+		void			breakItOnPurpose();
 		void			updateLastActivity();
 		bool			hasTimedOut(int timout_seconds) const;
 		bool			hasCGITimedOut(int timeout_seconds) const;

@@ -229,6 +229,12 @@ void HTTPResponse::buildResponse(Client& activeClient)
 	logger::debug("Generate response with: ", toString(e_status_code_));
 	std::size_t content_length_;
 
+	// //step 0: check if the error occured during the epoll loop
+	// if (activeClient.getRequestStatus() == ERequestStatus::TIMEOUT)
+	// {
+	// 	e_status_code_ == EHTTPStatusCode::REQUEST_TIMEOUT;
+	// }
+
 	// step 1: generate the correct body (for use in header variables)
 	if (was_cgi_)
 	{
