@@ -22,9 +22,7 @@ class HTTPParser
 		HTTPParser(const std::string& request, int server_idx);
 		HTTPParser();
 
-		std::expected<bool, EHTTPStatusCode>
-			parse(ERequestStatus e_request_status = ERequestStatus::INCOMPLETE) noexcept;
-		void appendMessageBody(std::string_view append) noexcept;
+		bool parse() noexcept;
 
 		void print() const;
 
@@ -86,22 +84,20 @@ class HTTPParser
 			field_line_map_;
 		std::size_t content_length_{0};
 
-		std::expected<bool, EHTTPStatusCode> parseRequestLine() noexcept;
-		std::expected<bool, EHTTPStatusCode> parseFieldLine() noexcept;
-		std::expected<bool, EHTTPStatusCode> parseMessageBody() noexcept;
-		std::expected<bool, EHTTPStatusCode> extractMethod() noexcept;
-		std::expected<bool, EHTTPStatusCode> extractRequestTarget() noexcept;
-		std::expected<bool, EHTTPStatusCode> extractHTTPVersion() noexcept;
-		std::expected<bool, EHTTPStatusCode> validateFieldLines() noexcept;
-		std::expected<bool, EHTTPStatusCode> parseEmptyBody() noexcept;
-		std::expected<bool, EHTTPStatusCode> parseContentLengthBody() noexcept;
-		std::expected<bool, EHTTPStatusCode> parseChunkedBody() noexcept;
-		std::expected<bool, EHTTPStatusCode> checkResult(std::expected<bool, EHTTPStatusCode> result) noexcept;
+		bool parseRequestLine() noexcept;
+		bool parseFieldLine() noexcept;
+		bool parseMessageBody() noexcept;
+		bool extractMethod() noexcept;
+		bool extractRequestTarget() noexcept;
+		bool extractHTTPVersion() noexcept;
+		bool validateFieldLines() noexcept;
+		bool parseEmptyBody() noexcept;
+		bool parseContentLengthBody() noexcept;
+		bool parseChunkedBody() noexcept;
 		void extractFieldValueElements(std::string_view field_name, std::string_view field_value,
 									   unsigned char delimiter = ',') noexcept;
 		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
-		void	handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name);
-		
+		void handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name);
 };
 
 #endif /* HTTPParser_HPP */

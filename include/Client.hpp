@@ -35,11 +35,9 @@ struct CGIProcess
 
 struct chunkedRequest
 {
-	std::string		request_;
+	std::string		request_{};
 	int				offset_{0};
 };
-
-
 
 class Client
 {
@@ -55,7 +53,7 @@ class Client
 		HTTPParser									cRequest_;
 		HTTPResponse								cResponse_;
 		std::string									ErrorResponse_;
-		std::optional<chunkedRequest>				requestChunked_;
+		chunkedRequest								requestChunked_ {};
 		std::optional<CGIProcess>					cgi_;
 		bool										server_error_ {false}; // set to 'true' if any part of execute leads to a server error
 		EClientStatus								status_{EClientStatus::IDLE}; /*current status of the client*/
@@ -64,7 +62,7 @@ class Client
 		EPlaceholder								RStatus_{EPlaceholder::PENDING};
 
 	public:
-		Client(const int fd, int serverFD, std::string rootDir);
+		Client(const int fd, int serverFD, std::string root_directory);
 		~Client();
 
 		void		parseRequest(int index);
@@ -89,7 +87,7 @@ class Client
 		int			addInputToRequest(const std::string input);
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
-		void		setcurrentDirectory(std::string dir);
+		// void		setcurrentDirectory(std::string dir);
 
 		//CHUNKED
 		std::string	getChunkedRequest() const;

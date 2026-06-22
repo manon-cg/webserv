@@ -25,7 +25,7 @@ enum class EPlaceholder
 enum class EMethod
 {
 	GET,
-	HEAD,
+	HEAD, // unused
 	POST,
 	PUT, // unused
 	DELETE,
@@ -74,8 +74,5 @@ enum class EReturnValues
 std::string toString(EHTTPStatusCode code) noexcept;
 std::string toString(EMethod code) noexcept;
 std::string toString(ERequestStatus code) noexcept;
-
-// code to int
-int toInt(EHTTPStatusCode code) noexcept;
 
 #endif /* ENUM_UTILS_HPP */
