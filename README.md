@@ -48,9 +48,8 @@ All request headers will be sent to CGI, but for non-CGI implementation, the fol
 headers impact functionality:
 - Content-Type
 - Content-Length
-- Host (formatted as <hostname>:<port)
+- Host (formatted as <hostname>:<port>)
 - Transfer-Encoding
-- TODO: add rest?
 
 Request types:
 - GET: For a non-CGI GET request, the content of the file in the request target is 
@@ -76,6 +75,30 @@ the file is of a content type that we've implemented.
 [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/info/rfc9110/)
 
 [RFC 9112: HTTP/1.1](https://www.rfc-editor.org/info/rfc9112/)
+
+[HTTP Server: Everything you need to know to Build a simple HTTP server from scratch](https://medium.com/from-the-scratch/http-server-what-do-you-need-to-know-to-build-a-simple-http-server-from-scratch-d1ef8945e4fa)
+
+[How HTTP works](https://howhttpworks.com/)
+
+[http.dev](https://http.dev/)
+
+[List of HTTP header fields](https://en.wikipedia.org/wiki/List_of_HTTP_header_fields)
+
+[NGINX docs](https://nginx.org/en/docs/example.html)
+
+[NGINX 101](https://nginx101.com/)
+
+[NGINX client_max_body_size: Explained with examples](https://www.slingacademy.com/article/nginx-client_max_body_size-explained-with-examples/)
+
+[How to Configure Nginx to Enable File Browser Mode: Enabling Directory Listing with Autoindex](https://www.codegenes.net/blog/how-to-configure-nginx-to-enable-kinda-file-browser-mode/)
+
+[Wikipedia multiple-byte units](https://en.wikipedia.org/wiki/Byte#Multiple-byte_units)
+
+[Overview of the Common Gateway Interface](https://www.gnu.org/software/cgicc/doc/cgi_overview.html)
+
+[IBM: CGI](https://www.ibm.com/docs/en/i/7.6.0?topic=functionality-cgi)
+
+[Linux man pages](https://man7.org/linux/man-pages/index.html)
 
 ## AI usage
 

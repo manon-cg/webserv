@@ -27,6 +27,7 @@ namespace Config
 
 	// variables
 	inline int uri_limit = 2048;
+	inline int max_max_body_size = 100'000'000;
 	extern bool debug_mode_;
 	extern std::vector<ServerConfig> serverVec_;
 }; // namespace Config
