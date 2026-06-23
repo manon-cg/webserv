@@ -299,7 +299,8 @@ void HTTPResponse::buildResponse(Client& activeClient)
 			break;
 			default: break;
 		}
-		response_ += "\r\n" + body_ + "\r\n";
+		if (request_method_ != EMethod::HEAD)
+			response_ += "\r\n" + body_ + "\r\n";
 	}
 	logger::debug("\n", response_);
 	// printResponse(); // debugging
@@ -400,7 +401,10 @@ void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method
 			logger::trace("ExecuteRequest found: GET");
 			handleGET(active_directory, activeClient);
 			break;
-		case EMethod::HEAD: break;
+		case EMethod::HEAD:
+			logger::trace("ExecuteRequest found: HEAD");
+			handleGET(active_directory, activeClient);
+			break;
 		case EMethod::POST:
 			logger::trace("ExecuteRequest found: POST");
 			handlePOST(active_directory, activeClient);

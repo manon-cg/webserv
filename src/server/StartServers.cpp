@@ -175,7 +175,11 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 	}
 	response += "Content-Length: " + std::to_string(body.size()) + "\r\n";
 	response += "\r\n";
-	response += body;
+	// TODO: run test situations for when there's no parser object!!!!!!!
+	if (activeClient.getcParser().getMethod() != EMethod::HEAD)
+	{
+		response += body;
+	}
 	activeClient.setErrorResponse(response);
 }
 

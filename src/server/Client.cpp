@@ -12,7 +12,7 @@ Client::Client(const int fd, int serverFD, std::string root_directory) :
 {
     // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
-	breakItOnPurpose();
+	// breakItOnPurpose();
 }
 
 Client::~Client()
