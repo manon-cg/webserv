@@ -82,12 +82,12 @@ namespace ft
 	/**
 	 * @brief Return a new string with escape characters as raw characters.
 	 */
-	const std::string getRaw(const std::string& str) noexcept;
+	const std::string getRaw(std::string_view str) noexcept;
 
 	/**
 	 * @brief Print the content of `str` with every instance of `\n` printing an actual newline.
 	 */
-	void printRaw(const std::string& str) noexcept;
+	void printRaw(std::string_view str) noexcept;
 
 	struct CaseInsensitiveHash
 	{

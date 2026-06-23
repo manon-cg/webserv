@@ -34,21 +34,34 @@ bool HTTPParser::parse() noexcept
 	logger::trace("Parsing request line");
 	if (!parseRequestLine())
 	{
+		logger::debug("");
+		ft::printRaw(ft::getRaw(request_line_));
 		logger::error("Malformed Request Line");
 		message_error_ = "Request start line could not be read properly.";
 		return false;
 	}
 
+	logger::debug("");
+	ft::printRaw(ft::getRaw(request_line_));
+
 	logger::trace("Parsing field line");
 	if (!parseFieldLine())
 	{
+		logger::debug("");
+		ft::printRaw(ft::getRaw(field_line_));
 		logger::error("Malformed Field Line");
 		message_error_ = "Request field lines could not be read properly.";
 		return false;
 	}
 
+	logger::debug("");
+	ft::printRaw(ft::getRaw(field_line_));
+
+	logger::debug("Parsing message body");
 	if (!parseMessageBody())
 	{
+		// logger::debug("");
+		// ft::printRaw(ft::getRaw(message_body_));
 		logger::error("Malformed Message Body");
 		message_error_ = "Request body could not be read properly.";
 		return false;

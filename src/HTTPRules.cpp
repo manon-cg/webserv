@@ -423,7 +423,6 @@ namespace HTTPRules
 		std::size_t crlf_pos = sv.find("\r\n");
 		if (crlf_pos == std::string_view::npos)
 		{
-			std::cerr << RED "Error: " RESET "Document missing CRLF\n";
 			return false;
 		}
 
@@ -488,7 +487,6 @@ namespace HTTPRules
 
 		if (!ft::ciEqual(content_type_sv, "Content-Type"))
 		{
-			std::cout << "Bad\n";
 			logger::warn("Malformed Content-Type header: ", content_type_sv);
 			return false;
 		}
@@ -1270,8 +1268,6 @@ namespace HTTPRules
 	 */
 	bool isChunkedBody(std::string_view sv) noexcept
 	{
-		std::cerr << "Chunked body being checked: '" << sv << "'\n";
-		
 		if (sv.empty()) return false;
 
 		std::size_t idx = 0;
