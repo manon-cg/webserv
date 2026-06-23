@@ -100,6 +100,8 @@ namespace ft
 	};
 
 	std::string buildGenericErrorPage(EHTTPStatusCode e_status_code, std::string extra_body);
+
+	std::string getContentTypeFromExtension(std::string_view extension);
 } // namespace ft
 
 #endif /* FT_HPP */

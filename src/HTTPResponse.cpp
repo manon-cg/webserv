@@ -325,15 +325,6 @@ std::string HTTPResponse::getContentType() const
 	return ("invalid");
 }
 
-/** Returns content type based on extension. Returns invalid
- * if not in map. */
-std::string HTTPResponse::getContentTypeFromExtension(std::string_view extension) const
-{
-	auto it = http::extension_to_mime_map.find(ft::getFileExtension(extension));
-	if (it != http::extension_to_mime_map.end()) return std::string(it->second);
-	return ("invalid");
-}
-
 /* Debugging */
 void HTTPResponse::printResponse()
 {
@@ -531,7 +522,7 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 		target_path_ = std::filesystem::path(active_directory) += request_target_;
 		logger::debug("Request target: ", request_target_);
 		logger::debug("Target path: ", target_path_);
-		if (getContentTypeFromExtension(target_extension) == "invalid")
+		if (ft::getContentTypeFromExtension(target_extension) == "invalid")
 		{
 			logger::info("Target extension leads to invalid content type.");
 			e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
@@ -565,7 +556,7 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 
 	target_extension = ft::getFileExtension(target_path_.c_str());
 	// store content type for response
-	content_type_ = getContentTypeFromExtension(target_extension);
+	content_type_ = ft::getContentTypeFromExtension(target_extension);
 	logger::debug("Content type in handleGET currently stored as: ", content_type_);
 
 	// TODO: not important, but response_body_ will sometimes print stuff that wrecks the terminal output
@@ -863,7 +854,7 @@ void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 	target_path_ = active_directory + request_target_;
 	if (target_path_.c_str()[0] == '/') target_path_ = std::filesystem::relative(target_path_, "/");
 	logger::info("Trying to delete target path", target_path_);
-	if (getContentTypeFromExtension(request_target_) == "invalid")
+	if (ft::getContentTypeFromExtension(request_target_) == "invalid")
 	{
 		logger::info("Trying to delete item with an unknown extension.");
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;

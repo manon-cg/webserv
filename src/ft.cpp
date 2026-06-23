@@ -6,6 +6,7 @@
 #include <string>
 #include <unistd.h> // for getcwd
 #include <vector>
+#include "http_utils.hpp"
 
 namespace ft
 {
@@ -252,6 +253,15 @@ namespace ft
 		page_content += "</body>\n</html>\n";
 		// logger::debug("\n", page_content);
 		return page_content;
+	}
+
+	/** Returns content type based on extension. Returns invalid
+ * if not in map. */
+	std::string getContentTypeFromExtension(std::string_view extension)
+	{
+		auto it = http::extension_to_mime_map.find(ft::getFileExtension(extension));
+		if (it != http::extension_to_mime_map.end()) return std::string(it->second);
+		return ("invalid");
 	}
 
 	/** For debugging. */

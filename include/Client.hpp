@@ -130,6 +130,9 @@ class Client
 		void			updateLastActivity();
 		bool			hasTimedOut(int timout_seconds) const;
 		bool			hasCGITimedOut(int timeout_seconds) const;
+
+		// fast track response
+		bool grabConfigDefinedPage(EHTTPStatusCode code, std::string &body, std::string &content_type);
 };
 
 #endif
