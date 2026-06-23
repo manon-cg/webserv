@@ -8,6 +8,7 @@
 #include <sstream> // for stringstream
 #include <stdexcept>
 #include "logger.hpp"
+#include "Config.hpp"
 
 /** Parse the content string attached to the autoindex directive. Anything other
  * than on or off is not allowed.
@@ -49,11 +50,11 @@ int parseMaxSize(std::string str, long long& obj_max_size)
 			max_size = max_size * pow(2, 10);
 		else
 		{
-			logger::error("client_max_body_size: '", str, "is an invalid value");
+			logger::error("client_max_body_size: '", str, "' is an invalid value");
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}
-	if (max_size < 0 || max_size > 100'000'000)
+	if (max_size < 0 || max_size > Config::max_max_body_size)
 	{
 		logger::error("client_max_body_size: '", max_size, "' must be between 0 and 100000000");
 		return (int)EReturnValues::FAILURE_NONFATAL;

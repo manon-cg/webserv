@@ -51,7 +51,7 @@ class	Server
 		int								getClientCount() const;
 		int								getBodyLimit() const;
 		int								getFieldlineLimit() const;
-		std::vector<std::string>		getMethods() const;
+		const std::vector<std::string>&		getMethods() const;
 		std::string						getIndex() const;
 		int								getServerIndex(void) const;
 		bool							getAutoIndex() const;

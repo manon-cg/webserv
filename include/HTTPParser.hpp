@@ -21,7 +21,6 @@ class HTTPParser
 	public:
 		HTTPParser(const std::string& request, int server_idx);
 		HTTPParser();
-		HTTPParser(EHTTPStatusCode httpcode, ERequestStatus status);
 
 		bool parse() noexcept;
 

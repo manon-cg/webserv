@@ -180,6 +180,7 @@ namespace http
 		{"image/vnd.microsoft.icon"sv, ".ico"sv},
 		{"application/pdf"sv, ".pdf"sv},
 		{"text/plain"sv, ".txt"sv},
+		{"test/file"sv, ".txt"sv}, // for tester
 		{"application/x-www-form-urlencoded"sv, ""sv},
 		{"multipart/form-data"sv, ""sv},
 		{"application/octet-stream"sv, ""sv},

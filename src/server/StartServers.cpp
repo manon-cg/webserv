@@ -104,6 +104,93 @@ Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
 	return nullptr;
 }
 
+// TODO: move to client.cpp if serious
+/** Store the content of the page listed in the config file as corresponding
+ * to the status code in body_. Return true if done successfully, false if
+ * there was no page listed or if the file doesn't exist/open.
+ */
+bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string &body, std::string &content_type)
+{
+	std::map<int, std::string> error_pages_;
+	logger::debug("Checking to see if there's pre-defined pages");
+
+	// TODO: be careful here, is it possible there's no parser object at all for the server error?
+	if (getcParser().getValidLocation())
+	{
+		error_pages_ = getcParser().getLocation().getErrorPages();
+	}
+	else
+		error_pages_ = Config::serverVec_[getcParser().getServerIdx()].getErrorPages();
+
+	auto it = error_pages_.find((int)code);
+	if (it != error_pages_.end())
+	{
+		std::filesystem::path page_path = it->second;
+		if (page_path.c_str()[0] == '/') page_path = std::filesystem::relative(page_path, "/");
+
+		std::string extension = page_path.extension();
+		content_type = ft::getContentTypeFromExtension(extension);
+		if (content_type == "invalid")
+		{
+			logger::info("Found an error page set in config, but its extension is invalid: ", page_path);
+			return false;
+		}
+		if (!std::filesystem::exists(page_path))
+		{
+			logger::info("Found an error page set in config, but unable to find that page: ", page_path);
+			return false;
+		}
+		std::ifstream page_file;
+		page_file.open(page_path);
+		if (page_file.fail())
+		{
+			logger::info("Found an error page set in config, but unable to open that page: ", page_path);
+			return false;
+		}
+		std::string line;
+		while (std::getline(page_file, line)) 
+			body += line += "\n";
+		return true;
+	}
+	return false;
+}
+
+/** Build an error page without having to go through Response creation. */
+void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
+{
+	std::string body;
+	std::string content_type;
+
+	std::string response = "HTTP/1.1 " + toString(code) + "\r\n";
+	if (activeClient.grabConfigDefinedPage(code, body, content_type))
+	{
+		logger::debug("Grabbed a pre-defined error page\n");
+		logger::debug("Body:", body);
+		response += "Content-Type: " + content_type + "\r\n";
+	}
+	else if (body.empty()) // TODO: is there a situation where body would not be empty? if so handle that
+	{
+		body = ft::buildGenericErrorPage(code, "");
+		response += "Content-Type: text/html\r\n";
+	}
+	response += "Content-Length: " + std::to_string(body.size()) + "\r\n";
+	response += "\r\n";
+	response += body;
+	activeClient.setErrorResponse(response);
+}
+
+void	handleEpollErrors(Client& activeClient, int epoll_fd, EHTTPStatusCode code)
+{
+	fasttrackErrorPageGeneration(activeClient, code);
+
+	activeClient.setResponseStatus(ERequestStatus::COMPLETE);
+	activeClient.setRStatus(EPlaceholder::ERROR);
+	epoll_event	ev = {};
+	ev.events = EPOLLOUT;
+	ev.data.fd = activeClient.getFD();
+	epoll_ctl(epoll_fd, EPOLL_CTL_MOD, activeClient.getFD(), &ev);
+}
+
 void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 {
 	for (auto& [serverFD, server] : serverList)
@@ -118,50 +205,50 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::IDLE:
 				{
-					logger::info("checking IDLE timeout");
+					//std::cout << "checking IDLE timeout\n";
 					timeoutSeconds = 3000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						logger::info("client has been idle for too long. Disconnecting to save resources");
+					{
+						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
+						close(check->first);
+						check = server.removeClient(check->first);
+					}
 					break;
 				}
 				case EClientStatus::PROCESSING:
 				{
-					std::cout << "checking CGI timeout\n";
+					//std::cout << "checking CGI timeout\n";
 					timeoutSeconds = 15;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						logger::info("CGI runtime exceeded timout. Disconnecting to save resources");
-						// TODO: store that there was a server_error_ (this is a bool in Client)
+						std::cout << "CGI runtime exceeded timout.\n";
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR); // needs to be replaced with a different code
 						check->second.resetCGI();
 					}
 					break;
 				}
 				default:
 				{
-					std::cerr << "checking DEFAULT timeout\n";
-					timeoutSeconds = 100;
+					//std::cout << "checking DEFAULT timeout\n";
+					timeoutSeconds = 60; // NGINX default timeout
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
-						logger::info("Client has been idle for too long. Disconnecting to save resources");
+					{
+						std::cout << "client has been idle for too long.\n";
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT);
+					}
 					break;
 				}
 			}
-			if (clientTimedOut)
-			{
-				// TODO: change this to only dump the client if it is an idle timeout. send errors otherwise.
-				epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
-				close(check->first);
-				check = server.removeClient(check->first);
-			}
-			else
 				check++;
 		}
 	}
 }
 
-void	handleChunkedRequest(Client& activeClient, std::string buffer)
+void	handleChunkedRequest(Client& activeClient, std::string buffer) // todo: buffer should not be string
 {
 	size_t	scan_position;
 
@@ -213,11 +300,9 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 
 void handleClientEventIn(Client& activeClient, Server& server, int active_fd, int epoll_fd)
 {
-    char buffer[65536];  // 64KB — large enough to drain TCP buffers quickly
+    char buffer[4096];  // could also up to 64kB for speed
     logger::debug("now in handleclienteventin");
-
-    ssize_t bytesread = recv(active_fd, buffer, sizeof(buffer), 0);  // no -1, buffer is not a string
-
+    ssize_t bytesread = recv(active_fd, buffer, sizeof(buffer), 0);
     if (bytesread == 0)
     {
         std::cerr << "Client has disconnected" << std::endl;
@@ -236,23 +321,28 @@ void handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
         server.removeClient(active_fd);
         return;
     }
-
-    // bytesread > 0 — pass raw bytes with explicit length, never as C-string
-    if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
+ 	
+	// bytesread > 0 — pass raw bytes with explicit length, never as C-string
+	
+	// TODO: add a check to see if buffersize exceeds max size? -> // Config::max_max_body_size
+	// 	buffer[bytesread] = '\0'; // OLD
+	
+	if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
     {
         logger::debug("in handleclienteventin, request status default");
-        activeClient.addInputToRequest(buffer, bytesread);  // ← length-aware
+        activeClient.addInputToRequest(buffer, bytesread);  // edited to include length
         checkIfRequestIsChunked(activeClient, activeClient.getRequest());
     }
-    // else if (activeClient.getRequestStatus() == ERequestStatus::CHUNKED)
-    //     handleChunkedRequest(activeClient, buffer, bytesread);  // ← length-aware
-    else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
+    else if (activeClient.getRequestStatus() == ERequestStatus::CHUNKED)
+        handleChunkedRequest(activeClient, buffer); // TODO: implement bytesread as a param here as well
+	else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
     {
         logger::debug("In handleclienteventin, request status incomplete");
-        activeClient.addInputToRequest(buffer, bytesread);  // ← length-aware
+        activeClient.addInputToRequest(buffer, bytesread); // edited to include length
         activeClient.isRequestComplete();
     }
-
+	//if (activeClient.isRequestComplete() == true)
+	// if BAD_REQUEST - do stuff
     if (activeClient.getRequestStatus() == ERequestStatus::COMPLETE)
     {
         activeClient.parseRequest(server.getServerIndex());
@@ -266,6 +356,7 @@ void handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
             ev.events = EPOLLIN;
             ev.data.fd = activeClient.getCgiFD();
             epoll_ctl(epoll_fd, EPOLL_CTL_ADD, activeClient.getCgiFD(), &ev);
+			return; // TODO: check if correct -> debugger wanted to remove this return
         }
         else
         {
@@ -331,10 +422,14 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 {
 	// std::cout << "Going to send resopnse! resopnse is: '" << activeClient.getResponse() << "'\n";
-	ssize_t written = write(active_fd, activeClient.getResponse().c_str(), activeClient.getResponseLength());
+	ssize_t written = 0;
+	if (activeClient.getRStatus() == EPlaceholder::ERROR)
+		written = write(active_fd, activeClient.getErrorResponse().c_str(), activeClient.getErrorResponse().size());
+	else
+		written = write(active_fd, activeClient.getResponse().c_str(), activeClient.getResponseLength());
 	if (written == 0)
 	{
-		std::cerr << "No data written to fd\n";
+		std::cerr << "No data written to fd\n"; // this could be things, but should be a disconnect me thinks?
 	}
 	else if (written > 0)
 	{
@@ -343,6 +438,8 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 
 		logger::trace("Response sent, resetting fd");
 		activeClient.setStatusIdle();
+		//if (activeClient.getRStatus() == EPlaceholder::ERROR)
+			activeClient.setRStatus(EPlaceholder::PENDING);
 		epoll_event	ev = {};
 		ev.events = EPOLLIN;
 		ev.data.fd = active_fd;
@@ -433,7 +530,7 @@ int	mainServerLoop()
 					// close(active_fd);
 					// server_it->second.removeClient(active_fd);
 				}
-				active_client->updateLastActivity();
+				//active_client->updateLastActivity();
 				if (active_client->hasCGIRunning() && active_client->getCgiFD() == active_fd)
 					handleCGIEvent(*active_client, epoll_fd);
 				else if (events[i].events & EPOLLIN)
@@ -445,7 +542,6 @@ int	mainServerLoop()
 						continue ;
 					}
 					handleClientEventIn(*active_client, matching_server->second ,active_fd, epoll_fd);
-					//else if (errno != EAGAIN)
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
@@ -455,7 +551,10 @@ int	mainServerLoop()
 						continue;
 					}
 					if (active_client->getResponseStatus() == ERequestStatus::COMPLETE)
+					{
 						sendResponse(*active_client, active_fd, epoll_fd);
+						active_client->updateLastActivity();
+					}
 				}
 			}
 			checkClientTimeouts(serverList, epoll_fd);

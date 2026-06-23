@@ -170,7 +170,7 @@ int Server::getFieldlineLimit() const
 	return fieldlineLimit_;
 }
 
-std::vector<std::string>	Server::getMethods() const
+const std::vector<std::string>	&Server::getMethods() const
 {
 	return allowed_methods_;
 }
