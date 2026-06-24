@@ -112,16 +112,18 @@ Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
 bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string &body, std::string &content_type)
 {
 	std::map<int, std::string> error_pages_;
-	logger::debug("currently NOT checking to see if there's pre-defined pages");
+	logger::debug("currently checking to see if there's pre-defined pages");
 
-	// TODO: be careful here, is it possible there's no parser object at all for the server error?
-	// if (getcParser().getValidLocation())
-	// {
-	// 	error_pages_ = getcParser().getLocation().getErrorPages();
-	// }
-	// else
+	if (cRequest_.has_value() && cRequest_.value().getValidLocation())
+	{
+		logger::debug("Parser exists & has a location\n");
+		error_pages_ = cRequest_.value().getLocation().getErrorPages();
+	}
+	else
+	{
+		logger::debug("Parser doesnt exist\n");
 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
-
+	}
 	auto it = error_pages_.find((int)code);
 	if (it != error_pages_.end())
 	{
@@ -176,6 +178,7 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 	response += "Content-Length: " + std::to_string(body.size()) + "\r\n";
 	response += "\r\n";
 	// TODO: run test situations for when there's no parser object!!!!!!!
+	// possible solution: give Client:: a function getParserHasValue or something
 	// if (activeClient.getcParser().getMethod() != EMethod::HEAD)
 	// {
 		response += body;

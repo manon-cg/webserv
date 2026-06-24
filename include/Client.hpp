@@ -50,7 +50,7 @@ class Client
 		std::string									response_; /*the reply is store here. Can be replaced with the response object. On second thought, is this still used even?*/
 		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
-		HTTPParser									cRequest_;
+		std::optional<HTTPParser>					cRequest_;
 		HTTPResponse								cResponse_;
 		std::string									ErrorResponse_;
 		chunkedRequest								requestChunked_ {};

@@ -23,19 +23,19 @@ Client::~Client()
 void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
-    if (!cRequest_.parse())
+    if (!cRequest_->parse())
 		return ; // add error return, because that's just the nice thing to do
-	cRequest_.setLocation(Config::serverVec_[index].getLocations());
+	cRequest_->setLocation(Config::serverVec_[index].getLocations());
 }
 
 void	Client::executeRequest()
 {
-	cResponse_.executeRequest(activeDirectory_, cRequest_.getMethod(), *this);
+	cResponse_.executeRequest(activeDirectory_, cRequest_->getMethod(), *this);
 }
 
 void	Client::setUpResponse()
 {
-	cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
+	cResponse_ = HTTPResponse(cRequest_.value(), clientAddress_);
 }
 
 void    Client::prepareResponse()
@@ -101,7 +101,7 @@ std::string Client::getResponse(void) const
 
 HTTPParser	Client::getcParser(void) const
 {
-    return cRequest_;
+    return cRequest_.value();
 }
 
 HTTPResponse	Client::getcResponse(void) const

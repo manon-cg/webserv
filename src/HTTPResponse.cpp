@@ -37,23 +37,23 @@ void HTTPResponse::storeQueryString(std::string_view total_target)
 }
 
 /** Construct a HTTPResponse object out of a HTTPParser object. */
-HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
+HTTPResponse::HTTPResponse(HTTPParser parser, std::string clientAddress)
 {
 	logger::trace("Response constructor");
 	// grab from parser
-	valid_location_ = parser->getValidLocation();
-	if (valid_location_) request_location_ = parser->getLocation();
-	server_idx_ = parser->getServerIdx();
-	storeQueryString(parser->getRequestTarget());
-	status_code_from_parser_ = parser->getStatusCode();
+	valid_location_ = parser.getValidLocation();
+	if (valid_location_) request_location_ = parser.getLocation();
+	server_idx_ = parser.getServerIdx();
+	storeQueryString(parser.getRequestTarget());
+	status_code_from_parser_ = parser.getStatusCode();
 	e_status_code_ = status_code_from_parser_; // TODO: this can be handled
 	// a little differently if we want to have a separate route for response construction
 	// based on status_code_?
-	request_method_ = parser->getMethod();
-	request_body_ = parser->getMessageBody();
-	request_field_line_map_ = parser->getFieldLineMap();
-	request_field_line_ = parser->getFieldLine();
-	request_content_length_ = parser->getContentLength();
+	request_method_ = parser.getMethod();
+	request_body_ = parser.getMessageBody();
+	request_field_line_map_ = parser.getFieldLineMap();
+	request_field_line_ = parser.getFieldLine();
+	request_content_length_ = parser.getContentLength();
 
 	// grab from client
 	client_address_ = clientAddress;
@@ -62,24 +62,6 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 HTTPResponse::HTTPResponse()
 {
 }
-
-// moved to ft::
-/** Creates a HTML page containing the status code and message, to be used
-//  * as the body for a response.
-//  */
-// std::string HTTPResponse::buildGenericErrorPage(std::string extraBody)
-// {
-// 	std::string page_content = "<!DOCTYPE html>\n<html>\n<body>\n<h1>";
-// 	page_content += toString(e_status_code_);
-// 	page_content += "</h1>\n";
-// 	if (extraBody != "") page_content += "<p>" + extraBody + "</p>\n";
-// 	page_content += "<img src=\"https://http.cat/";
-// 	page_content += std::to_string((int)e_status_code_);
-// 	page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
-// 	page_content += "</body>\n</html>\n";
-// 	logger::debug("\n", page_content);
-// 	return page_content;
-// }
 
 /** Store the content of the page listed in the config file as corresponding
  * to the status code in body_. Return true if done successfully, false if
