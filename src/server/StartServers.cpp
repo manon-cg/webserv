@@ -112,15 +112,15 @@ Client*	findActiveClient(int targetfd, std::map<int, Server>& serverList)
 bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string &body, std::string &content_type)
 {
 	std::map<int, std::string> error_pages_;
-	logger::debug("Checking to see if there's pre-defined pages");
+	logger::debug("currently NOT checking to see if there's pre-defined pages");
 
 	// TODO: be careful here, is it possible there's no parser object at all for the server error?
-	if (getcParser().getValidLocation())
-	{
-		error_pages_ = getcParser().getLocation().getErrorPages();
-	}
-	else
-		error_pages_ = Config::serverVec_[getcParser().getServerIdx()].getErrorPages();
+	// if (getcParser().getValidLocation())
+	// {
+	// 	error_pages_ = getcParser().getLocation().getErrorPages();
+	// }
+	// else
+		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
 
 	auto it = error_pages_.find((int)code);
 	if (it != error_pages_.end())
@@ -168,7 +168,7 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 		logger::debug("Body:", body);
 		response += "Content-Type: " + content_type + "\r\n";
 	}
-	else if (body.empty()) // TODO: is there a situation where body would not be empty? if so handle that
+	else
 	{
 		body = ft::buildGenericErrorPage(code, "");
 		response += "Content-Type: text/html\r\n";
@@ -178,7 +178,7 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 	// TODO: run test situations for when there's no parser object!!!!!!!
 	// if (activeClient.getcParser().getMethod() != EMethod::HEAD)
 	// {
-	// 	response += body;
+		response += body;
 	// }
 	activeClient.setErrorResponse(response);
 }
@@ -214,7 +214,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						logger::info("client has been idle for too long. Disconnecting to save resources");
 						epoll_ctl(epoll_fd, EPOLL_CTL_DEL, check->first, NULL);
 						close(check->first);
 						check = server.removeClient(check->first);
@@ -241,7 +241,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "client has been idle for too long.\n";
+						logger::debug("client has been idle for too long while waiting for request to come in");
 						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT);
 					}
 					break;
@@ -509,7 +509,7 @@ int	mainServerLoop()
 			else if (events[i].events & (EPOLLIN | EPOLLOUT))
 			{
 				std::cout << "Client wants something\n";
-				auto active_client = findActiveClient(active_fd, serverList);
+				Client *active_client = findActiveClient(active_fd, serverList);
 				if (active_client == nullptr)
 				{
 					// I..don't get how this would happen but better safe than sorry
@@ -523,6 +523,8 @@ int	mainServerLoop()
 					std::cerr << "Server not found for client\n";
 					continue;
 				}
+				active_client->setStatusReceiving();
+				active_client->setServerIndex(matching_server->second.getServerIndex());
 				if (events[i].events & (EPOLLHUP | EPOLLERR))
 				{
 					std::cout << "The client did something silly\n";

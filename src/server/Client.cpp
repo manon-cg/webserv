@@ -74,6 +74,11 @@ void    Client::setServerError(bool err)
     server_error_ = err;
 }
 
+void    Client::setServerIndex(int index)
+{
+    server_idx_ = index;
+}
+
 std::string Client::getRequest(void) const
 {
     return request_;
@@ -141,7 +146,7 @@ int Client::addResponse(const std::string output)
 }
 
 bool Client::isRequestComplete() // make this a void?
-{
+{  
     logger::info("Request start");
 	logger::trace("\n", request_);
 	logger::info("Request end");
@@ -177,7 +182,7 @@ void    Client::setStatusIdle()
     status_ = EClientStatus::IDLE;
 }
 
-void    Client::setStatusRecieving()
+void    Client::setStatusReceiving()
 {
     status_ = EClientStatus::RECEIVING;
 }

@@ -60,6 +60,7 @@ class Client
 		ERequestStatus								reqStatus_ {ERequestStatus::DEFAULT};
 		ERequestStatus								repStatus_{ERequestStatus::DEFAULT};
 		EPlaceholder								RStatus_{EPlaceholder::PENDING};
+		int											server_idx_; /*index of the connected server in the server_vec*/
 
 	public:
 		Client(const int fd, int serverFD, std::string root_directory);
@@ -88,6 +89,7 @@ class Client
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
 		// void		setcurrentDirectory(std::string dir);
+		void    	setServerIndex(int index);
 
 		//CHUNKED
 		std::string	getChunkedRequest() const;
@@ -112,7 +114,7 @@ class Client
 		// status related functions
 		bool			isRequestComplete(void);
 		void			setStatusIdle(void);
-		void			setStatusRecieving(void);
+		void			setStatusReceiving(void);
 		void			setStatusProcessing(void);
 		void			setStatusSending(void);
 		EClientStatus	getClientStatus(void) const;
