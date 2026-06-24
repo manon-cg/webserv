@@ -57,8 +57,6 @@ HTTPResponse::HTTPResponse(HTTPParser* parser, std::string clientAddress)
 
 	// grab from client
 	client_address_ = clientAddress;
-
-	logger::debug("Created response with request_target_: ", request_target_);
 }
 
 HTTPResponse::HTTPResponse()

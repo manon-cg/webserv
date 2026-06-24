@@ -51,6 +51,8 @@ bool HTTPParser::parse() noexcept
 	{
 		logger::error("Malformed Message Body");
 		message_error_ = "Request body could not be read properly.";
+		// logger::debug("Current message body: ", message_body_);
+		message_body_ = "";
 		return false;
 	}
 

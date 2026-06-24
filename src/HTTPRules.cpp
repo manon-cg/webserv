@@ -1272,7 +1272,7 @@ namespace HTTPRules
 	{
 		std::cerr << "Chunked body being checked: '" << sv << "'\n";
 		
-		if (sv.empty()) return false;
+		if (sv.empty()) return false; // TODO: to get the tester to work this needs to be true for some reason
 
 		std::size_t idx = 0;
 		const std::size_t len = sv.length();

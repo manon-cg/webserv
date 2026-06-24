@@ -142,8 +142,8 @@ int Client::addResponse(const std::string output)
 
 bool Client::isRequestComplete() // make this a void?
 {
-	logger::info("Request start");
-	// logger::trace("\n", request_);
+    logger::info("Request start");
+	logger::trace("\n", request_);
 	logger::info("Request end");
 	size_t content_length_pos = request_.find("Content-Length");
 	if (content_length_pos == std::string::npos)
@@ -161,12 +161,13 @@ bool Client::isRequestComplete() // make this a void?
 		setRequestStatus(ERequestStatus::COMPLETE);
 		return true;
 	}
-	else if ((request_.size() - header_size) > content_length)
+	else if ((request_.size() - header_size) > content_length || content_length > (size_t)Config::max_max_body_size)
 	{
 		// this is clearly a bad thing, so we should treat it as such
 		std::cerr << "request body exceeds size?" << std::endl;
 		setRequestStatus(ERequestStatus::BAD_REQUEST);
-		return false;
+		return true;
+        // return false; // Manon: I set this to true since presumably we want to fast track response
 	}
 	return false;
 }
