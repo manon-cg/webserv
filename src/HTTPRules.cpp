@@ -419,11 +419,11 @@ namespace HTTPRules
 	 */
 	bool isDocumentResponse(std::string_view sv) noexcept
 	{
-		logger::trace{sv.size()};
+		logger::trace("CGI output size: ", sv.size());
 		std::size_t crlf_pos = sv.find("\r\n");
 		if (crlf_pos == std::string_view::npos)
 		{
-			std::cerr << RED "Error: " RESET "Document missing CRLF\n";
+			logger::debug("CGI output doesn't contain clrf.");
 			return false;
 		}
 
@@ -438,7 +438,11 @@ namespace HTTPRules
 		std::size_t idx = content_type_len + CRLF_LEN;
 
 		crlf_pos = sv.find("\r\n", idx);
-		if (crlf_pos == std::string_view::npos) return false;
+		if (crlf_pos == std::string_view::npos)
+		{
+			logger::debug("CGI output doesn't contain second clrf.");
+			return false;
+		}
 
 		const std::size_t status_start = idx;
 		const std::size_t status_len = crlf_pos - status_start;
@@ -446,7 +450,10 @@ namespace HTTPRules
 		if (isStatus(status_sv))
 			idx += status_len + CRLF_LEN;
 		else if (!isOtherField(status_sv))
+		{
+			logger::debug("CGI output error in isOtherField");
 			return false;
+		}
 
 		while (true)
 		{
@@ -458,8 +465,11 @@ namespace HTTPRules
 			if (other_field_len == 0) break;
 
 			const std::string_view field_line = sv.substr(other_field_start, other_field_len);
-			if (!isOtherField(field_line)) return false;
-
+			if (!isOtherField(field_line))
+			{
+				logger::debug("CGI output error in loop isOtherField");
+				return false;
+			}
 			idx = other_field_start + other_field_len + CRLF_LEN;
 		}
 
@@ -471,7 +481,11 @@ namespace HTTPRules
 			const std::size_t message_body_start = idx;
 			const std::size_t message_body_len = len - message_body_start;
 			const std::string_view message_body = sv.substr(message_body_start, message_body_len);
-			if (!isMessageBody(message_body)) return false;
+			if (!isMessageBody(message_body))
+			{
+				logger::debug("CGI output error in isMessageBody");
+				return false;
+			}
 		}
 
 		return true;
@@ -491,18 +505,22 @@ namespace HTTPRules
 
 		if (!ft::ciEqual(content_type_sv, "Content-Type"))
 		{
-			std::cout << "Bad\n";
 			logger::warn("Malformed Content-Type header: ", content_type_sv);
 			return false;
 		}
-
+		logger::debug("MADE IT HERE 1");
 		const std::size_t crlf_pos = sv.find("\r\n", colon_pos);
 		if (crlf_pos == std::string_view::npos) return false;
+		logger::debug("MADE IT HERE 2");
 
 		const std::size_t media_type_start = colon_pos + 1;
 		const std::size_t media_type_len = crlf_pos - media_type_start;
 		const std::string_view media_type_sv = sv.substr(media_type_start, media_type_len);
-		if (!isMediaType(media_type_sv)) return false;
+		if (!isMediaType(media_type_sv))
+		{
+			logger::debug("media type being checked: ", media_type_sv);
+			return false;
+		}
 
 		if (crlf_pos + CRLF_LEN != sv.length()) return false;
 
@@ -608,6 +626,7 @@ namespace HTTPRules
 	 */
 	bool isGenericField(std::string_view sv) noexcept
 	{
+		logger::debug("Checking isGenericField for: ", sv);
 		const std::size_t colon_pos = sv.find(':');
 		if (colon_pos == std::string_view::npos) return false;
 
@@ -663,6 +682,8 @@ namespace HTTPRules
 	 */
 	bool isMediaType(std::string_view sv) noexcept
 	{
+		std::cerr << "Media type being checked: '" << sv << "'\n";
+		std::cerr << "Length: " << sv.length() << "\n";
 		const std::size_t slash_pos = sv.find('/');
 		if (slash_pos == std::string_view::npos) return false;
 

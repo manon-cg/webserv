@@ -279,7 +279,7 @@ namespace ft
 		}
 	}
 
-	const std::string getRaw(const std::string& str) noexcept
+	const std::string getRaw(std::string_view str) noexcept
 	{
 		std::string new_str;
 		for (char chr : str)
@@ -299,7 +299,7 @@ namespace ft
 		return new_str;
 	}
 
-	void printRaw(const std::string& str) noexcept
+	void printRaw(std::string_view str) noexcept
 	{
 		for (std::size_t idx = 0; idx < str.size(); idx += 1)
 		{
@@ -313,5 +313,6 @@ namespace ft
 				std::cout << str.at(idx);
 			}
 		}
+		std::cout << "\n";
 	}
 } // namespace ft

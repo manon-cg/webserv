@@ -208,7 +208,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::IDLE:
 				{
-					//std::cout << "checking IDLE timeout\n";
+					// logger::debug("Checking IDLE timeout");
 					timeoutSeconds = 3000;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
@@ -222,12 +222,12 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				}
 				case EClientStatus::PROCESSING:
 				{
-					//std::cout << "checking CGI timeout\n";
+					// logger::debug("Checking CGI timeout");
 					timeoutSeconds = 15;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "CGI runtime exceeded timout.\n";
+						std::cerr << "CGI runtime exceeded timout.\n";
 						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR); // needs to be replaced with a different code
 						check->second.resetCGI();
 					}
@@ -235,7 +235,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 				}
 				default:
 				{
-					//std::cout << "checking DEFAULT timeout\n";
+					// logger::debug("Checking Default timeout");
 					timeoutSeconds = 60; // NGINX default timeout
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
@@ -383,14 +383,14 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	if (bytes_read < 0)
 	{
 		// if something goes wrong
-		std::cout <<"DEBUG: Something went wrong?\n";
+		std::cerr <<"DEBUG: Something went wrong?\n";
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
 		activeClient.shutdownCGI();
 		return ;
 	}
 	else if (bytes_read == 0)
 	{
-		std::cout << "DEBUG: no bytes read from fd\n";
+		std::cerr << "DEBUG: no bytes read from fd\n";
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
 		int	status;
 		waitpid(activeClient.getPid(), &status, 0);
@@ -401,7 +401,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 		}
 		else
 		{
-			std::cout << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
+			std::cerr << "response that has been created is :" << activeClient.getCGIResponse() << std::endl;
 		}
 
 		activeClient.prepareResponse();
@@ -416,7 +416,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	}
 	else
 	{
-		std::cout << "Adding more data\n";
+		std::cerr << "Adding more data\n";
 		buffer[bytes_read] = '\0';
 		activeClient.appendCGIResponse(buffer);
 	}
@@ -507,7 +507,7 @@ int	mainServerLoop()
 			}
 			else if (events[i].events & (EPOLLIN | EPOLLOUT))
 			{
-				std::cout << "Client wants something\n";
+				std::cerr << "Client wants something\n";
 				Client *active_client = findActiveClient(active_fd, serverList);
 				if (active_client == nullptr)
 				{
@@ -527,11 +527,11 @@ int	mainServerLoop()
 				active_client->setServerIndex(matching_server->second.getServerIndex());
 				if (events[i].events & (EPOLLHUP | EPOLLERR))
 				{
-					std::cout << "The client did something silly\n";
+					std::cerr << "The client did something silly\n";
 					if (events[i].events & EPOLLHUP)
-						std::cout << "It happens to be EPOLLHUP\n";
+						std::cerr << "It happens to be EPOLLHUP\n";
 					else if (events[i].events & EPOLLERR)
-						std::cout << "It happens to be EPOLLERR\n";
+						std::cerr << "It happens to be EPOLLERR\n";
 					// epoll_ctl(epoll_fd, EPOLL_CTL_DEL, active_fd, NULL);
 					// close(active_fd);
 					// server_it->second.removeClient(active_fd);
@@ -541,7 +541,7 @@ int	mainServerLoop()
 					handleCGIEvent(*active_client, epoll_fd);
 				else if (events[i].events & EPOLLIN)
 				{
-					std::cout << "EPOLLIN" << std::endl;
+					std::cerr << "EPOLLIN" << std::endl;
 					if (active_client->getClientStatus() == EClientStatus::PROCESSING)
 					{
 						logger::debug("Client status after EPOLLIN is Processing");
@@ -551,7 +551,7 @@ int	mainServerLoop()
 				}
 				else if (events[i].events & EPOLLOUT)
 				{
-					std::cout << "EPOLLOUT" << std::endl;
+					std::cerr << "EPOLLOUT" << std::endl;
 					if (active_client->getResponseStatus() == ERequestStatus::INCOMPLETE)
 					{
 						continue;
