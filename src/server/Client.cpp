@@ -104,6 +104,11 @@ HTTPParser	Client::getcParser(void) const
     return cRequest_.value();
 }
 
+bool	Client::getcParserHasValue(void) const
+{
+    return cRequest_.has_value(); 
+}
+
 HTTPResponse	Client::getcResponse(void) const
 {
     return cResponse_;
@@ -147,6 +152,7 @@ int Client::addResponse(const std::string output)
 
 bool Client::isRequestComplete() // make this a void?
 {  
+    return false;
     logger::info("Request start");
 	logger::trace("\n", request_);
 	logger::info("Request end");
@@ -337,7 +343,7 @@ bool    Client::hasCGIRunning(void) const
     return cgi_.has_value();
 }
 
-void    Client::appendCGIResponse(std::string data)
+void    Client::appendCGIResponse(char *data)
 {
     cgi_->cgiResponse_ += data;
 }

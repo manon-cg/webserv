@@ -177,12 +177,8 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 	}
 	response += "Content-Length: " + std::to_string(body.size()) + "\r\n";
 	response += "\r\n";
-	// TODO: run test situations for when there's no parser object!!!!!!!
-	// possible solution: give Client:: a function getParserHasValue or something
-	// if (activeClient.getcParser().getMethod() != EMethod::HEAD)
-	// {
+	if (!activeClient.getcParserHasValue() || activeClient.getcParser().getMethod() != EMethod::HEAD)
 		response += body;
-	// }
 	activeClient.setErrorResponse(response);
 }
 
@@ -526,7 +522,8 @@ int	mainServerLoop()
 					std::cerr << "Server not found for client\n";
 					continue;
 				}
-				active_client->setStatusReceiving();
+				if (active_client->getClientStatus() == EClientStatus::IDLE)
+					active_client->setStatusReceiving();
 				active_client->setServerIndex(matching_server->second.getServerIndex());
 				if (events[i].events & (EPOLLHUP | EPOLLERR))
 				{

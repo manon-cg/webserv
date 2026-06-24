@@ -76,6 +76,7 @@ class Client
 		std::string	getErrorResponse(void) const;
 		std::string	getResponse(void) const;
 		HTTPParser	getcParser(void) const;
+		bool		getcParserHasValue(void) const;
 		void		prepareResponse();
 		void		setUpResponse();
 		void		executeRequest(); // return val?
@@ -105,7 +106,7 @@ class Client
 		bool		hasCGIRunning(void) const;
 		int			getCgiFD(void) const;
 		pid_t		getPid(void) const;
-		void		appendCGIResponse(std::string data);
+		void		appendCGIResponse(char *data);
 		std::string	getCGIResponse(void) const;
 		void		shutdownCGI(void);
 		bool		getServerError(void) const;

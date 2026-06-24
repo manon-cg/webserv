@@ -408,12 +408,6 @@ std::filesystem::path HTTPResponse::getTargetPath() const
 	return target_path_;
 }
 
-/**
- * TODO: things to figure out for proper GET handling
- * > check if the request has a field with ....?
- * > if request has an 'accept' header, we need to check if the response is allowed
- */
-
 /** Handles a directory for a GET request, by searching for the config-determined
  * index file. If not found, serve autoindex if allowed in config. If neither,
  * set status code 404.
