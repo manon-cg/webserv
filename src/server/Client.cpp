@@ -152,11 +152,11 @@ int Client::addResponse(const std::string output)
 
 bool Client::isRequestComplete() // make this a void?
 {  
-    return false;
+    // return false; // for testing
     logger::info("Request start");
 	logger::trace("\n", request_);
 	logger::info("Request end");
-	size_t content_length_pos = request_.find("Content-Length");
+	size_t content_length_pos = request_.find("Content-Length"); // TODO: this should be case insensitive
 	if (content_length_pos == std::string::npos)
 	{
 		setRequestStatus(ERequestStatus::COMPLETE);
@@ -166,6 +166,7 @@ bool Client::isRequestComplete() // make this a void?
 	size_t content_length = std::stoul(request_.substr(content_length_pos + 16));
 	//if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
     logger::debug("In isRequestComplete finding a content_length of: ", content_length);
+    logger::debug("The measured content length is currently ", request_.size() - header_size);
 	if ((request_.size() - header_size) == content_length)
 	{
 		setRStatus(EPlaceholder::BODY_RECEIVED);
@@ -174,11 +175,9 @@ bool Client::isRequestComplete() // make this a void?
 	}
 	else if ((request_.size() - header_size) > content_length || content_length > (size_t)Config::max_max_body_size)
 	{
-		// this is clearly a bad thing, so we should treat it as such
-		std::cerr << "request body exceeds size?" << std::endl;
+		logger::info("Request body is larger than its Content-Length indicates, or Content-Length is illegaly high.");
 		setRequestStatus(ERequestStatus::BAD_REQUEST);
 		return true;
-        // return false; // Manon: I set this to true since presumably we want to fast track response
 	}
 	return false;
 }

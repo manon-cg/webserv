@@ -430,8 +430,11 @@ namespace HTTPRules
 		const std::size_t content_type_start = 0;
 		const std::size_t content_type_len = crlf_pos - content_type_start + CRLF_LEN;
 		const std::string_view content_type_sv = sv.substr(content_type_start, content_type_len);
-		if (!isContentTypeCGI(content_type_sv)) return false;
-
+		if (!isContentTypeCGI(content_type_sv))
+		{
+			logger::debug("CGI output content-type is not content-type.");
+			return false;
+		}
 		std::size_t idx = content_type_len + CRLF_LEN;
 
 		crlf_pos = sv.find("\r\n", idx);
