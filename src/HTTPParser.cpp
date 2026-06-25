@@ -4,6 +4,7 @@
 #include "colors.hpp"
 #include "ft.hpp"
 #include "http_utils.hpp"
+#include "enum_utils.hpp"
 #include "logger.hpp"
 #include <assert.h>
 #include <charconv>
@@ -470,14 +471,14 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 	e_request_status_ = e_request_status;
 }
 
-void HTTPParser::handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name)
-{
-	logger::debug("Redirecting to ", new_name);
-	for (LocationConfig& location : location_vec)
-	{
-		if (new_name == location.getName()) request_location_ = location;
-	}
-}
+// void HTTPParser::handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name)
+// {
+// 	logger::debug("Redirecting to ", new_name);
+// 	for (LocationConfig& location : location_vec)
+// 	{
+// 		if (new_name == location.getName()) request_location_ = location;
+// 	}
+// }
 
 /** Go through locations in locationVec, if their name matches the location
  * of the request, store that location config in the requestLocation_ variable.
@@ -495,7 +496,11 @@ void HTTPParser::setLocation(std::vector<LocationConfig> location_vec)
 		{
 			valid_location_ = true;
 			if (location.getReturn().second != "")
-				handleRedirect(location_vec, location.getReturn().second);
+			{
+				e_status_code_ = toStatusCode(location.getReturn().first);
+				logger::debug("In set location, just set status to ", toString(e_status_code_));
+
+			}
 			else
 				request_location_ = location;
 			logger::trace("Matching location found");
@@ -563,7 +568,7 @@ std::size_t HTTPParser::getContentLength() const
 
 LocationConfig HTTPParser::getLocation() const
 {
-	std::cerr << "now trying to return location\n";
+	// std::cerr << "now trying to return location\n";
 	return request_location_;
 }
 

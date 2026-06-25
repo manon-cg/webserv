@@ -72,6 +72,10 @@ namespace http
 	{
 		"200"sv,
 		"201"sv,
+		"301"sv,
+		"302"sv,
+		"307"sv,
+		"308"sv,
 		"400"sv,
 		"401"sv,
 		"403"sv,
@@ -104,6 +108,10 @@ namespace http
 		EHTTPStatusCode::INTERNAL_SERVER_ERROR,
 		EHTTPStatusCode::NOT_IMPLEMENTED,
 		EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED,
+		EHTTPStatusCode::MOVED_PERMANENTLY,
+		EHTTPStatusCode::FOUND,
+		EHTTPStatusCode::TEMPORARY_REDIRECT,
+		EHTTPStatusCode::PERMANENT_REDIRECT,
 	};
 
 	inline const std::unordered_set meta_variable_names =

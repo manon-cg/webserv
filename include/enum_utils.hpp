@@ -40,6 +40,10 @@ enum class EHTTPStatusCode
 	OK = 200,
 	CREATED = 201,
 	NO_CONTENT = 204,
+	MOVED_PERMANENTLY = 301,
+	FOUND = 302,
+	TEMPORARY_REDIRECT = 307,
+	PERMANENT_REDIRECT = 308,
 	BAD_REQUEST = 400,
 	UNAUTHORIZED = 401,
 	FORBIDDEN = 403,
@@ -70,9 +74,10 @@ enum class EReturnValues
 	FAILURE_FATAL
 };
 
-// random code to string stuff
-std::string toString(EHTTPStatusCode code) noexcept;
-std::string toString(EMethod code) noexcept;
-std::string toString(ERequestStatus code) noexcept;
+// functions for turning enums to string or ints to enums
+std::string		toString(EHTTPStatusCode code) noexcept;
+std::string		toString(EMethod code) noexcept;
+std::string		toString(ERequestStatus code) noexcept;
+EHTTPStatusCode	toStatusCode(int number) noexcept;
 
 #endif /* ENUM_UTILS_HPP */

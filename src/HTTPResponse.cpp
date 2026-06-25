@@ -203,6 +203,31 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	return 0;
 }
 
+/** Searches for the location to be redirected to, then returns a string
+ * containing the location header needed to find the redirected page (the request
+ * target, but replacing old location name with new location name). The function
+ * also stores the correct redirection status code.
+ */
+std::string	HTTPResponse::handleRedirect()
+{
+	std::string request_loc = request_target_.substr(0, ft::findnth(request_target_, '/', 1) - 1);
+	std::vector<LocationConfig> location_vec = Config::serverVec_[server_idx_].getLocations();
+	std::string new_loc_name;
+	for (LocationConfig& location : location_vec)
+	{
+		if (request_loc == location.getName())
+		{
+			// logger::trace("Found the correct location!", location.getReturn().second);
+			e_status_code_ = toStatusCode(location.getReturn().first);
+			std::string new_loc_name = location.getReturn().second;
+			// logger::trace("New location: ", new_loc_name);
+			// logger::trace("Request target:", request_target_);
+			return (new_loc_name + request_target_.substr(request_loc.size()));
+		}
+	}
+	return "";
+}
+
 /** Create a response_ string from the other variables stored in the object.
  */
 void HTTPResponse::buildResponse(Client& activeClient)
@@ -275,8 +300,20 @@ void HTTPResponse::buildResponse(Client& activeClient)
 					idx += 1;
 				}
 				response_ += "\r\n";
+				break;
 			}
-			break;
+			case EHTTPStatusCode::MOVED_PERMANENTLY:
+				[[fallthrough]];
+			case EHTTPStatusCode::FOUND:
+				[[fallthrough]];
+			case EHTTPStatusCode::TEMPORARY_REDIRECT:
+				[[fallthrough]];
+			case EHTTPStatusCode::PERMANENT_REDIRECT:
+			{
+				response_ += "Location: ";
+				response_ += handleRedirect();
+				response_ += "\r\n";
+			}
 			default: break;
 		}
 		if (request_method_ != EMethod::HEAD)

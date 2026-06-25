@@ -129,6 +129,7 @@ class HTTPResponse
 		void handlePOST(std::string active_directory, Client& activeClient) noexcept;
 		void handleGET(std::string active_directory, Client& activeClient);
 		void handleDELETE(std::string active_directory) noexcept;
+		std::string handleRedirect();
 		void handlePostCgi(std::string active_directory, Client& activeClient);
 		void handleGetCgi(std::string active_directory, Client& activeClient);
 		EHandleDirReturn handleDirectory(std::string active_directory);
