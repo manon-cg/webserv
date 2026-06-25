@@ -50,7 +50,7 @@ class Client
 		std::string									response_; /*the reply is store here. Can be replaced with the response object. On second thought, is this still used even?*/
 		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
-		HTTPParser									cRequest_;
+		std::optional<HTTPParser>					cRequest_;
 		HTTPResponse								cResponse_;
 		std::string									ErrorResponse_;
 		chunkedRequest								requestChunked_ {};
@@ -60,6 +60,7 @@ class Client
 		ERequestStatus								reqStatus_ {ERequestStatus::DEFAULT};
 		ERequestStatus								repStatus_{ERequestStatus::DEFAULT};
 		EPlaceholder								RStatus_{EPlaceholder::PENDING};
+		int											server_idx_; /*index of the connected server in the server_vec*/
 
 	public:
 		Client(const int fd, int serverFD, std::string root_directory);
@@ -75,6 +76,7 @@ class Client
 		std::string	getErrorResponse(void) const;
 		std::string	getResponse(void) const;
 		HTTPParser	getcParser(void) const;
+		bool		getcParserHasValue(void) const;
 		void		prepareResponse();
 		void		setUpResponse();
 		void		executeRequest(); // return val?
@@ -88,6 +90,7 @@ class Client
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
 		// void		setcurrentDirectory(std::string dir);
+		void    	setServerIndex(int index);
 
 		//CHUNKED
 		std::string	getChunkedRequest() const;
@@ -103,7 +106,7 @@ class Client
 		bool		hasCGIRunning(void) const;
 		int			getCgiFD(void) const;
 		pid_t		getPid(void) const;
-		void		appendCGIResponse(std::string data);
+		void		appendCGIResponse(char *data);
 		std::string	getCGIResponse(void) const;
 		void		shutdownCGI(void);
 		bool		getServerError(void) const;
@@ -112,7 +115,7 @@ class Client
 		// status related functions
 		bool			isRequestComplete(void);
 		void			setStatusIdle(void);
-		void			setStatusRecieving(void);
+		void			setStatusReceiving(void);
 		void			setStatusProcessing(void);
 		void			setStatusSending(void);
 		EClientStatus	getClientStatus(void) const;

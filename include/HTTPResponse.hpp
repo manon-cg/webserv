@@ -26,7 +26,7 @@ class HTTPResponse
 			NONE_AVAILABLE
 		};
 
-		HTTPResponse(HTTPParser* parser, std::string clientAddress);
+		HTTPResponse(HTTPParser parser, std::string clientAddress);
 		HTTPResponse();
 
 		void executeRequest(std::string active_directory, EMethod e_method, Client& activeClient);

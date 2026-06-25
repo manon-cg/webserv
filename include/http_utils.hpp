@@ -17,14 +17,13 @@ namespace http
 	inline const std::unordered_map<std::string_view, EMethod> supported_methods =
 	{
 		{"GET"sv, EMethod::GET},
-		// {"HEAD"sv, EMethod::HEAD},
+		{"HEAD"sv, EMethod::HEAD},
 		{"POST"sv, EMethod::POST},
 		{"DELETE"sv, EMethod::DELETE},
 	};
 
 	inline const std::unordered_set unsupported_methods =
 	{
-		"HEAD"sv,
 		"PUT"sv,
 		"CONNECT"sv,
 		"OPTIONS"sv,

@@ -12,7 +12,7 @@ Client::Client(const int fd, int serverFD, std::string root_directory) :
 {
     // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
-	breakItOnPurpose();
+	// breakItOnPurpose();
 }
 
 Client::~Client()
@@ -23,19 +23,24 @@ Client::~Client()
 void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
-    if (!cRequest_.parse())
-		return ; // add error return, because that's just the nice thing to do
-	cRequest_.setLocation(Config::serverVec_[index].getLocations());
+    if (!cRequest_->parse())
+    {
+        logger::debug("Failed to parse.");
+        return ; // add error return, because that's just the nice thing to do
+    }
+    logger::debug("Setting location.");
+	cRequest_->setLocation(Config::serverVec_[index].getLocations());
+    logger::debug("Done setting location.");
 }
 
 void	Client::executeRequest()
 {
-	cResponse_.executeRequest(activeDirectory_, cRequest_.getMethod(), *this);
+	cResponse_.executeRequest(activeDirectory_, cRequest_->getMethod(), *this);
 }
 
 void	Client::setUpResponse()
 {
-	cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
+	cResponse_ = HTTPResponse(cRequest_.value(), clientAddress_);
 }
 
 void    Client::prepareResponse()
@@ -74,6 +79,11 @@ void    Client::setServerError(bool err)
     server_error_ = err;
 }
 
+void    Client::setServerIndex(int index)
+{
+    server_idx_ = index;
+}
+
 std::string Client::getRequest(void) const
 {
     return request_;
@@ -96,7 +106,12 @@ std::string Client::getResponse(void) const
 
 HTTPParser	Client::getcParser(void) const
 {
-    return cRequest_;
+    return cRequest_.value();
+}
+
+bool	Client::getcParserHasValue(void) const
+{
+    return cRequest_.has_value(); 
 }
 
 HTTPResponse	Client::getcResponse(void) const
@@ -141,33 +156,44 @@ int Client::addResponse(const std::string output)
 }
 
 bool Client::isRequestComplete() // make this a void?
-{
-	logger::info("Request start");
-	// logger::trace("\n", request_);
+{  
+    // return false; // for testing
+    logger::info("Request start");
+	logger::trace("\n", request_);
 	logger::info("Request end");
-	size_t content_length_pos = request_.find("Content-Length");
+	size_t content_length_pos = request_.find("Content-Length"); // TODO: this should be case insensitive
 	if (content_length_pos == std::string::npos)
 	{
 		setRequestStatus(ERequestStatus::COMPLETE);
 		return true;
 	}
 	size_t	header_size = request_.find("\r\n\r\n") + 4;
-	size_t content_length = std::stoul(request_.substr(content_length_pos + 16));
-	//if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
-    logger::debug("In isRequestComplete finding a content_length of: ", content_length);
-	if ((request_.size() - header_size) == content_length)
-	{
-		setRStatus(EPlaceholder::BODY_RECEIVED);
-		setRequestStatus(ERequestStatus::COMPLETE);
+    size_t content_length;
+	try
+    {
+       content_length = std::stoul(request_.substr(content_length_pos + 15));
+    }
+    catch (std::exception &e)
+    {
+        logger::info("Invalid content_length header");
+        setRequestStatus(ERequestStatus::BAD_REQUEST);
 		return true;
-	}
-	else if ((request_.size() - header_size) > content_length)
-	{
-		// this is clearly a bad thing, so we should treat it as such
-		std::cerr << "request body exceeds size?" << std::endl;
-		setRequestStatus(ERequestStatus::BAD_REQUEST);
-		return false;
-	}
+    }
+    // if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
+    logger::debug("In isRequestComplete finding a content_length of: ", content_length);
+    logger::debug("The measured content length is currently ", request_.size() - header_size);
+    if ((request_.size() - header_size) == content_length)
+    {
+        setRStatus(EPlaceholder::BODY_RECEIVED);
+        setRequestStatus(ERequestStatus::COMPLETE);
+        return true;
+    }
+    else if ((request_.size() - header_size) > content_length || content_length > (size_t)Config::max_max_body_size)
+    {
+        logger::info("Request body is larger than its Content-Length indicates, or Content-Length is illegaly high.");
+        setRequestStatus(ERequestStatus::BAD_REQUEST);
+        return true;
+    }    
 	return false;
 }
 
@@ -176,7 +202,7 @@ void    Client::setStatusIdle()
     status_ = EClientStatus::IDLE;
 }
 
-void    Client::setStatusRecieving()
+void    Client::setStatusReceiving()
 {
     status_ = EClientStatus::RECEIVING;
 }
@@ -331,7 +357,7 @@ bool    Client::hasCGIRunning(void) const
     return cgi_.has_value();
 }
 
-void    Client::appendCGIResponse(std::string data)
+void    Client::appendCGIResponse(char *data)
 {
     cgi_->cgiResponse_ += data;
 }
