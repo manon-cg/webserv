@@ -150,7 +150,7 @@ bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string &body, std:
 			return false;
 		}
 		std::string line;
-		while (std::getline(page_file, line)) 
+		while (std::getline(page_file, line))
 			body += line += "\n";
 		return true;
 	}
@@ -251,7 +251,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 	}
 }
 
-void	handleChunkedRequest(Client& activeClient, std::string buffer) // todo: buffer should not be string
+void	handleChunkedRequest(Client& activeClient, const char* buffer, ssize_t bytesread) // todo: buffer should not be string
 {
 	size_t	scan_position;
 
@@ -262,14 +262,16 @@ void	handleChunkedRequest(Client& activeClient, std::string buffer) // todo: buf
 	}
 	else
 		scan_position = activeClient.getChunkedOffset();
-	if (!buffer.empty())
-		activeClient.appendToChunkedRequest(buffer);
-	logger::debug("Going to check if body is complete: '", activeClient.getChunkedRequest(), "'");
+	if (bytesread != 0)
+		activeClient.appendToChunkedRequest(buffer, bytesread);
+	scan_position -= 4;
+	logger::trace("Checking if chunked body is complete");
 	if (activeClient.getChunkedRequest().find("\r\n0\r\n\r\n", scan_position) != std::string::npos)
 	{
 		logger::debug("Found CRLF 0 double CRLF in chunked request.");
 		activeClient.setRStatus(EPlaceholder::BODY_RECEIVED);
 		activeClient.setRequestStatus(ERequestStatus::COMPLETE);
+		activeClient.setRequest(activeClient.getChunkedRequest());
 		return ;
 	}
 	size_t current_pos = activeClient.getChunkedRequest().size();
@@ -297,7 +299,7 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 	logger::debug("After status set, request in client is: ", activeClient.getRequest());
 	logger::debug("Chunked request in client: ", activeClient.getChunkedRequest());
 	activeClient.addChunk(activeClient.getRequest());
-	handleChunkedRequest(activeClient, ""); // should move this out eventually
+	// handleChunkedRequest(activeClient, ""); // should move this out eventually
 	return ;
 }
 
@@ -324,12 +326,12 @@ void handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
         server.removeClient(active_fd);
         return;
     }
- 	
+
 	// bytesread > 0 — pass raw bytes with explicit length, never as C-string
-	
+
 	// TODO: add a check to see if buffersize exceeds max size? -> // Config::max_max_body_size
 	// 	buffer[bytesread] = '\0'; // OLD
-	
+
 	if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
     {
         logger::debug("in handleclienteventin, request status default");
@@ -337,7 +339,9 @@ void handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
         checkIfRequestIsChunked(activeClient, activeClient.getRequest());
     }
     else if (activeClient.getRequestStatus() == ERequestStatus::CHUNKED)
-        handleChunkedRequest(activeClient, buffer); // TODO: implement bytesread as a param here as well
+	{
+        handleChunkedRequest(activeClient, buffer, bytesread);
+	}
 	else if (activeClient.getRequestStatus() == ERequestStatus::INCOMPLETE)
     {
         logger::debug("In handleclienteventin, request status incomplete");

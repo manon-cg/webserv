@@ -71,6 +71,7 @@ class Client
 		int			getServerFD(void) const;
 		std::string	getClientAddress(void) const;
 		int			getClientPort(void) const;
+		void		setRequest(std::string request);
 		std::string	getRequest(void) const;
 		void		setErrorResponse(std::string string);
 		std::string	getErrorResponse(void) const;
@@ -96,7 +97,7 @@ class Client
 		std::string	getChunkedRequest() const;
 		int			getChunkedOffset() const;
 		void		setChunkedOffset(int offset);
-		void		appendToChunkedRequest(std::string chunk);
+		void		appendToChunkedRequest(const char* chunk, ssize_t bytesread);
 		void		resetChunkedRequest();
 		void		addChunk(std::string chunk);
 

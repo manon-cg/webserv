@@ -31,6 +31,9 @@ bool HTTPParser::parse() noexcept
 		return false;
 	}
 
+	// logger::debug("");
+	// ft::printRaw(ft::getRaw(request_));
+
 	logger::trace("Parsing request line");
 	if (!parseRequestLine())
 	{
@@ -67,6 +70,9 @@ bool HTTPParser::parse() noexcept
 		message_body_ = "";
 		return false;
 	}
+
+	// logger::debug("");
+	// ft::printRaw(ft::getRaw(message_body_));
 
 	// logger::debug("");
 	// ft::printRaw(ft::getRaw(request_));
