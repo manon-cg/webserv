@@ -24,8 +24,13 @@ void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
     if (!cRequest_->parse())
-		return ; // add error return, because that's just the nice thing to do
+    {
+        logger::debug("Failed to parse.");
+        return ; // add error return, because that's just the nice thing to do
+    }
+    logger::debug("Setting location.");
 	cRequest_->setLocation(Config::serverVec_[index].getLocations());
+    logger::debug("Done setting location.");
 }
 
 void	Client::executeRequest()
@@ -163,22 +168,32 @@ bool Client::isRequestComplete() // make this a void?
 		return true;
 	}
 	size_t	header_size = request_.find("\r\n\r\n") + 4;
-	size_t content_length = std::stoul(request_.substr(content_length_pos + 16));
-	//if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
+    size_t content_length;
+	try
+    {
+       content_length = std::stoul(request_.substr(content_length_pos + 15));
+    }
+    catch (std::exception &e)
+    {
+        logger::info("Invalid content_length header");
+        setRequestStatus(ERequestStatus::BAD_REQUEST);
+		return true;
+    }
+    // if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
     logger::debug("In isRequestComplete finding a content_length of: ", content_length);
     logger::debug("The measured content length is currently ", request_.size() - header_size);
-	if ((request_.size() - header_size) == content_length)
-	{
-		setRStatus(EPlaceholder::BODY_RECEIVED);
-		setRequestStatus(ERequestStatus::COMPLETE);
-		return true;
-	}
-	else if ((request_.size() - header_size) > content_length || content_length > (size_t)Config::max_max_body_size)
-	{
-		logger::info("Request body is larger than its Content-Length indicates, or Content-Length is illegaly high.");
-		setRequestStatus(ERequestStatus::BAD_REQUEST);
-		return true;
-	}
+    if ((request_.size() - header_size) == content_length)
+    {
+        setRStatus(EPlaceholder::BODY_RECEIVED);
+        setRequestStatus(ERequestStatus::COMPLETE);
+        return true;
+    }
+    else if ((request_.size() - header_size) > content_length || content_length > (size_t)Config::max_max_body_size)
+    {
+        logger::info("Request body is larger than its Content-Length indicates, or Content-Length is illegaly high.");
+        setRequestStatus(ERequestStatus::BAD_REQUEST);
+        return true;
+    }    
 	return false;
 }
 

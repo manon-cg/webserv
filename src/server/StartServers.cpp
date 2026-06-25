@@ -349,7 +349,9 @@ void handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
     if (activeClient.getRequestStatus() == ERequestStatus::COMPLETE)
     {
         activeClient.parseRequest(server.getServerIndex());
+		logger::debug("Going to set up response.");
         activeClient.setUpResponse();
+		logger::debug("Going to execute request.");
         activeClient.executeRequest();
 
         if (activeClient.getClientStatus() == EClientStatus::PROCESSING)
