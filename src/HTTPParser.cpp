@@ -64,6 +64,7 @@ bool HTTPParser::parse() noexcept
 		// ft::printRaw(ft::getRaw(message_body_));
 		logger::error("Malformed Message Body");
 		message_error_ = "Request body could not be read properly.";
+		message_body_ = "";
 		return false;
 	}
 
@@ -289,7 +290,6 @@ bool HTTPParser::validateFieldLines() noexcept
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}
-
 	std::string_view hostname_sv = host_values.at(0).substr(hostname_start, hostname_len);
 	if (hostname_sv != Config::serverVec_[server_idx_].getHostname())
 	{
@@ -297,8 +297,21 @@ bool HTTPParser::validateFieldLines() noexcept
 		return false;
 	}
 
-	logger::trace("Hostname survived");
-	// Figure out what the message body is
+	std::size_t port_start = hostname_start + hostname_len + 1;
+	std::size_t port_len = host_values.at(0).size() - port_start;
+	std::string_view port_sv = host_values.at(0).substr(port_start, port_len);
+	int port;
+	auto [port_ptr, port_error] = std::from_chars(port_sv.begin(), port_sv.end(), port);
+	if (port_error != std::errc() || port_ptr != port_sv.end() || port != Config::serverVec_[server_idx_].getListen())
+	{
+		logger::error("Malformed port_sv: ", port_sv);
+		if (port != Config::serverVec_[server_idx_].getListen())
+		{
+			logger::error("Expected ", Config::serverVec_[server_idx_].getListen(), ", got ", port);
+		}
+		return false;
+	}
+
 	// Transfer-Encoding takes precedence over Content-Length if both are provided.
 	auto content_length = field_line_map_.find("Content-Length");
 	auto transfer_encoding = field_line_map_.find("Transfer-Encoding");
@@ -351,8 +364,7 @@ bool HTTPParser::validateFieldLines() noexcept
 
 bool HTTPParser::parseMessageBody() noexcept
 {
-	const std::size_t message_body_start =
-		request_line_.size() + field_line_.size() + HTTPRules::CRLF_LEN * 2;
+	const std::size_t message_body_start = request_line_.size() + field_line_.size() + HTTPRules::CRLF_LEN * 2;
 	switch (e_message_body_type_)
 	{
 		case EMessageBody::NONE: message_body_ = ""; break;
@@ -400,7 +412,10 @@ bool HTTPParser::parseContentLengthBody() noexcept
 		e_status_code_ = EHTTPStatusCode::CONTENT_TOO_LARGE;
 		return false;
 	}
-	if (message_body_.length() < content_length_) return false;
+	if (message_body_.length() < content_length_)
+	{
+		return false;
+	}
 
 	return true;
 }
