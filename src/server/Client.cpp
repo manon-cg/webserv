@@ -84,6 +84,11 @@ void    Client::setServerIndex(int index)
     server_idx_ = index;
 }
 
+void Client::setRequest(std::string request)
+{
+	request_ = request;
+}
+
 std::string Client::getRequest(void) const
 {
     return request_;
@@ -111,7 +116,7 @@ HTTPParser	Client::getcParser(void) const
 
 bool	Client::getcParserHasValue(void) const
 {
-    return cRequest_.has_value(); 
+    return cRequest_.has_value();
 }
 
 HTTPResponse	Client::getcResponse(void) const
@@ -156,7 +161,7 @@ int Client::addResponse(const std::string output)
 }
 
 bool Client::isRequestComplete() // make this a void?
-{  
+{
     // return false; // for testing
     logger::info("Request start");
 	logger::trace("\n", request_);
@@ -193,7 +198,7 @@ bool Client::isRequestComplete() // make this a void?
         logger::info("Request body is larger than its Content-Length indicates, or Content-Length is illegaly high.");
         setRequestStatus(ERequestStatus::BAD_REQUEST);
         return true;
-    }    
+    }
 	return false;
 }
 
@@ -241,9 +246,10 @@ void	Client::setChunkedOffset(int offset)
 {
 	requestChunked_.offset_ = offset;
 }
-void	Client::appendToChunkedRequest(std::string chunk)
+void	Client::appendToChunkedRequest(const char* chunk, ssize_t bytesread)
 {
-	requestChunked_.request_ += chunk;
+	logger::debug("Appending ", bytesread, " bytes of'\n" BG_CYAN, chunk, RESET "\n'to'\n" BG_BLUE, requestChunked_.request_, RESET "\n'");
+	requestChunked_.request_.append(chunk, bytesread);
 }
 
 void	Client::resetChunkedRequest()
@@ -273,15 +279,14 @@ ERequestStatus Client::getResponseStatus(void) const
 
 void Client::setRequestStatus(ERequestStatus status)
 {
-	logger::trace("Request marked as: ", toString(status));
-    reqStatus_ = status;
-    logger::debug("Request has been marked as ", (int)status);
+	reqStatus_ = status;
+	logger::trace("Request marked as: ", toString(reqStatus_));
 }
 
 void Client::setResponseStatus(ERequestStatus status)
 {
-	logger::trace("Setting response status to: ", toString(status));
 	repStatus_ = status;
+	logger::trace("Response marked as: ", toString(repStatus_));
 }
 
 void	Client::setRStatus(EPlaceholder	status)

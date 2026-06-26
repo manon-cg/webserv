@@ -62,9 +62,12 @@ std::string toString(ERequestStatus code) noexcept
 
 	switch (code)
 	{
+		case ERequestStatus::DEFAULT: return "DEFAULT"s;
 		case ERequestStatus::COMPLETE: return "COMPLETE"s;
 		case ERequestStatus::INCOMPLETE: return "INCOMPLETE"s;
+		case ERequestStatus::CHUNKED: return "CHUNKED"s;
 		case ERequestStatus::TIMEOUT: return "TIMEOUT"s;
+		case ERequestStatus::BAD_REQUEST: return "BAD REQUEST"s;
 		default: break;
 	}
 	return "Unknown Request status"s;
