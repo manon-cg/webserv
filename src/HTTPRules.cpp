@@ -645,13 +645,12 @@ namespace HTTPRules
 		const std::size_t content_type_start = 0;
 		const std::size_t content_type_len = colon_pos - content_type_start;
 		const std::string_view content_type_sv = sv.substr(content_type_start, content_type_len);
-
 		if (!ft::ciEqual(content_type_sv, "Content-Type"))
 		{
 			logger::error("Malformed Content-Type header: ", content_type_sv);
 			return false;
 		}
-		logger::debug("MADE IT HERE 1");
+
 		const std::size_t crlf_pos = sv.find("\r\n", colon_pos);
 		if (crlf_pos == std::string_view::npos)
 		{
@@ -694,7 +693,7 @@ namespace HTTPRules
 		const std::string_view status_str_sv = sv.substr(status_str_start, status_str_len);
 		if (status_str_sv != "Status:")
 		{
-			logger::error("Expected 'Status:', got: ", status_str_sv);
+			logger::error("Expected 'Status:', got: '", status_str_sv, "'");
 			return false;
 		}
 
@@ -820,7 +819,6 @@ namespace HTTPRules
 	 */
 	bool isGenericField(std::string_view sv) noexcept
 	{
-		logger::debug("Checking isGenericField for: ", sv);
 		const std::size_t colon_pos = sv.find(':');
 		if (colon_pos == std::string_view::npos)
 		{
@@ -890,8 +888,8 @@ namespace HTTPRules
 	 */
 	bool isMediaType(std::string_view sv) noexcept
 	{
-		std::cerr << "Media type being checked: '" << sv << "'\n";
-		std::cerr << "Length: " << sv.length() << "\n";
+		sv = ft::trim(sv, " \t");
+
 		const std::size_t slash_pos = sv.find('/');
 		if (slash_pos == std::string_view::npos)
 		{
