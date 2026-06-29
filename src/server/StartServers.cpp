@@ -299,7 +299,6 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 	logger::debug("After status set, request in client is: ", activeClient.getRequest());
 	logger::debug("Chunked request in client: ", activeClient.getChunkedRequest());
 	activeClient.addChunk(activeClient.getRequest());
-	// handleChunkedRequest(activeClient, ""); // should move this out eventually
 	return ;
 }
 

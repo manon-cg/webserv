@@ -268,6 +268,7 @@ void	Client::addChunk(std::string chunk)
 	logger::debug("Now trying to add chunk to requestChunked_.request_");
     logger::debug("Current request_: ", requestChunked_.request_);
     requestChunked_.request_  += chunk;
+    logger::debug("After adding, current request_: ", requestChunked_.request_);
 }
 
 ERequestStatus Client::getRequestStatus(void) const

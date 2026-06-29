@@ -46,3 +46,9 @@ echo -e "GET /kapouet/divide_by_zero.py HTTP/1.1\r\nHost: localhost:8080\r\n\r\n
 ./webserv configs/redirect.conf
 # See that the page is redirected
 Instead of a nc command, open Brave and go to http://localhost:8080/old/animal.jpeg
+
+
+#### Double server test by running:
+./webserv configs/eval.conf
+in one browser, go to: http://localhost:8081/loc/animal.jpeg
+in another: http://localhost:8080/ (index page) and http://localhost:8080/loc/animal.jpeg (invalid, because different server config)
