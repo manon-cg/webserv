@@ -1,0 +1,48 @@
+#### Test the standard GET/POST/DELETE by running:
+./webserv config/eval.conf
+# Successful GET request for an index file
+echo -e "GET / HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Successful GET request for an autoindex
+echo -e "GET /bad_upload_path HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Successful GET request for a specific file
+echo -e "GET /bad_upload_path/refresh.html HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Unsuccessful GET request - 404
+echo -e "GET /nonexistent.html HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Unsuccessful GET request - 405
+echo -e "GET /no_allowances HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Successful POST request
+echo -e "POST /do_anything HTTP/1.1\r\ncontent-length:22\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+
+# Successful DELETE request --> NOTE: replace <location from prev>
+echo -e "DELETE /do_anything/<location from prev> HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Unsuccessful POST request - 404
+echo -e "POST /bad_upload_path HTTP/1.1\r\ncontent-length:22\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+
+# Unsuccessful POST request - 405
+echo -e "POST /no_allowances HTTP/1.1\r\ncontent-length:22\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+
+#### Test the CGI commands by running:
+./webserv configs/cgitest.conf
+# Successful GET CGI
+echo -e "GET /kapouet/hello.py HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Successful POST CGI
+echo -e "POST /kapouet/goodbye.py HTTP/1.1\r\ncontent-length:21\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+
+# Unsuccessful CGI (eternal loop) -> also demonstrates setting custom error pages in config
+echo -e "GET /kapouet/infinite_loop.py HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+# Unsuccessful CGI (bad script) -> also demonstrates setting custom error pages in config
+echo -e "GET /kapouet/divide_by_zero.py HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
+
+
+#### Test redirects by running:
+./webserv configs/redirect.conf
+# See that the page is redirected
+Instead of a nc command, open Brave and go to http://localhost:8080/old/animal.jpeg

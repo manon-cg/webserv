@@ -495,7 +495,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 
 void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 {
-	logger::info("handleGet Start");
+	// logger::info("handleGet Start");
 	logger::trace("From handleGet trying to GET: ", request_target_);
 
 	// determine if this is CGI
@@ -561,11 +561,7 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 	// store content type for response
 	content_type_ = ft::getContentTypeFromExtension(target_extension);
 	logger::debug("Content type in handleGET currently stored as: ", content_type_);
-
-	// TODO: not important, but response_body_ will sometimes print stuff that wrecks the terminal output
-	// Remove later or fix the issue.
-	// std::cout << "resopnsebody at the end of GET: " << "\n";
-	logger::info("handleGet End");
+	// logger::info("handleGet End");
 }
 
 /** Execute POST requests - currently specifically for CGI tests, but should
@@ -626,8 +622,7 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	}
 
 	int i = 0;
-	while (i < 10) // TODO: do we want to try more than 10 times? there are 2.6*10^29 possible strings so even twice
-				   // seems preposterous
+	while (i < 10)
 	{
 		// generate new file with 16 random characters as title
 		std::string file_name = ft::generateUUID();
