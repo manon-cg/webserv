@@ -1754,7 +1754,7 @@ namespace HTTPRules
 	 */
 	bool isPchar(std::string_view sv) noexcept
 	{
-		if (sv.length() != 3 && isPctEncoded(sv)) return true;
+		if (sv.length() == 3 && isPctEncoded(sv)) return true;
 
 		return isPcharChar(static_cast<unsigned char>(sv.front()));
 	}
@@ -1774,7 +1774,6 @@ namespace HTTPRules
 	{
 		if (sv.length() != 3)
 		{
-			logger::error("Expected 3 characters, got length ", sv.length());
 			return false;
 		}
 
@@ -1783,7 +1782,6 @@ namespace HTTPRules
 		const unsigned char chr2 = static_cast<unsigned char>(sv[2]);
 		if (!(chr0 == '%' && isHEXDIG(chr1) && isHEXDIG(chr2)))
 		{
-			logger::error("Invalid sequence: ", sv);
 			return false;
 		}
 		return true;
@@ -2174,6 +2172,9 @@ namespace HTTPRules
 		return true;
 	}
 
+	/**
+	 * ABNF: `Content-Length = 1*DIGIT`
+	 */
 	bool isContentLength(std::string_view sv) noexcept
 	{
 		if (sv.empty())
