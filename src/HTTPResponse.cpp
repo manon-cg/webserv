@@ -45,10 +45,7 @@ HTTPResponse::HTTPResponse(HTTPParser parser, std::string clientAddress)
 	if (valid_location_) request_location_ = parser.getLocation();
 	server_idx_ = parser.getServerIdx();
 	storeQueryString(parser.getRequestTarget());
-	status_code_from_parser_ = parser.getStatusCode();
-	e_status_code_ = status_code_from_parser_; // TODO: this can be handled
-	// a little differently if we want to have a separate route for response construction
-	// based on status_code_?
+	e_status_code_ = parser.getStatusCode();
 	request_method_ = parser.getMethod();
 	request_body_ = parser.getMessageBody();
 	request_field_line_map_ = parser.getFieldLineMap();
@@ -128,9 +125,6 @@ int HTTPResponse::buildResponseBody()
 /** Function that takes the existing CGI output, parses it to check which
  * headers / status code it already contains, and stores a proper complete
  * response in the response_ variable.
- *
- * TODO: there are probably situations of CGI failure where we would skip this
- * and just serve an error page instead. Make sure that's properly led to in buildResponse()
  * TODO: if this stays one function, cgi_headers & cgi_body don't need to be class vars
  */
 int HTTPResponse::buildCgiResponse(Client& activeClient)
@@ -142,9 +136,9 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	{
 		logger::info("CGI response is not well-formatted.\n");
 		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		return -1;
+		return (int)EReturnValues::FAILURE_FATAL;
 	}
-	// std::cout << "Made it through 'isdocumentresponse'!\n";
+	logger::info("CGI response is well-formatted according to isDocumentResponse().\n");
 
 	std::cout << "cgiStream holds : " << cgiStream.str() << std::endl;
 	while (std::getline(cgiStream, line))
@@ -162,8 +156,8 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 		// std::cout << "NAME: '" << field_name << "' & content '" << field_value << "'\n";
 		if (cgi_headers_.find(field_name) != cgi_headers_.end())
 		{
-			std::cerr << "ERROR: CGI response contains multiple headers for " << field_name << ".\n";
-			return -1;
+			logger::error("CGI response contains multiple headers for ", field_name);
+			return (int)EReturnValues::FAILURE_FATAL;
 		}
 		cgi_headers_.insert({field_name, field_value});
 	}
@@ -177,11 +171,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 			cgi_body_ = activeClient.getCGIResponse().substr(double_clrf_pos);
 	}
 	else
-	{
-		// std::cerr << "line contains: '" << line << "'\n";
-		std::cerr << "Invalid CGI response!\n";
-		return -1; // TODO: decide what to do with invalid cgi responses outside
-	}
+		return (int)EReturnValues::FAILURE_FATAL;
 	// check out "status" header -> use to build first line of the response
 	auto it = cgi_headers_.find("status"); // case insensitive!!
 	if (it != cgi_headers_.end())
@@ -200,7 +190,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	// then the body
 	response_ += "\r\n";
 	response_ += cgi_body_; // does this need another \r\n at the end?
-	return 0;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /** Searches for the location to be redirected to, then returns a string
@@ -246,9 +236,9 @@ void HTTPResponse::buildResponse(Client& activeClient)
 	{
 		if (activeClient.getServerError())
 			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		else if (buildCgiResponse(activeClient) == -1)
+		else if (buildCgiResponse(activeClient) == (int)EReturnValues::FAILURE_FATAL)
 		{
-			std::cerr << "Error: failed to build CGI response from CGI output\n";
+			logger::error("Failed to build CGI response from CGI output");
 			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		}
 		else
@@ -390,8 +380,6 @@ void HTTPResponse::updateRequestTarget(std::string locationName)
  * server or location, and if so execute it. */
 void HTTPResponse::executeRequest(std::string active_directory, EMethod e_method, Client& activeClient)
 {
-	// TODO: add a check to see if the parser already set a status code!
-	// if so: probably don't need to try execution
 	logger::trace("Checking if a status code was already set.");
 	if (http::error_status_codes.contains(e_status_code_)) return;
 	if (!checkIfMethodAllowed(e_method))
@@ -664,7 +652,6 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 			return;
 		}
 		outfile << request_body_;
-		// TODO: any other relevant info from headers that should be put in the file?
 		created_post_ = new_file_path;
 		created_post_ = "/" + created_post_;
 		e_status_code_ = EHTTPStatusCode::CREATED;
