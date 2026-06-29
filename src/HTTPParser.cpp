@@ -22,8 +22,6 @@ HTTPParser::HTTPParser()
 
 bool HTTPParser::parse() noexcept
 {
-	logger::info("Parse Request Start");
-
 	if (!HTTPRules::isHTTPMessage(request_))
 	{
 		logger::error("Malformed HTTP Message");
@@ -77,7 +75,6 @@ bool HTTPParser::parse() noexcept
 	// logger::debug("");
 	// ft::printRaw(ft::getRaw(request_));
 
-	logger::info("Parse Request End");
 	return true;
 }
 
@@ -98,14 +95,10 @@ bool HTTPParser::extractMethod() noexcept
 	{
 		e_method_ = supported_methods_it->second;
 	}
-	else if (http::unsupported_methods.count(method_str))
-	{
-		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
-		return false;
-	}
 	else
 	{
-		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
+		logger::error("Method not allowed: ", method_str);
+		e_status_code_ = EHTTPStatusCode::METHOD_NOT_ALLOWED;
 		return false;
 	}
 
@@ -119,16 +112,13 @@ bool HTTPParser::extractRequestTarget() noexcept
 
 	const std::size_t request_target_start = first_space_pos + 1;
 	const std::size_t request_target_len = second_space_pos - request_target_start - 1;
-
 	if (request_target_len > static_cast<std::size_t>(Config::uri_limit))
 	{
+		logger::error("Request target length above limit: ", request_target_len, " > ", Config::uri_limit);
 		e_status_code_ = EHTTPStatusCode::URI_TOO_LONG;
 		return false;
 	}
-
 	request_target_ = request_line_.substr(request_target_start, request_target_len);
-
-	logger::debug("Request target: ", request_target_);
 
 	return true;
 }
@@ -139,8 +129,9 @@ bool HTTPParser::extractHTTPVersion() noexcept
 	const std::size_t http_version_start = second_space_pos;
 	const std::size_t http_version_len = request_line_.length() - http_version_start;
 	http_version_ = request_line_.substr(http_version_start, http_version_len);
-	if (!http::supported_http_versions.count(http_version_))
+	if (!http::supported_http_versions.contains(http_version_))
 	{
+		logger::error("Http version not supported: ", http_version_);
 		e_status_code_ = EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED;
 		return false;
 	}
@@ -153,13 +144,16 @@ bool HTTPParser::parseFieldLine() noexcept
 	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
 	const std::size_t field_line_start = request_line_.length() + HTTPRules::CRLF_LEN;
 	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + HTTPRules::CRLF_LEN;
-	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
-
-	if (field_line_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
+	if (field_line_len > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 	{
+		logger::error("Total field line length above limit: ",
+					  field_line_.length(),
+					  " > ",
+					  Config::serverVec_[server_idx_].getClientMaxBodySize());
 		e_status_code_ = EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE;
 		return false;
 	}
+	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
 	// Reserve memory in advance.
 	const std::size_t crlf_count = ft::countOccurrences(field_line_, "\r\n");
@@ -176,7 +170,7 @@ bool HTTPParser::parseFieldLine() noexcept
 		const std::string_view field_name = field_line_.substr(field_name_start, field_name_len);
 
 		// Some field-name definitions must be unique. So we error if it's already stored.
-		if (http::unique_fields.count(field_name) && field_line_map_.count(field_name))
+		if (http::unique_fields.contains(field_name) && field_line_map_.contains(field_name))
 		{
 			logger::error(field_name, " is not a unique field");
 			e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
@@ -194,10 +188,11 @@ bool HTTPParser::parseFieldLine() noexcept
 		// Using a case-insensitive string check, as `Content-Type` can be in any case.
 		if (ft::ciEqual(field_name, "Content-Type"))
 		{
+			const std::string_view field_value_trimmed = ft::trim(field_value, " \t");
 			// Value of Content-Type has special rules.
-			if (!HTTPRules::isContentType(ft::trim(field_value, " \t")))
+			if (!HTTPRules::isContentType(field_value_trimmed))
 			{
-				logger::error("Content-Type is malformed");
+				logger::error("Content-Type is malformed: '", field_value_trimmed, "'");
 				e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 				return false;
 			}
@@ -276,6 +271,7 @@ bool HTTPParser::validateFieldLines() noexcept
 	{
 		if (!field_line_map_.contains(field))
 		{
+			logger::error("Missing ", field, " as a field");
 			e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 			return false;
 		}
@@ -285,6 +281,7 @@ bool HTTPParser::validateFieldLines() noexcept
 	auto host_values = host_header->second;
 	if (host_values.size() != 1)
 	{
+		logger::error("Expected Host value of size 1, got: ", host_values.size());
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}
@@ -293,12 +290,14 @@ bool HTTPParser::validateFieldLines() noexcept
 	std::size_t hostname_len = host_values.at(0).find(':', hostname_start);
 	if (hostname_len == std::string_view::npos)
 	{
+		logger::error("Host missing field value");
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}
 	std::string_view hostname_sv = host_values.at(0).substr(hostname_start, hostname_len);
 	if (hostname_sv != Config::serverVec_[server_idx_].getHostname())
 	{
+		logger::error("Expected ", Config::serverVec_[server_idx_].getHostname(), ", got: ", hostname_sv);
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}
@@ -313,7 +312,7 @@ bool HTTPParser::validateFieldLines() noexcept
 		logger::error("Malformed port_sv: ", port_sv);
 		if (port != Config::serverVec_[server_idx_].getListen())
 		{
-			logger::error("Expected ", Config::serverVec_[server_idx_].getListen(), ", got ", port);
+			logger::error("Expected ", Config::serverVec_[server_idx_].getListen(), ", got: ", port);
 		}
 		return false;
 	}
@@ -328,6 +327,14 @@ bool HTTPParser::validateFieldLines() noexcept
 		const auto& te_value = transfer_encoding->second;
 		if (!(te_value.size() == 1 && ft::ciEqual(te_value.at(0), "chunked")))
 		{
+			if (te_value.size() != 1)
+			{
+				logger::error("Expected Transfer-Encoding of size 1, got: ", te_value.size());
+			}
+			if (!ft::ciEqual(te_value.at(0), "chunked"))
+			{
+				logger::error("Expected chunked, got: ", te_value.at(0));
+			}
 			e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 			return false;
 		}
@@ -338,6 +345,14 @@ bool HTTPParser::validateFieldLines() noexcept
 		const auto& cl_value = content_length->second;
 		if (!(cl_value.size() == 1 && HTTPRules::isContentLength(cl_value.at(0))))
 		{
+			if (cl_value.size() != 1)
+			{
+				logger::error("Expected Content-Length of size 1, got: ", cl_value.size());
+			}
+			if (!HTTPRules::isContentLength(cl_value.at(0)))
+			{
+				logger::error("Expected only digits, got: ", cl_value.at(0));
+			}
 			e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 			return false;
 		}
@@ -351,16 +366,16 @@ bool HTTPParser::validateFieldLines() noexcept
 		return true;
 	}
 
-	logger::trace("Checking Content-Type");
 	auto content_type = field_line_map_.find("Content-Type");
 	if (content_type == field_line_map_.end())
 	{
+		logger::error("Missing Content-Type");
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}
 	if (!http::supported_content_types.count(content_type->second.at(0)))
 	{
-		logger::info("Setting status to 415 in parser based on provided content-type.");
+		logger::error("Unsupported media type: ", content_type->second.at(0));
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 		return false;
 	}
@@ -398,10 +413,11 @@ bool HTTPParser::parseMessageBody() noexcept
 			logger::debug("Parsing chunked message body.");
 			return parseChunkedBody();
 		}
-		default: break;
+		default:
+			logger::fatal("Unhandled Body type");
+			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+			break;
 	}
-	logger::fatal("Unhandled Body type");
-	e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 	return false;
 }
 
@@ -415,11 +431,16 @@ bool HTTPParser::parseContentLengthBody() noexcept
 {
 	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
 	{
+		logger::error("Message body size above limit: ",
+					  message_body_.length(),
+					  " > ",
+					  Config::serverVec_[server_idx_].getClientMaxBodySize());
 		e_status_code_ = EHTTPStatusCode::CONTENT_TOO_LARGE;
 		return false;
 	}
 	if (message_body_.length() < content_length_)
 	{
+		logger::error("Message body missing data. Expected ", content_length_, " got: ", message_body_.length());
 		return false;
 	}
 
@@ -430,6 +451,7 @@ bool HTTPParser::parseChunkedBody() noexcept
 {
 	if (!HTTPRules::isChunkedBody(message_body_))
 	{
+		logger::error("Message body is not a chunked body");
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}

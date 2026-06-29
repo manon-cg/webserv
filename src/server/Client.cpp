@@ -23,11 +23,14 @@ Client::~Client()
 void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
+	logger::info("Parse Request Start");
     if (!cRequest_->parse())
     {
+		logger::info("Parse Request End");
         logger::debug("Failed to parse.");
         return ; // add error return, because that's just the nice thing to do
     }
+	logger::info("Parse Request End");
     logger::debug("Setting location.");
 	cRequest_->setLocation(Config::serverVec_[index].getLocations());
     logger::debug("Done setting location.");
@@ -163,9 +166,9 @@ int Client::addResponse(const std::string output)
 bool Client::isRequestComplete() // make this a void?
 {
     // return false; // for testing
-    logger::info("Request start");
-	logger::trace("\n", request_);
-	logger::info("Request end");
+    // logger::info("Request start");
+	// logger::trace("\n", request_);
+	// logger::info("Request end");
 	size_t content_length_pos = request_.find("Content-Length"); // TODO: this should be case insensitive
 	if (content_length_pos == std::string::npos)
 	{
