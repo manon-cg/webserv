@@ -127,8 +127,6 @@ int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverL
 /** Parse the return by storing the status code and new URL in a pair. */
 int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &objReturn)
 {
-	// std::cout << "RETURN STRING TO PARSE: '" << str << "'\n";
-
 	std::istringstream	strStream(str);
 	std::string			code;
 	std::string			rest;
@@ -140,7 +138,7 @@ int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &ob
 	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
 
 	rest = ft::trim(rest, " \n\t\r\v\f");
-	if (*endPtr != 0 || codeInt < 0)
+	if (*endPtr != 0 || (codeInt != 301 && codeInt != 302 && codeInt != 307 && codeInt != 308))
 	{
 		std::cerr << "Config file error: " << code
 		          << " is not an acceptable status code for return.\n";

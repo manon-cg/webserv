@@ -10,6 +10,10 @@ std::string toString(EHTTPStatusCode code) noexcept
 		case EHTTPStatusCode::OK: return "200 OK"s;
 		case EHTTPStatusCode::CREATED: return "201 Created"s;
 		case EHTTPStatusCode::NO_CONTENT: return "204 No Content"s;
+		case EHTTPStatusCode::MOVED_PERMANENTLY: return "301 Moved Permanently"s;
+		case EHTTPStatusCode::FOUND: return "302 Found"s;
+		case EHTTPStatusCode::TEMPORARY_REDIRECT: return "307 Temporary Redirect"s;
+		case EHTTPStatusCode::PERMANENT_REDIRECT: return "308 Permanent Redirect"s;
 		case EHTTPStatusCode::BAD_REQUEST: return "400 Bad Request"s;
 		case EHTTPStatusCode::UNAUTHORIZED: return "401 Unauthorized"s;
 		case EHTTPStatusCode::FORBIDDEN: return "403 Forbidden"s;
@@ -67,4 +71,37 @@ std::string toString(ERequestStatus code) noexcept
 		default: break;
 	}
 	return "Unknown Request status"s;
+}
+
+EHTTPStatusCode toStatusCode(int number) noexcept
+{
+	using namespace std::string_literals;
+
+	switch (number)
+	{
+		case 200: return EHTTPStatusCode::OK;
+		case 201: return EHTTPStatusCode::CREATED;
+		case 204: return EHTTPStatusCode::NO_CONTENT;
+		case 301: return EHTTPStatusCode::MOVED_PERMANENTLY;
+		case 302: return EHTTPStatusCode::FOUND;
+		case 307: return EHTTPStatusCode::TEMPORARY_REDIRECT;
+		case 308: return EHTTPStatusCode::PERMANENT_REDIRECT;
+		case 400: return EHTTPStatusCode::BAD_REQUEST;
+		case 401: return EHTTPStatusCode::UNAUTHORIZED;
+		case 403: return EHTTPStatusCode::FORBIDDEN;
+		case 404: return EHTTPStatusCode::NOT_FOUND;
+		case 405: return EHTTPStatusCode::METHOD_NOT_ALLOWED;
+		case 408: return EHTTPStatusCode::REQUEST_TIMEOUT;
+		case 413: return EHTTPStatusCode::CONTENT_TOO_LARGE;
+		case 414: return EHTTPStatusCode::URI_TOO_LONG;
+		case 415: return EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
+		case 418: return EHTTPStatusCode::IM_A_TEAPOT;
+		case 431: return EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE;
+		case 500: return EHTTPStatusCode::INTERNAL_SERVER_ERROR;
+		case 501: return EHTTPStatusCode::NOT_IMPLEMENTED;
+		case 505: return EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED;
+		default: break;
+	}
+	logger::error("Missing status code int");
+	return EHTTPStatusCode::BAD_REQUEST;
 }

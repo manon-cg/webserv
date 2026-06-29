@@ -41,7 +41,8 @@ The following directives are implemented:
 - Upload path ("upload_path" <full path>")
 - Supported cgi types  ("cgi <extension> <path to executable>"); only in a location, not in the server context
 - Allowed methods ("allow_methods [METHOD 1] [METHOD 2] [METHOD 3]")
-- Redirection from one location to another ("return <status code> <new location>"); chaining redirects is not allowed
+- Redirection from one location to another ("return <status code> <new location>"); chaining redirects is not allowed, and the status code must be a redirect status
+code (301, 302, 307, 308)
 - Index page ("index <index file>")
 
 All request headers will be sent to CGI, but for non-CGI implementation, the following
