@@ -30,7 +30,8 @@ specific locations within the server.
 The config file should be filled in in a case-sensitive manner. 
 Multiple servers can be included by writing multiple server contexts (server { … directives … }).
 Each server is allowed to contain multiple location contexts (location /locationname { … directives … }).
-Other contexts are not allowed.
+Other contexts are not allowed. Generally, an invalid value for an existing directive
+sets that directive to its default value. An invalid directive will invalidate the entire config file.
 The following directives are implemented:
 - Port ("listen <port number>")
 - Hostname ("hostname <hostname>")

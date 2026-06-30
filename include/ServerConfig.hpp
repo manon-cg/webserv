@@ -39,7 +39,7 @@ class ServerConfig
 
 		// parsing round 1
 		int parseServer(std::ifstream& configFile, std::string& remainder);
-		int parseLine(std::string serverLine);
+		int parseLine(std::string server_line);
 		int handleRemains(std::string remainder);
 		int parseListenPort(std::string str, int& objListen);
 

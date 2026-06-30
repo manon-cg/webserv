@@ -1,5 +1,6 @@
 #include "ServerConfig.hpp"
 #include "config_parsing.hpp"
+#include "logger.hpp"
 #include "ft.hpp"
 #include <bits/stdc++.h> // for stringstream
 #include <expected>
@@ -11,25 +12,21 @@
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
  */
-int ServerConfig::parseLine(std::string serverLine)
+int ServerConfig::parseLine(std::string server_line)
 {
-	// std::cout << "now trying to parse: " << serverLine << "\n";
-
 	// split into name & option (content)
-	std::string        directiveName;
-	std::string        directiveContent;
-	std::istringstream serverLineStream(serverLine);
+	std::string directiveName;
+	std::string directiveContent;
+	std::istringstream server_lineStream(server_line);
 
-	serverLineStream >> directiveName;
-	std::getline(serverLineStream, directiveContent, '\0');
-	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
+	server_lineStream >> directiveName;
+	std::getline(server_lineStream, directiveContent, '\0');
 
 	// compare name to list of options and end with an index of the directive
 	auto directive = directivesServ.find(directiveName);
 	if (directive == directivesServ.end())
 	{
-		std::cout << "Config file error: no known directive '"
-				  << directiveName << "' in location context.\n";
+		logger::warn("Config file error: no known directive '", directiveName, "' in location context.");
 		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	directiveContent = ft::trim(directiveContent, " \n\t\r\v\f");
@@ -48,9 +45,7 @@ int ServerConfig::parseLine(std::string serverLine)
 			if (parseMaxSize(directiveContent, client_max_body_size_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			break;
-		case EServerDirectives::ERROR_PAGE:
-			parseErrorPages(directiveContent, error_pages_);
-			break;
+		case EServerDirectives::ERROR_PAGE: parseErrorPages(directiveContent, error_pages_); break;
 		case EServerDirectives::HOSTNAME:
 			if (parseSingleStringDirective(directiveContent, "hostname", hostname_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
@@ -68,12 +63,12 @@ int ServerConfig::parseLine(std::string serverLine)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			break;
 		case EServerDirectives::UPLOAD_PATH:
-			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_)
+				!= (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			break;
 		default:
-			std::cerr << "Config file error: no known directive '"
-					  << directiveName << "' in server context.\n";
+			logger::warn("Config file error: no known directive '", directiveName, "' in server context.");
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
@@ -87,28 +82,22 @@ int ServerConfig::handleRemains(std::string remainder)
 {
 	remainder = ft::trim(remainder, " \n\t\r\v\f");
 	std::istringstream remainStream(remainder);
-	std::string        serverStart;
-	std::string        directiveLine;
+	std::string serverStart;
+	std::string directiveLine;
 
 	// get the context line and cut off the { and any whitespaces
 	getline(remainStream, serverStart);
-	if (serverStart.find('{') != std::string::npos)
-		serverStart.erase(serverStart.find('{'));
+	if (serverStart.find('{') != std::string::npos) serverStart.erase(serverStart.find('{'));
 	serverStart = ft::trim(serverStart, " \n\t\r\v\f");
 	if (serverStart.compare("server"))
 	{
-		std::cerr << "Config file error: config does not support context with name '"
-				  << serverStart << "' inside location or outside server.\n";
+		logger::warn("Config file error: config does not support context with name '",
+			serverStart, "' inside location or outside server.");
 		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	getline(remainStream, directiveLine);
 	directiveLine = ft::trim(directiveLine, " \n\t\r\v\f");
-
-	// std::cout << "server start: " << serverStart
-	// 			<< "directive line: " << directiveLine << "\n";
-
-	if (parseLine(directiveLine))
-		return (int)EReturnValues::FAILURE_NONFATAL;
+	if (parseLine(directiveLine)) return (int)EReturnValues::FAILURE_NONFATAL;
 	return (int)EReturnValues::SUCCESS;
 }
 
@@ -120,54 +109,50 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
 	{
-		if (handleRemains(remainder) == (int)EReturnValues::FAILURE_FATAL)
-			return (int)EReturnValues::FAILURE_FATAL;
+		if (handleRemains(remainder) == (int)EReturnValues::FAILURE_FATAL) return (int)EReturnValues::FAILURE_FATAL;
 	}
 
 	// keep reading until:
 	// a: opening bracket found -> meaning go into location parsing
 	// b: closing bracket found -> meaning server COMPLETE, go back into configparsing
-	std::string serverLine;
+	std::string server_line;
 	while (true)
 	{
-		std::getline(configFile, serverLine, ';');
-		// std::cout << "line: '" << serverLine << "'\n";
-		serverLine = ft::trim(serverLine, " \n\t\r\v\f");
-		if (serverLine.find('}') != std::string::npos || !serverLine.length())
+		std::getline(configFile, server_line, ';');
+		server_line = ft::trim(server_line, " \n\t\r\v\f");
+		if (server_line.find('}') != std::string::npos || !server_line.length())
 		{
-			if (count(serverLine.begin(), serverLine.end(), '}') > 1)
+			if (count(server_line.begin(), server_line.end(), '}') > 1)
 			{
-				std::cerr << "Config file error: multiple context closing brackets "
-						  << "found without opening brackets or (valid) directives.\n";
+				logger::warn("Config file error: multiple context closing brackets found without opening brackets or (valid) directives.");
 				return (int)EReturnValues::FAILURE_FATAL;
 			}
-			remainder = serverLine;
+			remainder = server_line;
 			return (int)EReturnValues::SUCCESS;
 		}
-		else if (serverLine.find('{') != std::string::npos)
+		else if (server_line.find('{') != std::string::npos)
 		{
-			serverLine = ft::trim(serverLine, " \n\t\r\v\f");
+			server_line = ft::trim(server_line, " \n\t\r\v\f");
 			std::string contextName;
-			contextName = serverLine.substr(0, serverLine.find_first_of(" \n\t\r\v\f"));
-			// std::cout << "context name: " << contextName << "\n";
+			contextName = server_line.substr(0, server_line.find_first_of(" \n\t\r\v\f"));
 			if (!contextName.compare("location"))
 			{
 				// set up a location object with the correct name
 				LocationConfig location;
-				if (location.parseLocation(configFile, serverLine) == (int)EReturnValues::FAILURE_FATAL)
+				if (location.parseLocation(configFile, server_line) == (int)EReturnValues::FAILURE_FATAL)
 					return (int)EReturnValues::FAILURE_FATAL;
 				locationVec_.push_back(location);
 			}
 			else
 			{
-				std::cerr << "Config file error: config does not support context with name '"
-						  << contextName << "' in server.\n";
+				logger::warn("Config file error: config does not support context with name '",
+					contextName, "' in server.");
 				return (int)EReturnValues::FAILURE_FATAL;
 			}
 		}
 		else
 		{
-			if (parseLine(serverLine) == (int)EReturnValues::FAILURE_FATAL)
+			if (parseLine(server_line) == (int)EReturnValues::FAILURE_FATAL)
 				return (int)EReturnValues::FAILURE_FATAL; // already prints error message inside
 		}
 	}
@@ -175,23 +160,22 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 	;
 }
 
-/** Parses the listen port and returns it as a long long. Returns an
+/** Parses the listen port and returns it as an int. Returns an
  * error if the input contains non-digits or is negative.
  */
 int ServerConfig::parseListenPort(std::string str, int& objListen)
 {
-	char*     endPtr;
-	long long listenPort = std::strtoll(str.c_str(), &endPtr, 10);
+	char* end_ptr;
+	long long listenPort = std::strtoll(str.c_str(), &end_ptr, 10);
 
-	if (*endPtr != 0)
+	if (*end_ptr != 0)
 	{
-		std::cerr << "Config file error: '" << str
-				  << "' is not an acceptable argument for listen.\n";
+		logger::info("Config file error: '", str, "' is not an acceptable argument for listen.");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	if (listenPort < 1024 || listenPort > 65536)
 	{
-		std::cerr << "Config file error: listen needs to be a positive number below xyz.\n";
+		logger::info("Config file error: listen needs to be a number between 1024 and 65536.");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	objListen = (int)listenPort;
@@ -259,14 +243,13 @@ std::map<int, std::string> ServerConfig::getErrorPages() const
 
 /** Returns the index in locationVec_ of the name given as argument. Returns -1
  * if loc_name is not present as a Location name.
-*/
-int	ServerConfig::getLocationIndex(std::string loc_name) const
+ */
+int ServerConfig::getLocationIndex(std::string loc_name) const
 {
 	int i = 0;
 	for (auto loc : locationVec_)
 	{
-		if (loc.getName() == loc_name)
-			return i;
+		if (loc.getName() == loc_name) return i;
 		i++;
 	}
 	return -1;
@@ -289,8 +272,7 @@ void ServerConfig::printServer(void)
 			  << "AUTOINDEX: " << autoindex_ << "\n"
 			  << "METHODS: ";
 
-	for (unsigned int i = 0; i < methods_.size(); i++)
-		std::cout << methods_[i] << " ";
+	for (unsigned int i = 0; i < methods_.size(); i++) std::cout << methods_[i] << " ";
 
 	std::cout << "\n\n";
 

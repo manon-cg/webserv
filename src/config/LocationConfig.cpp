@@ -1,22 +1,20 @@
 #include "LocationConfig.hpp"
-#include "config_parsing.hpp"
 #include "ServerConfig.hpp"
+#include "config_parsing.hpp"
 #include "ft.hpp"
-#include <iostream>
-#include <string>
-#include <fstream> // for getline()
-#include <sstream> // for stringstream
-#include <algorithm> // for count;
 #include "logger.hpp"
+#include <algorithm> // for count;
+#include <fstream>   // for getline()
+#include <iostream>
+#include <sstream> // for stringstream
+#include <string>
 
 /** Parse one line from the server context by splitting into directive name and
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
  */
-int	LocationConfig::parseLine(std::string locationLine)
+int LocationConfig::parseLine(std::string locationLine)
 {
-	// std::cout << "now trying to parse: " << serverLine << "\n";
-
 	// split into name & option
 	std::string directiveName;
 	std::string directiveContent;
@@ -25,15 +23,12 @@ int	LocationConfig::parseLine(std::string locationLine)
 	locationLineStream >> directiveName;
 	std::getline(locationLineStream, directiveContent, '\0');
 
-	// std::cout << "NAME: " << directiveName << " CONTENT: " << directiveContent << "\n";
-
 	// compare name to list of options and end with an index of the directive
-	auto	directive = directivesLoc.find(directiveName);
+	auto directive = directivesLoc.find(directiveName);
 	if (directive == directivesLoc.end())
 	{
-		std::cout << "Config file error: no known directive '"
-						<< directiveName << "' in location context.\n";
-			return (int)EReturnValues::FAILURE_FATAL;
+		logger::warn("Config file error: no known directive '", directiveName, "' in location context.");
+		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	directiveContent = ft::trim(directiveContent, " \n\t\r\v\f");
 	switch (directive->second)
@@ -42,73 +37,72 @@ int	LocationConfig::parseLine(std::string locationLine)
 			if (parseAllowMethods(directiveContent, methods_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::ALLOW_METHODS] = true;
-			break ;
+			break;
 		case ELocationDirectives::AUTOINDEX:
 			if (parseAutoIndex(directiveContent, autoindex_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::AUTOINDEX] = true;
-			break ;
+			break;
 		case ELocationDirectives::CGI_TYPES:
 			if (parseCGI(directiveContent, cgi_types_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::CGI_TYPES] = true;
-			break ;
+			break;
 		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
 			if (parseMaxSize(directiveContent, client_max_body_size_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::CLIENT_MAX_BODY_SIZE] = true;
-			break ;
+			break;
 		case ELocationDirectives::ERROR_PAGE:
 			parseErrorPages(directiveContent, error_pages_);
 			isDirDefined_[ELocationDirectives::ERROR_PAGE] = true;
-			break ;
+			break;
 		case ELocationDirectives::INDEX:
 			if (parseSingleStringDirective(directiveContent, "index", index_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::INDEX] = true;
-			break ;
+			break;
 		case ELocationDirectives::RETURN:
 			if (parseReturn(directiveContent, return_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::RETURN] = true;
-			break ;
+			break;
 		case ELocationDirectives::ROOT:
 			if (parseSingleStringDirective(directiveContent, "root", root_) != (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::ROOT] = true;
-			break ;
+			break;
 		case ELocationDirectives::UPLOAD_PATH:
-			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_) != (int)EReturnValues::SUCCESS)
+			if (parseSingleStringDirective(directiveContent, "upload_path", upload_path_)
+				!= (int)EReturnValues::SUCCESS)
 				return (int)EReturnValues::FAILURE_NONFATAL;
 			isDirDefined_[ELocationDirectives::UPLOAD_PATH] = true;
-			break ;
+			break;
 		default:
-			std::cout << "Config file error: no known directive '"
-						<< directiveName << "' in location context.\n";
+			logger::warn("Config file error: no known directive '", directiveName, "' in location context.");
 			return (int)EReturnValues::FAILURE_FATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
 }
 
-/** Parse location context and store info in location object. serverLine variable
+/** Parse location context and store info in location object. server_line variable
  * is the leftovers from reading done by the server context.
  */
-int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverLine)
+int LocationConfig::parseLocation(std::ifstream& configFile, std::string server_line)
 {
-	std::istringstream remainder(serverLine);
+	std::istringstream remainder(server_line);
 	std::string skip;
 	remainder >> skip >> name_ >> skip;
 	if (!name_.compare("{"))
 	{
-		std::cerr << "Config file error: location contexts need a name.";
+		logger::warn("Config file error: location contexts need a name.");
 		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	std::string directive;
-	std::getline(remainder, directive); // this just gets a newline, gotta be a cleaner way
+	std::getline(remainder, directive);
 	std::getline(remainder, directive);
 	directive = ft::trim(directive, " \n\t\r\v\f");
-	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
-		return (int)EReturnValues::FAILURE_FATAL;
+	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL) return (int)EReturnValues::FAILURE_FATAL;
 
 	std::string fullLocation;
 	std::getline(configFile, fullLocation, '}');
@@ -118,41 +112,37 @@ int	LocationConfig::parseLocation(std::ifstream &configFile, std::string serverL
 	{
 		getline(locationStream, directive, ';');
 		directive = ft::trim(directive, " \n\t\r\v\f");
-		if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL)
-			return (int)EReturnValues::FAILURE_FATAL;
+		if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL) return (int)EReturnValues::FAILURE_FATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
 }
 
 /** Parse the return by storing the status code and new URL in a pair. */
-int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &objReturn)
+int LocationConfig::parseReturn(std::string str, std::pair<int, std::string>& obj_return)
 {
-	std::istringstream	strStream(str);
-	std::string			code;
-	std::string			rest;
+	std::istringstream str_stream(str);
+	std::string code;
+	std::string rest;
 
-	strStream >> code;
-	getline(strStream, rest);
+	str_stream >> code;
+	getline(str_stream, rest);
 
-	char *endPtr;
-	int codeInt = std::strtoll(code.c_str(), &endPtr, 10);
+	char* end_ptr;
+	int code_int = std::strtoll(code.c_str(), &end_ptr, 10);
 
 	rest = ft::trim(rest, " \n\t\r\v\f");
-	if (*endPtr != 0 || (codeInt != 301 && codeInt != 302 && codeInt != 307 && codeInt != 308))
+	if (*end_ptr != 0 || (code_int != 301 && code_int != 302 && code_int != 307 && code_int != 308))
 	{
-		std::cerr << "Config file error: " << code
-		          << " is not an acceptable status code for return.\n";
+		logger::info("Config file error: ", code, " is not an acceptable status code for return.");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	if (rest.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
-		std::cerr << "Config file error: return should contain two arguments: "
-		          << "status code and URL.";
+		logger::info("Config file error: return should contain two arguments: status code and URL.");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-
-	objReturn.first = codeInt;
-	objReturn.second = rest;
+	obj_return.first = code_int;
+	obj_return.second = rest;
 	return (int)EReturnValues::SUCCESS;
 }
 
@@ -160,57 +150,43 @@ int LocationConfig::parseReturn(std::string str, std::pair<int, std::string> &ob
  * and path are both one word, if not returns an error. If someone tries to add
  * a cgi type that already has a path, overwrites it and gives a warning.
  */
-int LocationConfig::parseCGI(std::string str, std::map<std::string, std::string> &objCgiTypes)
+int LocationConfig::parseCGI(std::string str, std::map<std::string, std::string>& obj_cgi_types)
 {
-	int spaceIndex = str.find_first_of(" \n\t\r\v\f");
-	std::string cgiPath = str.substr(spaceIndex);
-	std::string cgiType = str.substr(0, spaceIndex);
-	cgiType = ft::trim(cgiType, " \n\t\r\v\f");
-	cgiPath = ft::trim(cgiPath, " \n\t\r\v\f");
-	if (cgiPath.find_first_of(" \n\t\r\v\f") != std::string::npos)
+	int space_index = str.find_first_of(" \n\t\r\v\f");
+	std::string cgi_path = str.substr(space_index);
+	std::string cgi_type = str.substr(0, space_index);
+	cgi_type = ft::trim(cgi_type, " \n\t\r\v\f");
+	cgi_path = ft::trim(cgi_path, " \n\t\r\v\f");
+	if (cgi_path.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
-		std::cerr << "Config error: '" << str << "' is not a valid CGI value.\n";
+		logger::info("Config error: '", str, "' is not a valid CGI value.");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 
-	if (objCgiTypes.find(cgiType) != objCgiTypes.end())
+	if (obj_cgi_types.find(cgi_type) != obj_cgi_types.end())
 	{
-		std::cerr << "Config warning: CGI type " << cgiType
-					<< " defined multiple times in the same location and overwritten.\n";
-		objCgiTypes[cgiType] = cgiPath;
+		logger::info("Config warning: CGI type ", cgi_type,
+			" defined multiple times in the same location and overwritten.");
+		obj_cgi_types[cgi_type] = cgi_path;
 	}
 	else
-		objCgiTypes.emplace(cgiType, cgiPath);
+		obj_cgi_types.emplace(cgi_type, cgi_path);
 	return (int)EReturnValues::SUCCESS;
 }
 
 /** Check which directive is missing and copy its value from the server. */
-int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dirIndex)
+int LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dir_index)
 {
-	switch (dirIndex)
+	switch (dir_index)
 	{
-		case ELocationDirectives::ALLOW_METHODS:
-			methods_ = server.getMethods();
-			break ;
-		case ELocationDirectives::AUTOINDEX:
-			autoindex_ = server.getAutoindex();
-			break ;
-		case ELocationDirectives::CLIENT_MAX_BODY_SIZE:
-			client_max_body_size_ = server.getClientMaxBodySize();
-			break ;
-		case ELocationDirectives::ERROR_PAGE:
-			error_pages_ = server.getErrorPages();
-			break ;
-		case ELocationDirectives::INDEX:
-			index_ = server.getIndex();
-			break ;
-		case ELocationDirectives::ROOT:
-			root_ = server.getRoot();
-			break ;
-		case ELocationDirectives::UPLOAD_PATH:
-			upload_path_ = server.getUploadPath();
-			break ;
-		default: // this should not be able to happen
+		case ELocationDirectives::ALLOW_METHODS: methods_ = server.getMethods(); break;
+		case ELocationDirectives::AUTOINDEX: autoindex_ = server.getAutoindex(); break;
+		case ELocationDirectives::CLIENT_MAX_BODY_SIZE: client_max_body_size_ = server.getClientMaxBodySize(); break;
+		case ELocationDirectives::ERROR_PAGE: error_pages_ = server.getErrorPages(); break;
+		case ELocationDirectives::INDEX: index_ = server.getIndex(); break;
+		case ELocationDirectives::ROOT: root_ = server.getRoot(); break;
+		case ELocationDirectives::UPLOAD_PATH: upload_path_ = server.getUploadPath(); break;
+		default:
 			return 1;
 	}
 	return 0;
@@ -222,24 +198,21 @@ int		LocationConfig::copyServerData(ServerConfig server, ELocationDirectives dir
  * so we only print a warning to make sure the user knows, but don't actually fill
  * anything in.
  */
-int		LocationConfig::completeFromServer(ServerConfig server)
+int LocationConfig::completeFromServer(ServerConfig server)
 {
 	if (isDirDefined_[ELocationDirectives::RETURN])
 	{
-		logger::warn(name_, " contains a return value. No other values from this context will be used");
-		// std::cerr << "location return is set to: " << return_.second << "\n";
+		logger::info(name_, " contains a return value. No other values from this context will be used");
 		int loc_index = server.getLocationIndex(return_.second);
 		if (loc_index == -1)
 		{
-			std::cerr << "Config error: " << name_ << " redirects to non-existent location "
-						<< return_.second << ".\n";
+			logger::warn("Config error: ", name_, " redirects to non-existent location ", return_.second);
 			return (int)EReturnValues::FAILURE_FATAL;
 		}
 		if (server.getLocations()[loc_index].getReturn().second != "")
 		{
-			std::cerr << "Config error: " << name_ << " redirects to location "
-						<< return_.second
-						<< " which also contains a redirect. Queued redirects are not allowed.\n";
+			logger::warn("Config error: ", name_, " redirects to location ", return_.second,
+				" which also contains a redirect. Queued redirects are not allowed.");
 			return (int)EReturnValues::FAILURE_FATAL;
 		}
 		return (int)EReturnValues::SUCCESS;
@@ -247,9 +220,7 @@ int		LocationConfig::completeFromServer(ServerConfig server)
 	for (auto& p : isDirDefined_)
 	{
 		if (!p.second && p.first != ELocationDirectives::RETURN)
-		{
 			copyServerData(server, p.first);
-		}
 	}
 	return (int)EReturnValues::SUCCESS;
 }
@@ -264,12 +235,12 @@ LocationConfig::LocationConfig(void)
 }
 
 /** Getter for CGI types */
-std::map<std::string, std::string>	LocationConfig::getCgiTypes() const
+std::map<std::string, std::string> LocationConfig::getcgi_types() const
 {
 	return cgi_types_;
 }
 
-std::string	LocationConfig::getName() const
+std::string LocationConfig::getName() const
 {
 	return name_;
 }
@@ -279,22 +250,22 @@ const std::vector<std::string>& LocationConfig::getMethods() const
 	return methods_;
 }
 
-std::string	LocationConfig::getRoot() const
+std::string LocationConfig::getRoot() const
 {
 	return root_;
 }
 
-std::string	LocationConfig::getIndex() const
+std::string LocationConfig::getIndex() const
 {
 	return index_;
 }
 
-std::string	LocationConfig::getUploadPath() const
+std::string LocationConfig::getUploadPath() const
 {
 	return upload_path_;
 }
 
-bool	LocationConfig::getAutoIndex() const
+bool LocationConfig::getAutoIndex() const
 {
 	return autoindex_;
 }
@@ -304,23 +275,22 @@ std::map<int, std::string> LocationConfig::getErrorPages() const
 	return error_pages_;
 }
 
-std::pair<int, std::string>	LocationConfig::getReturn() const
+std::pair<int, std::string> LocationConfig::getReturn() const
 {
 	return return_;
 }
 
 /** Debug function for printing location content more easily. */
-void	LocationConfig::printLocation(void)
+void LocationConfig::printLocation(void)
 {
-	std::cout << "NAME: " << name_  << "\n"
-	   << "ROOT: " << root_ << "\n"
-	   << "UPLOAD_PATH: " << upload_path_ << "\n"
-	   << "INDEX: " << index_ << "\n"
-	   << "MAX BODY SIZE: " << client_max_body_size_<< "\n"
-	   << "AUTOINDEX: " << autoindex_ << "\n"
-	   << "METHODS: ";
-	for (unsigned int i = 0; i < methods_.size(); i++)
-		std::cout << methods_[i] << " ";
+	std::cout << "NAME: " << name_ << "\n"
+			  << "ROOT: " << root_ << "\n"
+			  << "UPLOAD_PATH: " << upload_path_ << "\n"
+			  << "INDEX: " << index_ << "\n"
+			  << "MAX BODY SIZE: " << client_max_body_size_ << "\n"
+			  << "AUTOINDEX: " << autoindex_ << "\n"
+			  << "METHODS: ";
+	for (unsigned int i = 0; i < methods_.size(); i++) std::cout << methods_[i] << " ";
 	std::cout << "\n\n";
 	std::cout << "CGI TYPES:\n";
 	for (auto& p : cgi_types_)

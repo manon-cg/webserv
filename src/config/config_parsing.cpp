@@ -1,14 +1,14 @@
 #include "config_parsing.hpp"
+#include "Config.hpp"
 #include "enum_utils.hpp"
 #include "ft.hpp"
+#include "logger.hpp"
 #include <bits/stdc++.h>
 #include <cmath>    // for pow()
 #include <iostream> // for testing
 #include <map>
 #include <sstream> // for stringstream
 #include <stdexcept>
-#include "logger.hpp"
-#include "Config.hpp"
 
 /** Parse the content string attached to the autoindex directive. Anything other
  * than on or off is not allowed.
@@ -21,7 +21,7 @@ int parseAutoIndex(std::string str, bool& objAutoIndex)
 		objAutoIndex = false;
 	else
 	{
-		logger::error("Autoindex: '", str, "' is an invalid argument");
+		logger::info("Autoindex: '", str, "' is an invalid argument");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
@@ -32,12 +32,12 @@ int parseAutoIndex(std::string str, bool& objAutoIndex)
  */
 int parseMaxSize(std::string str, long long& obj_max_size)
 {
-	char*     endPtr;
-	long long max_size = std::strtoll(str.c_str(), &endPtr, 10);
+	char* end_ptr;
+	long long max_size = std::strtoll(str.c_str(), &end_ptr, 10);
 
-	if (*endPtr != 0)
+	if (*end_ptr != 0)
 	{
-		std::string unit = endPtr;
+		std::string unit = end_ptr;
 		unit = ft::trim(unit, " \n\t\r\v\f");
 		// check if it's valid
 		if (!unit.compare("MB"))
@@ -50,13 +50,13 @@ int parseMaxSize(std::string str, long long& obj_max_size)
 			max_size = max_size * pow(2, 10);
 		else
 		{
-			logger::error("client_max_body_size: '", str, "' is an invalid value");
+			logger::info("client_max_body_size: '", str, "' is an invalid value");
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}
 	if (max_size < 0 || max_size > Config::max_max_body_size)
 	{
-		logger::error("client_max_body_size: '", max_size, "' must be between 0 and 100000000");
+		logger::info("client_max_body_size: '", max_size, "' must be between 0 and ", Config::max_max_body_size);
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	obj_max_size = max_size;
@@ -72,17 +72,17 @@ int parseAllowMethods(std::string str, std::vector<std::string>& objMethods)
 {
 	std::vector<std::string> methods;
 
-	std::istringstream strStream(str);
-	std::string        currentMethod;
-	while (strStream >> currentMethod)
+	std::istringstream str_stream(str);
+	std::string currentMethod;
+	while (str_stream >> currentMethod)
 	{
-		if (std::find(methods.begin(), methods.end(), currentMethod) != methods.end())
-			continue;
-		if (!currentMethod.compare("GET") || !currentMethod.compare("POST") || !currentMethod.compare("DELETE") || !currentMethod.compare("HEAD"))
+		if (std::find(methods.begin(), methods.end(), currentMethod) != methods.end()) continue;
+		if (!currentMethod.compare("GET") || !currentMethod.compare("POST") || !currentMethod.compare("DELETE")
+			|| !currentMethod.compare("HEAD"))
 			methods.push_back(currentMethod);
 		else
 		{
-			logger::error(currentMethod, " is an invalid method");
+			logger::info(currentMethod, " is an invalid method");
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}
@@ -103,23 +103,18 @@ int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
 	std::string page = str.substr(finalIndex);
 	std::string codes = str.substr(0, finalIndex);
 	codes = ft::trim(codes, " \n\t\r\v\f");
-	// std::cout << "page: '" << page << "'\n";
-	// std::cout << "codes: '" << codes << "'\n";
 	std::istringstream codeStream(codes);
-	int                codeInt;
-	while (codeStream >> codeInt)
+	int code_int;
+	while (codeStream >> code_int)
 	{
-		// std::cout << "int: " << codeInt << "\n";
-		if (codeInt >= 100 && codeInt < 600)
-			currentMap.emplace(codeInt, page);
+		if (code_int >= 100 && code_int < 600)
+			currentMap.emplace(code_int, page);
 		else
-		{
-			logger::error("error_page: '", codeInt, "' is an invalid value");
-		}
+			logger::info("Config error: error_page: only ints between 100 and 600 are allowed as status codes.");
 	}
-	if (!codeInt)
+	if (!code_int)
 	{
-		logger::error("error_page: '", codeInt, "' is an invalid value");
+		logger::info("Config error: error_page: only ints between 100 and 600 are allowed as status codes.");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	return (int)EReturnValues::SUCCESS;
@@ -133,8 +128,7 @@ int parseSingleStringDirective(std::string str, std::string directive, std::stri
 {
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
-		std::cerr << "Config file error: only one argument allowed for "
-				  << directive << ".\n";
+		logger::info("Config file error: only one argument allowed for ", directive);
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
 	dirContent = str;

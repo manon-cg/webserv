@@ -11,7 +11,7 @@ class ServerConfig;
 class LocationConfig
 {
 	public:
-		int		parseLocation(std::ifstream& configFile, std::string serverLine);
+		int		parseLocation(std::ifstream& configFile, std::string server_line);
 		int		completeFromServer(ServerConfig server);
 
 		// debugging
@@ -21,7 +21,7 @@ class LocationConfig
 		LocationConfig(void);
 
 		// getters
-		std::map<std::string, std::string> getCgiTypes() const;
+		std::map<std::string, std::string> getcgi_types() const;
 		std::string                        getName() const;
 		const std::vector<std::string>&    getMethods() const;
 		std::string                        getRoot() const;
@@ -77,11 +77,11 @@ class LocationConfig
 
 		// parsing round 1
 		int parseLine(std::string locationLine);
-		int parseReturn(std::string str, std::pair<int, std::string>& objReturn);
-		int parseCGI(std::string str, std::map<std::string, std::string>& objCgiTypes);
+		int parseReturn(std::string str, std::pair<int, std::string>& obj_return);
+		int parseCGI(std::string str, std::map<std::string, std::string>& obj_cgi_types);
 
 		// parsing round 2
-		int copyServerData(ServerConfig server, ELocationDirectives dirIndex);
+		int copyServerData(ServerConfig server, ELocationDirectives dir_index);
 };
 
 #endif /* LOCATION_CONFIG_HPP */
