@@ -92,7 +92,6 @@ class HTTPResponse
 						   ft::CaseInsensitiveEqual>
 			request_field_line_map_;
 		std::string_view request_field_line_;
-		EHTTPStatusCode status_code_from_parser_;
 		std::string request_target_;
 		std::size_t request_content_length_;
 		std::string query_string_;

@@ -252,7 +252,7 @@ void checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 }
 
 void handleChunkedRequest(Client& activeClient, const char* buffer,
-						  ssize_t bytesread) // todo: buffer should not be string
+						  ssize_t bytesread)
 {
 	size_t scan_position;
 
@@ -346,7 +346,7 @@ void handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 	{
 		logger::debug("in handleclienteventin, request status default");
-		activeClient.addInputToRequest(buffer, bytesread); // edited to include length
+		activeClient.addInputToRequest(buffer, bytesread);
 		checkIfRequestIsChunked(activeClient, activeClient.getRequest());
 	}
 	else if (activeClient.getRequestStatus() == ERequestStatus::CHUNKED)
