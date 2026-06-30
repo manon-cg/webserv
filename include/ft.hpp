@@ -1,9 +1,10 @@
 #ifndef FT_HPP
 #define FT_HPP
 
-#include <cstdint>
-#include <string_view>
 #include "enum_utils.hpp"
+#include <cstdint>
+#include <optional>
+#include <string_view>
 
 namespace ft
 {
@@ -51,6 +52,11 @@ namespace ft
 	 * @brief Case insensitive string comparsisons
 	 */
 	bool ciEqual(std::string_view lhs, std::string_view rhs) noexcept;
+
+	/**
+	 * @brief Case insensitive string searching.
+	 */
+	std::size_t ciFind(std::string_view haystack, std::string_view needle) noexcept;
 
 	/**
 	 * @brief Returns the file extension found in `sv`.
@@ -101,7 +107,7 @@ namespace ft
 
 	std::string buildGenericErrorPage(EHTTPStatusCode e_status_code, std::string extra_body);
 
-	std::string getContentTypeFromExtension(std::string_view extension);
+	std::optional<std::string> getContentTypeFromExtension(std::string_view extension);
 } // namespace ft
 
 #endif /* FT_HPP */

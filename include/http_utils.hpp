@@ -1,9 +1,12 @@
 #ifndef HTTP_UTILS_HPP
 #define HTTP_UTILS_HPP
 
+#include "HTTPRules.hpp"
 #include "enum_utils.hpp"
 #include "ft.hpp"
+#include "logger.hpp"
 #include <algorithm>
+#include <charconv>
 #include <ctime>
 #include <unordered_map>
 #include <unordered_set>
@@ -247,6 +250,35 @@ namespace http
 		}
 
 		return {};
+	}
+
+	/**
+	 * Return the decoded string
+	 */
+	inline std::string chunkedDecoder(std::string_view chunked) noexcept
+	{
+		std::string decoded;
+		std::size_t idx = 0;
+
+		while (idx < chunked.size())
+		{
+			std::size_t chunk_size_start = idx;
+			while (HTTPRules::isHEXDIG(static_cast<unsigned char>(chunked[idx])))
+			{
+				idx += 1;
+			}
+			std::size_t chunk_size_len = idx - chunk_size_start;
+			std::string_view chunk_size_sv = chunked.substr(chunk_size_start, chunk_size_len);
+			std::size_t chunk_size;
+			std::from_chars(chunk_size_sv.data(), chunk_size_sv.data() + chunk_size_sv.size(), chunk_size, 16);
+			if (chunk_size == 0) break;
+			std::size_t crlf_pos = chunked.find("\r\n", idx);
+			std::size_t chunk_data_start = crlf_pos + HTTPRules::CRLF_LEN;
+			std::size_t chunk_data_len = chunk_size;
+			decoded.append(chunked.substr(chunk_data_start, chunk_data_len));
+			idx = chunk_data_start + chunk_data_len + HTTPRules::CRLF_LEN;
+		}
+		return decoded;
 	}
 } // namespace http
 

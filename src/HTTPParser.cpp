@@ -1,14 +1,7 @@
 #include "HTTPParser.hpp"
 #include "Config.hpp"
-#include "LocationConfig.hpp"
-#include "colors.hpp"
-#include "ft.hpp"
-#include "http_utils.hpp"
-#include "enum_utils.hpp"
 #include "logger.hpp"
-#include <assert.h>
 #include <charconv>
-#include <utility>
 
 HTTPParser::HTTPParser(const std::string& request, int server_idx) :
 	request_(request),
@@ -30,9 +23,6 @@ bool HTTPParser::parse() noexcept
 		return false;
 	}
 
-	// logger::debug("");
-	// ft::printRaw(ft::getRaw(request_));
-
 	logger::trace("Parsing request line");
 	if (!parseRequestLine())
 	{
@@ -42,9 +32,6 @@ bool HTTPParser::parse() noexcept
 		message_error_ = "Request start line could not be read properly.";
 		return false;
 	}
-
-	logger::debug("");
-	ft::printRaw(ft::getRaw(request_line_));
 
 	logger::trace("Parsing field line");
 	if (!parseFieldLine())
@@ -56,25 +43,16 @@ bool HTTPParser::parse() noexcept
 		return false;
 	}
 
-	logger::debug("");
-	ft::printRaw(ft::getRaw(field_line_));
-
 	logger::debug("Parsing message body");
 	if (!parseMessageBody())
 	{
-		// logger::debug("");
-		// ft::printRaw(ft::getRaw(message_body_));
+		logger::debug("");
+		ft::printRaw(ft::getRaw(message_body_));
 		logger::error("Malformed Message Body");
 		message_error_ = "Request body could not be read properly.";
 		message_body_ = "";
 		return false;
 	}
-
-	// logger::debug("");
-	// ft::printRaw(ft::getRaw(message_body_));
-
-	// logger::debug("");
-	// ft::printRaw(ft::getRaw(request_));
 
 	return true;
 }
@@ -145,18 +123,17 @@ bool HTTPParser::parseFieldLine() noexcept
 	const std::size_t field_line_body_seperator_pos = request_.find("\r\n\r\n");
 	const std::size_t field_line_start = request_line_.length() + HTTPRules::CRLF_LEN;
 	const std::size_t field_line_len = field_line_body_seperator_pos - field_line_start + HTTPRules::CRLF_LEN;
-	if (field_line_len > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
+	if (field_line_len > static_cast<std::size_t>(Config::serverVec_.at(server_idx_).getClientMaxBodySize()))
 	{
 		logger::error("Total field line length above limit: ",
 					  field_line_.length(),
 					  " > ",
-					  Config::serverVec_[server_idx_].getClientMaxBodySize());
+					  Config::serverVec_.at(server_idx_).getClientMaxBodySize());
 		e_status_code_ = EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE;
 		return false;
 	}
 	field_line_ = std::string_view(request_.data() + field_line_start, field_line_len);
 
-	// Reserve memory in advance.
 	const std::size_t crlf_count = ft::countOccurrences(field_line_, "\r\n");
 	field_line_map_.reserve(crlf_count);
 
@@ -186,11 +163,9 @@ bool HTTPParser::parseFieldLine() noexcept
 		const std::string_view field_value = field_line_.substr(field_value_start, field_value_len);
 
 		// Value of Content-Type gets delimited by a `;` as opposed to a `,`
-		// Using a case-insensitive string check, as `Content-Type` can be in any case.
 		if (ft::ciEqual(field_name, "Content-Type"))
 		{
 			const std::string_view field_value_trimmed = ft::trim(field_value, " \t");
-			// Value of Content-Type has special rules.
 			if (!HTTPRules::isContentType(field_value_trimmed))
 			{
 				logger::error("Content-Type is malformed: '", field_value_trimmed, "'");
@@ -296,9 +271,9 @@ bool HTTPParser::validateFieldLines() noexcept
 		return false;
 	}
 	std::string_view hostname_sv = host_values.at(0).substr(hostname_start, hostname_len);
-	if (hostname_sv != Config::serverVec_[server_idx_].getHostname())
+	if (hostname_sv != Config::serverVec_.at(server_idx_).getHostname())
 	{
-		logger::error("Expected ", Config::serverVec_[server_idx_].getHostname(), ", got: ", hostname_sv);
+		logger::error("Expected ", Config::serverVec_.at(server_idx_).getHostname(), ", got: ", hostname_sv);
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}
@@ -308,12 +283,13 @@ bool HTTPParser::validateFieldLines() noexcept
 	std::string_view port_sv = host_values.at(0).substr(port_start, port_len);
 	int port;
 	auto [port_ptr, port_error] = std::from_chars(port_sv.begin(), port_sv.end(), port);
-	if (port_error != std::errc() || port_ptr != port_sv.end() || port != Config::serverVec_[server_idx_].getListen())
+	if (port_error != std::errc() || port_ptr != port_sv.end()
+		|| port != Config::serverVec_.at(server_idx_).getListen())
 	{
 		logger::error("Malformed port_sv: ", port_sv);
-		if (port != Config::serverVec_[server_idx_].getListen())
+		if (port != Config::serverVec_.at(server_idx_).getListen())
 		{
-			logger::error("Expected ", Config::serverVec_[server_idx_].getListen(), ", got: ", port);
+			logger::error("Expected ", Config::serverVec_.at(server_idx_).getListen(), ", got: ", port);
 		}
 		return false;
 	}
@@ -430,12 +406,12 @@ bool HTTPParser::parseEmptyBody() noexcept
 
 bool HTTPParser::parseContentLengthBody() noexcept
 {
-	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_[server_idx_].getClientMaxBodySize()))
+	if (message_body_.length() > static_cast<std::size_t>(Config::serverVec_.at(server_idx_).getClientMaxBodySize()))
 	{
 		logger::error("Message body size above limit: ",
 					  message_body_.length(),
 					  " > ",
-					  Config::serverVec_[server_idx_].getClientMaxBodySize());
+					  Config::serverVec_.at(server_idx_).getClientMaxBodySize());
 		e_status_code_ = EHTTPStatusCode::CONTENT_TOO_LARGE;
 		return false;
 	}
@@ -458,33 +434,6 @@ bool HTTPParser::parseChunkedBody() noexcept
 	}
 
 	return true;
-}
-
-void HTTPParser::print() const
-{
-	std::cout << GREEN "---HTTP REQUEST START---\n" RESET << request_ << "\n"
-			  << RED "---HTTP REQUEST END---\n" RESET << GREEN "---START LINE BEGIN---\n" RESET << "Request Line:\t"
-			  << request_line_ << "\n"
-			  << "Method:\t\t" << toString(e_method_) << "\n"
-			  << "Request Target:\t" << request_target_ << "\n"
-			  << "HTTP Version:\t" << http_version_ << "\n"
-			  << RED "---START LINE END---\n" RESET << GREEN "---FIELD LINE START---\n" RESET << "Field Lines:\n"
-			  << field_line_ << "\n"
-			  << BRIGHT_YELLOW << "MAPPED FIELD LINES START\n"
-			  << RESET;
-	for (auto field_line : field_line_map_)
-	{
-		std::cout << field_line.first << ": ";
-		for (auto field_value : field_line.second)
-		{
-			std::cout << "[" << field_value << "] ";
-		}
-		std::cout << "\n";
-	}
-	std::cout << RED << "MAPPED FIELD LINES END\n"
-			  << RESET << RED "---FIELD LINE END---\n" RESET << GREEN "---MESSAGE BODY START---\n" RESET
-			  << message_body_ << "\n"
-			  << RED "---MESSAGE BODY END---\n" RESET;
 }
 
 void HTTPParser::setLocationConfig(LocationConfig& location_config)
@@ -512,15 +461,6 @@ void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
 	e_request_status_ = e_request_status;
 }
 
-// void HTTPParser::handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name)
-// {
-// 	logger::debug("Redirecting to ", new_name);
-// 	for (LocationConfig& location : location_vec)
-// 	{
-// 		if (new_name == location.getName()) request_location_ = location;
-// 	}
-// }
-
 /** Go through locations in locationVec, if their name matches the location
  * of the request, store that location config in the requestLocation_ variable.
  */
@@ -540,7 +480,6 @@ void HTTPParser::setLocation(std::vector<LocationConfig> location_vec)
 			{
 				e_status_code_ = toStatusCode(location.getReturn().first);
 				logger::debug("In set location, just set status to ", toString(e_status_code_));
-
 			}
 			else
 				request_location_ = location;
@@ -609,7 +548,6 @@ std::size_t HTTPParser::getContentLength() const
 
 LocationConfig HTTPParser::getLocation() const
 {
-	// std::cerr << "now trying to return location\n";
 	return request_location_;
 }
 

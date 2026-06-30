@@ -1,4 +1,5 @@
 #include "ft.hpp"
+#include "http_utils.hpp"
 #include <algorithm>
 #include <iostream>
 #include <random>
@@ -6,7 +7,6 @@
 #include <string>
 #include <unistd.h> // for getcwd
 #include <vector>
-#include "http_utils.hpp"
 
 namespace ft
 {
@@ -156,6 +156,25 @@ namespace ft
 								  });
 	};
 
+	std::size_t ciFind(std::string_view haystack, std::string_view needle) noexcept
+	{
+		const char* pos = std::search(haystack.begin(),
+									  haystack.end(),
+									  needle.begin(),
+									  needle.end(),
+									  [](const char a, const char b)
+									  {
+										  return ft::tolower(static_cast<unsigned char>(a))
+											  == ft::tolower(static_cast<unsigned char>(b));
+									  });
+
+		if (pos == haystack.end())
+		{
+			return std::string_view::npos;
+		}
+		return std::distance(haystack.begin(), pos);
+	}
+
 	std::string getFileExtension(std::string_view sv)
 	{
 		const std::size_t dot_pos = sv.find_last_of('.');
@@ -256,12 +275,12 @@ namespace ft
 	}
 
 	/** Returns content type based on extension. Returns invalid
- * if not in map. */
-	std::string getContentTypeFromExtension(std::string_view extension)
+	 * if not in map. */
+	std::optional<std::string> getContentTypeFromExtension(std::string_view extension)
 	{
 		auto it = http::extension_to_mime_map.find(ft::getFileExtension(extension));
 		if (it != http::extension_to_mime_map.end()) return std::string(it->second);
-		return ("invalid");
+		return std::nullopt;
 	}
 
 	/** For debugging. */

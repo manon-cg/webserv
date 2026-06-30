@@ -19,12 +19,10 @@ class LocationConfig;
 class HTTPParser
 {
 	public:
-		HTTPParser(const std::string& request, int server_idx);
 		HTTPParser();
+		HTTPParser(const std::string& request, int server_idx);
 
 		bool parse() noexcept;
-
-		void print() const;
 
 		void setLocationConfig(LocationConfig& location_config);
 		void setRequest(std::string_view request);
@@ -52,7 +50,7 @@ class HTTPParser
 
 	private:
 		// grab upon construction
-		std::string request_; // Stores start_line and field_line except for message_body;
+		std::string request_;
 		int server_idx_;
 
 		std::string_view request_line_;
