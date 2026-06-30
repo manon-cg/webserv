@@ -1,5 +1,5 @@
 #ifndef LOCATION_CONFIG_HPP
-# define LOCATION_CONFIG_HPP
+#define LOCATION_CONFIG_HPP
 
 #include "config_parsing.hpp"
 #include <iostream>
@@ -11,37 +11,37 @@ class ServerConfig;
 class LocationConfig
 {
 	public:
-		int		parseLocation(std::ifstream& configFile, std::string serverLine);
-		int		completeFromServer(ServerConfig server);
-
-		// debugging
-		void printLocation(void);
+		int parseLocation(std::ifstream& config_file, std::string server_line);
+		int completeFromServer(ServerConfig server);
 
 		// constructor
 		LocationConfig(void);
 
 		// getters
 		std::map<std::string, std::string> getCgiTypes() const;
-		std::string                        getName() const;
-		const std::vector<std::string>&    getMethods() const;
-		std::string                        getRoot() const;
-		std::string                        getIndex() const;
-		std::string                        getUploadPath() const;
-		std::map<int, std::string>  		getErrorPages() const;
-		bool								getAutoIndex() const;
-		std::pair<int, std::string>			getReturn() const;
+		std::string getName() const;
+		const std::vector<std::string>& getMethods() const;
+		std::string getRoot() const;
+		std::string getIndex() const;
+		std::string getUploadPath() const;
+		std::map<int, std::string> getErrorPages() const;
+		bool getAutoIndex() const;
+		std::pair<int, std::string> getReturn() const;
+
+		// debugging
+		void printLocation(void);
 
 	private:
-		std::string                        name_; // url leading to this location
-		std::vector<std::string>           methods_;
-		bool                               autoindex_;
+		std::string name_; // url leading to this location
+		std::vector<std::string> methods_;
+		bool autoindex_;
 		std::map<std::string, std::string> cgi_types_{}; // default empty
-		long long                          client_max_body_size_;
-		std::map<int, std::string>         error_pages_;
-		std::string                        index_;
-		std::pair<int, std::string>        return_;
-		std::string                        root_;
-		std::string                        upload_path_;
+		long long client_max_body_size_;
+		std::map<int, std::string> error_pages_;
+		std::string index_;
+		std::pair<int, std::string> return_;
+		std::string root_;
+		std::string upload_path_;
 
 		/** Location directives. Differs from server by disallowing hostname and listen,
 		 * and allowing return and cgi_types. */
@@ -76,12 +76,12 @@ class LocationConfig
 		std::map<ELocationDirectives, bool> isDirDefined_;
 
 		// parsing round 1
-		int parseLine(std::string locationLine);
-		int parseReturn(std::string str, std::pair<int, std::string>& objReturn);
-		int parseCGI(std::string str, std::map<std::string, std::string>& objCgiTypes);
+		int parseLine(std::string location_line);
+		int parseReturn(std::string str, std::pair<int, std::string>& obj_return);
+		int parseCGI(std::string str, std::map<std::string, std::string>& obj_cgi_types);
 
 		// parsing round 2
-		int copyServerData(ServerConfig server, ELocationDirectives dirIndex);
+		int copyServerData(ServerConfig server, ELocationDirectives dir_index);
 };
 
 #endif /* LOCATION_CONFIG_HPP */

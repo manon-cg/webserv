@@ -45,10 +45,7 @@ HTTPResponse::HTTPResponse(HTTPParser parser, std::string clientAddress)
 	if (valid_location_) request_location_ = parser.getLocation();
 	server_idx_ = parser.getServerIdx();
 	storeQueryString(parser.getRequestTarget());
-	status_code_from_parser_ = parser.getStatusCode();
-	e_status_code_ = status_code_from_parser_; // TODO: this can be handled
-	// a little differently if we want to have a separate route for response construction
-	// based on status_code_?
+	e_status_code_ = parser.getStatusCode();
 	request_method_ = parser.getMethod();
 	request_body_ = parser.getMessageBody();
 	request_field_line_map_ = parser.getFieldLineMap();
@@ -128,9 +125,6 @@ int HTTPResponse::buildResponseBody()
 /** Function that takes the existing CGI output, parses it to check which
  * headers / status code it already contains, and stores a proper complete
  * response in the response_ variable.
- *
- * TODO: there are probably situations of CGI failure where we would skip this
- * and just serve an error page instead. Make sure that's properly led to in buildResponse()
  * TODO: if this stays one function, cgi_headers & cgi_body don't need to be class vars
  */
 int HTTPResponse::buildCgiResponse(Client& activeClient)
@@ -142,7 +136,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	{
 		logger::info("CGI response is not well-formatted.");
 		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		return -1;
+		return (int)EReturnValues::FAILURE_FATAL;
 	}
 
 	std::cout << "cgiStream holds : " << cgiStream.str() << std::endl;
@@ -158,8 +152,8 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 		field_value = ft::trim(field_value, " \n\t\r\v\f");
 		if (cgi_headers_.find(field_name) != cgi_headers_.end())
 		{
-			std::cerr << "ERROR: CGI response contains multiple headers for " << field_name << ".\n";
-			return -1;
+			logger::error("CGI response contains multiple headers for ", field_name);
+			return (int)EReturnValues::FAILURE_FATAL;
 		}
 		cgi_headers_.insert({field_name, field_value});
 	}
@@ -174,7 +168,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	else
 	{
 		logger::error("Invalid CGI response");
-		return -1; // TODO: decide what to do with invalid cgi responses outside
+		return (int)EReturnValues::FAILURE_FATAL;
 	}
 	// check out "status" header -> use to build first line of the response
 	auto it = cgi_headers_.find("status");
@@ -193,7 +187,7 @@ int HTTPResponse::buildCgiResponse(Client& activeClient)
 	// then the body
 	response_ += "\r\n";
 	response_ += cgi_body_;
-	return 0;
+	return (int)EReturnValues::SUCCESS;
 }
 
 /**
@@ -237,9 +231,9 @@ void HTTPResponse::buildResponse(Client& activeClient)
 	{
 		if (activeClient.getServerError())
 			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		else if (buildCgiResponse(activeClient) == -1)
+		else if (buildCgiResponse(activeClient) == (int)EReturnValues::FAILURE_FATAL)
 		{
-			std::cerr << "Error: failed to build CGI response from CGI output\n";
+			logger::error("Failed to build CGI response from CGI output");
 			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		}
 		else
@@ -479,7 +473,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 
 void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 {
-	logger::info("handleGet Start");
+	// logger::info("handleGet Start");
 	logger::trace("From handleGet trying to GET: ", request_target_);
 
 	// determine if this is CGI
@@ -547,8 +541,7 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 	// store content type for response
 	content_type_ = ft::getContentTypeFromExtension(target_extension).value_or("invalid");
 	logger::debug("Content type in handleGET currently stored as: ", content_type_);
-
-	logger::info("handleGet End");
+	// logger::info("handleGet End");
 }
 
 /**

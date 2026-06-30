@@ -1,5 +1,5 @@
 #ifndef SERVER_CONFIG_HPP
-# define SERVER_CONFIG_HPP
+#define SERVER_CONFIG_HPP
 
 #include "Client.hpp"
 #include "LocationConfig.hpp"
@@ -38,42 +38,41 @@ class ServerConfig
 			{"upload_path", EServerDirectives::UPLOAD_PATH}};
 
 		// parsing round 1
-		int parseServer(std::ifstream& configFile, std::string& remainder);
-		int parseLine(std::string serverLine);
+		int parseServer(std::ifstream& config_file, std::string& remainder);
+		int parseLine(std::string server_line);
 		int handleRemains(std::string remainder);
-		int parseListenPort(std::string str, int& objListen);
+		int parseListenPort(std::string str, int& obj_listen);
 
 		// parsing round 2
 		int fillOutLocations(void);
 
+		// getters
+		const std::vector<std::string>& getMethods() const;
+		bool getAutoindex() const;
+		long long getClientMaxBodySize() const;
+		std::map<int, std::string> getErrorPages() const;
+		std::string getHostname() const;
+		std::string getIndex() const;
+		int getListen() const;
+		std::string getRoot() const;
+		std::string getUploadPath() const;
+		std::vector<LocationConfig> getLocations() const;
+		int getLocationIndex(std::string loc_name) const;
+
 		// debugging
 		void printServer(void);
 
-		// getters
-		const std::vector<std::string>&    getMethods() const;
-		bool                        getAutoindex() const;
-		long long                   getClientMaxBodySize() const;
-		std::map<int, std::string>  getErrorPages() const;
-		std::string                 getHostname() const;
-		std::string                 getIndex() const;
-		int                         getListen() const;
-		std::string                 getRoot() const;
-		std::string                 getUploadPath() const;
-		std::vector<LocationConfig> getLocations() const;
-		int							getLocationIndex(std::string loc_name) const;
-
 	private:
 		std::vector<LocationConfig> locationVec_{}; // default: empty
-		std::vector<std::string>    methods_{"GET"};
-		bool                        autoindex_{false}; // on/off, off by default
-		long long                   client_max_body_size_{8000};
-		std::map<int, std::string>  error_pages_; // default: empty
-		std::string                 hostname_{"localhost"};
-		std::string                 index_{"index.html"};
-		int                         listen_{8080};
-		std::string                 root_{"/"};
-		std::string                 upload_path_{"/upload"};
-
+		std::vector<std::string> methods_{"GET"};
+		bool autoindex_{false}; // on/off, off by default
+		long long client_max_body_size_{8000};
+		std::map<int, std::string> error_pages_; // default: empty
+		std::string hostname_{"localhost"};
+		std::string index_{"index.html"};
+		int listen_{8080};
+		std::string root_{"/"};
+		std::string upload_path_{"/upload"};
 };
 
 #endif /* SERVER_CONFIG_HPP */

@@ -343,10 +343,6 @@ void handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	}
 
 	// bytesread > 0 — pass raw bytes with explicit length, never as C-string
-
-	// TODO: add a check to see if buffersize exceeds max size? -> // Config::max_max_body_size
-	// 	buffer[bytesread] = '\0'; // OLD
-
 	if (activeClient.getRequestStatus() == ERequestStatus::DEFAULT)
 	{
 		logger::debug("in handleclienteventin, request status default");
@@ -462,6 +458,8 @@ void sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 	else if (written > 0)
 	{
 		activeClient.resetRequest();
+		// TODO: if response was 400 Bad Request, we should disconnect from client
+		// somehow set a flag here?
 		activeClient.resetResponse();
 
 		logger::trace("Response sent, resetting fd");
