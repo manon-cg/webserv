@@ -8,7 +8,7 @@
 
 namespace Config
 {
-	int parseConfig(std::ifstream& configFile);
+	int parseConfig(std::ifstream& config_file);
 	int fillOutLocations(void);
 	int validateListenPorts(void);
 
@@ -18,9 +18,6 @@ namespace Config
 	std::expected<std::string, EReturnValues> getServerStr(int idx, ServerConfig::EServerDirectives directive);
 	std::expected<bool, EReturnValues> getServerBool(int idx, ServerConfig::EServerDirectives directive);
 	std::expected<ServerConfig, EReturnValues> getServerOnIndex(int index);
-
-	// setters
-	// void addServer(ServerConfig serverConfig);
 
 	// for debugging
 	void printConfig(void);

@@ -13,15 +13,15 @@
  * content, finding if the directive is in the set of server directives, and
  * using a switch case to store the item correctly.
  */
-int LocationConfig::parseLine(std::string locationLine)
+int LocationConfig::parseLine(std::string location_line)
 {
 	// split into name & option
 	std::string directiveName;
 	std::string directiveContent;
 
-	std::istringstream locationLineStream(locationLine);
-	locationLineStream >> directiveName;
-	std::getline(locationLineStream, directiveContent, '\0');
+	std::istringstream location_lineStream(location_line);
+	location_lineStream >> directiveName;
+	std::getline(location_lineStream, directiveContent, '\0');
 
 	// compare name to list of options and end with an index of the directive
 	auto directive = directivesLoc.find(directiveName);
@@ -88,7 +88,7 @@ int LocationConfig::parseLine(std::string locationLine)
 /** Parse location context and store info in location object. server_line variable
  * is the leftovers from reading done by the server context.
  */
-int LocationConfig::parseLocation(std::ifstream& configFile, std::string server_line)
+int LocationConfig::parseLocation(std::ifstream& config_file, std::string server_line)
 {
 	std::istringstream remainder(server_line);
 	std::string skip;
@@ -105,7 +105,7 @@ int LocationConfig::parseLocation(std::ifstream& configFile, std::string server_
 	if (parseLine(directive) == (int)EReturnValues::FAILURE_FATAL) return (int)EReturnValues::FAILURE_FATAL;
 
 	std::string fullLocation;
-	std::getline(configFile, fullLocation, '}');
+	std::getline(config_file, fullLocation, '}');
 	int count = std::count(fullLocation.begin(), fullLocation.end(), ';');
 	std::istringstream locationStream(fullLocation);
 	for (int i = 0; i < count; i++)
@@ -235,7 +235,7 @@ LocationConfig::LocationConfig(void)
 }
 
 /** Getter for CGI types */
-std::map<std::string, std::string> LocationConfig::getcgi_types() const
+std::map<std::string, std::string> LocationConfig::getCgiTypes() const
 {
 	return cgi_types_;
 }

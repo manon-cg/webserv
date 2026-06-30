@@ -12,11 +12,11 @@ namespace Config
 	std::vector<ServerConfig> serverVec_;
 
 	/** Returns SUCCESS or a fatal or non-fatal error code. */
-	int parseConfig(std::ifstream& configFile)
+	int parseConfig(std::ifstream& config_file)
 	{
 		// read until encountering {
 		std::string firstLine;
-		std::getline(configFile, firstLine, '{');
+		std::getline(config_file, firstLine, '{');
 
 		// check for DEBUG mode
 		firstLine = ft::trim(firstLine, " \n\t\r\v\f");
@@ -35,7 +35,7 @@ namespace Config
 		// go into parsing servers
 		ServerConfig serverInfo;
 		std::string remainder{};
-		if (serverInfo.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
+		if (serverInfo.parseServer(config_file, remainder) == (int)EReturnValues::FAILURE_FATAL)
 			return (int)EReturnValues::FAILURE_FATAL;
 		// add server to vector
 		serverVec_.push_back(serverInfo);
@@ -46,7 +46,7 @@ namespace Config
 		while (remainder.length() > 0)
 		{
 			ServerConfig nextServer;
-			if (nextServer.parseServer(configFile, remainder) == (int)EReturnValues::FAILURE_FATAL)
+			if (nextServer.parseServer(config_file, remainder) == (int)EReturnValues::FAILURE_FATAL)
 				return (int)EReturnValues::FAILURE_FATAL;
 			serverVec_.push_back(nextServer);
 			// cut the '}' off the remainder.

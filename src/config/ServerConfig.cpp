@@ -104,7 +104,7 @@ int ServerConfig::handleRemains(std::string remainder)
 /** Parse a server context from the config file. Returns a string of the reads
  * it did after the server ended.
  */
-int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
+int ServerConfig::parseServer(std::ifstream& config_file, std::string& remainder)
 {
 	// handle the remainder from the previous server
 	if (remainder.length() > 0)
@@ -118,7 +118,7 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 	std::string server_line;
 	while (true)
 	{
-		std::getline(configFile, server_line, ';');
+		std::getline(config_file, server_line, ';');
 		server_line = ft::trim(server_line, " \n\t\r\v\f");
 		if (server_line.find('}') != std::string::npos || !server_line.length())
 		{
@@ -139,7 +139,7 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 			{
 				// set up a location object with the correct name
 				LocationConfig location;
-				if (location.parseLocation(configFile, server_line) == (int)EReturnValues::FAILURE_FATAL)
+				if (location.parseLocation(config_file, server_line) == (int)EReturnValues::FAILURE_FATAL)
 					return (int)EReturnValues::FAILURE_FATAL;
 				locationVec_.push_back(location);
 			}
@@ -163,7 +163,7 @@ int ServerConfig::parseServer(std::ifstream& configFile, std::string& remainder)
 /** Parses the listen port and returns it as an int. Returns an
  * error if the input contains non-digits or is negative.
  */
-int ServerConfig::parseListenPort(std::string str, int& objListen)
+int ServerConfig::parseListenPort(std::string str, int& obj_listen)
 {
 	char* end_ptr;
 	long long listenPort = std::strtoll(str.c_str(), &end_ptr, 10);
@@ -178,7 +178,7 @@ int ServerConfig::parseListenPort(std::string str, int& objListen)
 		logger::info("Config file error: listen needs to be a number between 1024 and 65536.");
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	objListen = (int)listenPort;
+	obj_listen = (int)listenPort;
 	return (int)EReturnValues::SUCCESS;
 }
 

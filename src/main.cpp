@@ -1,15 +1,13 @@
-#include <iostream>
-#include <fstream>
 #include "Config.hpp"
-#include "colors.hpp"
-#include "utils_owen.hpp"
 #include "HTTPParser.hpp"
+#include "colors.hpp"
 #include "logger.hpp"
+#include "utils_owen.hpp"
+#include <fstream>
+#include <iostream>
 
-// /** Main to take arguments from commandline and parse the config file. Should
-//  * be copied to the real final main.
-//  */
-int main(int argc, char *argv[])
+/** Main to take arguments from commandline and parse the config file. */
+int main(int argc, char* argv[])
 {
 	if (argc > 2)
 	{
@@ -17,7 +15,7 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	std::ifstream configFile;
+	std::ifstream config_file;
 	if (argc == 2)
 	{
 		logger::debug("Using config file: ", argv[1]);
@@ -27,36 +25,35 @@ int main(int argc, char *argv[])
 			logger::error("Provided config file is a directory.");
 			return 1;
 		}
-		configFile.open(argv[1]);
+		config_file.open(argv[1]);
 	}
 	else
 	{
 		logger::debug("No argument given, substituting for: configs/default.conf.");
-		configFile.open("configs/default.conf");
+		config_file.open("configs/default.conf");
 	}
 
-	if (!configFile.is_open())
+	if (!config_file.is_open())
 	{
 		logger::error("Failed to open config file.");
 		return 1;
 	}
 
-	if (Config::parseConfig(configFile) == (int)EReturnValues::FAILURE_FATAL)
+	if (Config::parseConfig(config_file) == (int)EReturnValues::FAILURE_FATAL)
 	{
-		configFile.close();
+		config_file.close();
 		return 1;
 	}
-	if (Config::debug_mode_)
-		Config::printConfig();
+	if (Config::debug_mode_) Config::printConfig();
 
 	if (Config::validateListenPorts() == (int)EReturnValues::FAILURE_FATAL)
 	{
-		configFile.close();
+		config_file.close();
 		return 1;
 	}
 	if (Config::fillOutLocations() == (int)EReturnValues::FAILURE_FATAL)
 	{
-		configFile.close();
+		config_file.close();
 		return 1;
 	}
 
@@ -68,20 +65,7 @@ int main(int argc, char *argv[])
 
 	// // TEMPORARY, while I figure it out
 	mainServerLoop();
-	configFile.close();
-
-	// // testing the config getter
-	// std::cout << "Autoindex for server at index 2 is: "
-	// 	      << Config::getServerBool(2, ServerConfig::EServerDirectives::AUTOINDEX).value()
-	// 		  << "\n";
-
-	// std::cout << "Listen for server at index 1 is: "
-	//           << Config::getServerInt(1, ServerConfig::EServerDirectives::LISTEN).value()
-	// 		  << "\n";
-
-	// std::cout << "Hostname for server at index 0 is: "
-	//           << Config::getServerStr(0, ServerConfig::EServerDirectives::HOSTNAME).value()
-	// 		  << "\n";
+	config_file.close();
 
 	return 0;
 }

@@ -13,12 +13,12 @@
 /** Parse the content string attached to the autoindex directive. Anything other
  * than on or off is not allowed.
  */
-int parseAutoIndex(std::string str, bool& objAutoIndex)
+int parseAutoIndex(std::string str, bool& obj_auto_index)
 {
 	if (!str.compare("on"))
-		objAutoIndex = true;
+		obj_auto_index = true;
 	else if (!str.compare("off"))
-		objAutoIndex = false;
+		obj_auto_index = false;
 	else
 	{
 		logger::info("Autoindex: '", str, "' is an invalid argument");
@@ -68,7 +68,7 @@ int parseMaxSize(std::string str, long long& obj_max_size)
  * method is included, the function returns an error and goes back to default.
  * If a duplicate is included, it is ignored.
  */
-int parseAllowMethods(std::string str, std::vector<std::string>& objMethods)
+int parseAllowMethods(std::string str, std::vector<std::string>& obj_methods)
 {
 	std::vector<std::string> methods;
 
@@ -86,7 +86,7 @@ int parseAllowMethods(std::string str, std::vector<std::string>& objMethods)
 			return (int)EReturnValues::FAILURE_NONFATAL;
 		}
 	}
-	objMethods = methods;
+	obj_methods = methods;
 	return (int)EReturnValues::SUCCESS;
 }
 
@@ -97,7 +97,7 @@ int parseAllowMethods(std::string str, std::vector<std::string>& objMethods)
  * try to include out of range ints, we will keep looking for valid ints after
  * that.
  */
-int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
+int parseErrorPages(std::string str, std::map<int, std::string>& current_map)
 {
 	int finalIndex = str.find_last_of(" \n\t\r\v\f") + 1;
 	std::string page = str.substr(finalIndex);
@@ -108,7 +108,7 @@ int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
 	while (codeStream >> code_int)
 	{
 		if (code_int >= 100 && code_int < 600)
-			currentMap.emplace(code_int, page);
+			current_map.emplace(code_int, page);
 		else
 			logger::info("Config error: error_page: only ints between 100 and 600 are allowed as status codes.");
 	}
@@ -124,13 +124,13 @@ int parseErrorPages(std::string str, std::map<int, std::string>& currentMap)
  * contains spaces, an error is returned saying only one arg is allowed.
  * The relevant directives are: hostname, index, root, upload_path.
  */
-int parseSingleStringDirective(std::string str, std::string directive, std::string& dirContent)
+int parseSingleStringDirective(std::string str, std::string directive, std::string& dir_content)
 {
 	if (str.find_first_of(" \n\t\r\v\f") != std::string::npos)
 	{
 		logger::info("Config file error: only one argument allowed for ", directive);
 		return (int)EReturnValues::FAILURE_NONFATAL;
 	}
-	dirContent = str;
+	dir_content = str;
 	return (int)EReturnValues::SUCCESS;
 }

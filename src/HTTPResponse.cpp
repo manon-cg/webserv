@@ -501,10 +501,10 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
 	logger::debug("Extension found: ", target_extension);
-	if (target_extension.length() > 0 && valid_location_ && request_location_.getcgi_types().size()
-		&& (request_location_.getcgi_types()[target_extension] != ""))
+	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
+		&& (request_location_.getCgiTypes()[target_extension] != ""))
 	{
-		cgi_path_ = request_location_.getcgi_types()[target_extension];
+		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		logger::debug("cgi path: ", cgi_path_);
 		was_cgi_ = true;
 		handleGetCgi(active_directory, activeClient);
@@ -572,10 +572,10 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	// std::cout << "Body from request to be passed: '" << request_body_ << "'\n";
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
-	if (target_extension.length() > 0 && valid_location_ && request_location_.getcgi_types().size()
-		&& request_location_.getcgi_types().find(target_extension) != request_location_.getcgi_types().end())
+	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
+		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
 	{
-		cgi_path_ = request_location_.getcgi_types()[target_extension];
+		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		std::cout << "stored cgi path: " << cgi_path_ << "\n";
 		was_cgi_ = true;
 		handlePostCgi(active_directory, activeClient);
