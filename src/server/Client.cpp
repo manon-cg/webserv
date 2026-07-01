@@ -10,21 +10,19 @@ Client::Client(const int fd, int serverFD, std::string root_directory) :
     fd_(fd),
     activeDirectory_(root_directory)
 {
-    // std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
-	breakItOnPurpose();
 }
 
 Client::~Client()
 {
-    // std::cout << RED << "Standard Client destructor called" << RESET << std::endl;
+
 }
 
 void    Client::parseRequest(int index)
 {
     cRequest_ = (HTTPParser(getRequest(), index));
     if (!cRequest_.parse())
-		return ; // add error return, because that's just the nice thing to do
+		return ;
 	cRequest_.setLocation(Config::serverVec_[index].getLocations());
 }
 
@@ -40,7 +38,6 @@ void	Client::setUpResponse()
 
 void    Client::prepareResponse()
 {
-	// cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
 	cResponse_.buildResponse(*this);
 }
 
@@ -62,16 +59,6 @@ std::string Client::getClientAddress(void) const
 int Client::getClientPort(void) const
 {
     return clientPort_;
-}
-
-bool    Client::getServerError(void) const
-{
-    return server_error_;
-}
-
-void    Client::setServerError(bool err)
-{
-    server_error_ = err;
 }
 
 std::string Client::getRequest(void) const
@@ -135,13 +122,7 @@ int Client::addInputToRequest(const std::string input)
     return 0;
 }
 
-int Client::addResponse(const std::string output)
-{
-    response_.append(output);
-    return 0;
-}
-
-bool Client::isRequestComplete() // make this a void?
+void Client::isRequestComplete() // make this a void?
 {
 	logger::info("Request start");
 	logger::trace("\n", request_);
@@ -149,8 +130,8 @@ bool Client::isRequestComplete() // make this a void?
 	size_t content_length_pos = request_.find("Content-Length");
 	if (content_length_pos == std::string::npos)
 	{
-		setRequestStatus(ERequestStatus::COMPLETE);
-		return true;
+		setRequestStatus(ERequestStatus::RECEIVED);
+		return ;
 	}
 	size_t	header_size = request_.find("\r\n\r\n") + 4;
 	size_t content_length = std::stoul(request_.substr(content_length_pos + 16));
@@ -158,18 +139,13 @@ bool Client::isRequestComplete() // make this a void?
     logger::debug("In isRequestComplete finding a content_length of: ", content_length);
 	if ((request_.size() - header_size) == content_length)
 	{
-		setRStatus(EPlaceholder::BODY_RECEIVED);
-		setRequestStatus(ERequestStatus::COMPLETE);
-		return true;
+		setRequestStatus(ERequestStatus::RECEIVED);
 	}
 	else if ((request_.size() - header_size) > content_length)
 	{
-		// this is clearly a bad thing, so we should treat it as such
 		std::cerr << "request body exceeds size?" << std::endl;
-		setRequestStatus(ERequestStatus::BAD_REQUEST);
-		return false;
+		setRequestStatus(ERequestStatus::FATAL);
 	}
-	return false;
 }
 
 void    Client::setStatusIdle()
@@ -177,19 +153,9 @@ void    Client::setStatusIdle()
     status_ = EClientStatus::IDLE;
 }
 
-void    Client::setStatusRecieving()
+void	Client::setClientStatus(EClientStatus status)
 {
-    status_ = EClientStatus::RECEIVING;
-}
-
-void    Client::setStatusProcessing()
-{
-    status_ = EClientStatus::PROCESSING;
-}
-
-void    Client::setStatusSending()
-{
-    status_ = EClientStatus::SENDING;
+	status_ = status;
 }
 
 EClientStatus Client::getClientStatus() const
@@ -223,8 +189,6 @@ void	Client::appendToChunkedRequest(std::string chunk)
 
 void	Client::resetChunkedRequest()
 {
-	// if (requestChunked_.has_value())
-	// 	requestChunked_.reset();
     requestChunked_.offset_ = {};
     requestChunked_.request_ = {};
 }
@@ -241,11 +205,6 @@ ERequestStatus Client::getRequestStatus(void) const
     return reqStatus_;
 }
 
-ERequestStatus Client::getResponseStatus(void) const
-{
-    return repStatus_;
-}
-
 void Client::setRequestStatus(ERequestStatus status)
 {
 	logger::trace("Request marked as: ", toString(status));
@@ -253,46 +212,21 @@ void Client::setRequestStatus(ERequestStatus status)
     logger::debug("Request has been marked as ", (int)status);
 }
 
-void Client::setResponseStatus(ERequestStatus status)
-{
-	logger::trace("Setting response status to: ", toString(status));
-	repStatus_ = status;
-}
-
-void	Client::setRStatus(EPlaceholder	status)
-{
-	//std::cout << "-------------------setting RStatus to: " << (int)status << std::endl;
-	RStatus_ = status;
-}
-
-EPlaceholder	Client::getRStatus(void) const
-{
-	return RStatus_;
-}
-
 void Client::resetRequest(void)
 {
 	request_.clear();
 	cRequest_ = HTTPParser();
-	setRequestStatus(ERequestStatus::INCOMPLETE);
+	setRequestStatus(ERequestStatus::PENDING);
 }
 
 void    Client::resetResponse(void)
 {
-	response_.clear();
+	//response_.clear();
 	cResponse_ = HTTPResponse();
-	setResponseStatus(ERequestStatus::INCOMPLETE);
-}
-
-void Client::breakItOnPurpose()
-{
-	//std::cout << "We going back in time with this one" << std::endl;
-	lastActivity_ = std::chrono::steady_clock::now() - std::chrono::seconds(120);
 }
 
 void Client::updateLastActivity()
 {
-	//std::cout << "We going good in time with this one" << std::endl;
     lastActivity_ = std::chrono::steady_clock::now();
 }
 

@@ -235,16 +235,9 @@ int HTTPResponse::buildResponse(Client& activeClient)
 	logger::debug("Generate response with: ", toString(e_status_code_));
 	std::size_t	content_length_;
 
-	// //step 0: check if the error occured during the epoll loop
-	// if (activeClient.getRequestStatus() == ERequestStatus::TIMEOUT)
-	// {
-	// 	e_status_code_ == EHTTPStatusCode::REQUEST_TIMEOUT;
-	// }
-
-	// step 1: generate the correct body (for use in header variables)
 	if (was_cgi_)
 	{
-		if (activeClient.getServerError())
+		if (activeClient.getClientStatus() == EClientStatus::FATAL)
 			e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 		else if (buildCgiResponse(activeClient) == -1)
 		{
@@ -733,10 +726,6 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 	{
 		std::cout << i << std::endl;
 	}
-
-	// std::cout << "trying to get target path '" << target_path_ << "' from cgi path '"
-	// 			<< cgi_path_ << "'\n";
-
 	pid_t pid = ::fork();
 
 	if (pid == 0)
@@ -771,19 +760,6 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 	}
 	else
 	{
-		//::wait(NULL);
-		// // print what was put in stdout by the child process
-		// std::string childContent;
-		// if (readFromPipe(sv[0], childContent) < 0)
-		// {
-		// 	std::cerr << "handleGET read fail!\n";
-		// 	return ; // error code!
-		// }
-		// std::cout << "CHILD CONTENT: '" << childContent << "'\n";
-		// // store response
-		// // cgi.setCgiResponse(childContent);
-		// cgi_response_ = childContent;
-
 		/**
 		from subj "If no content_length is returned from the CGI,
 		EOF will mark the end of the returned data."
@@ -793,7 +769,7 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 		*/
 		::close(sv[1]);
 		activeClient.configureCgi(sv[0], pid, std::chrono::steady_clock::now());
-		activeClient.setStatusProcessing();
+		activeClient.setClientStatus(EClientStatus::PROCESSING);
 		return;
 	}
 }
@@ -814,7 +790,7 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 	{
 		logger::error("socketpair() failed.\n");
 		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		activeClient.setServerError(true);
+		//activeClient.setServerError(true);
 	}
 
 	generateEnv();
@@ -828,7 +804,7 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 	{
 		logger::error("fork() failed.\n");
 		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
-		activeClient.setServerError(true);
+		//activeClient.setServerError(true);
 	}
 	if (pid == 0)
 	{
@@ -871,7 +847,7 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 		write(sv[0], request_body_.c_str(), request_body_.length());
 		shutdown(sv[0], SHUT_WR);
 		activeClient.configureCgi(sv[0], pid, std::chrono::steady_clock::now());
-		activeClient.setStatusProcessing();
+		activeClient.setClientStatus(EClientStatus::PROCESSING);
 		// write(input_pipe[1], "hello", 5);
 		//::close(sv[1]);
 

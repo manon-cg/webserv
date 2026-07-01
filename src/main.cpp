@@ -2,9 +2,9 @@
 #include <fstream>
 #include "Config.hpp"
 #include "colors.hpp"
-#include "utils_owen.hpp"
 #include "HTTPParser.hpp"
 #include "logger.hpp"
+#include "temp.hpp"
 
 // /** Main to take arguments from commandline and parse the config file. Should
 //  * be copied to the real final main.
@@ -52,7 +52,7 @@ int main(int argc, char *argv[])
 	}
 
 	// // TEMPORARY, while I figure it out
-	mainServerLoop();
+	runHostingLoop();
 	configFile.close();
 
 	// testing the config getter

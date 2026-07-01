@@ -7,10 +7,7 @@
 # include <filesystem>
 # include <chrono>
 # include <optional>
-//# include "enum_utils.hpp"
 # include "Server.hpp"
-// # include "HTTPParser.hpp"
-// # include "HTTPResponse.hpp"
 
 class Server;
 
@@ -19,10 +16,10 @@ enum class EClientStatus
 {
 	IDLE, // = default state (timeout 30 minutes)
 	RECEIVING, // = pending response (timeout 60 seconds)
-	RECEIVING_CHUNKED,
 	PROCESSING, // = CGI in action (timeout 15 seconds)
 	SENDING, // = response is being sent
 	TIMEOUT, // connection timed out (non-idle)
+	FATAL,
 };
 
 struct CGIProcess
@@ -42,24 +39,20 @@ struct chunkedRequest
 class Client
 {
 	private:
-		int											serverFD_; /*the fd linking to the correct server*/
-		const int									fd_; /*the file descriptor associated with the client*/
+		int											serverFD_;
+		const int									fd_;
 		std::string									clientAddress_;
 		int											clientPort_;
 		std::string									request_; /*the (partial) request is store here. Can be replaced with the request object*/
-		std::string									response_; /*the reply is store here. Can be replaced with the response object. On second thought, is this still used even?*/
 		std::string									activeDirectory_; /*the current directory*/
 		std::chrono::steady_clock::time_point		lastActivity_; /*last time the client did anything*/
 		HTTPParser									cRequest_;
 		HTTPResponse								cResponse_;
 		std::string									ErrorResponse_;
 		chunkedRequest								requestChunked_ {};
-		std::optional<CGIProcess>					cgi_;
-		bool										server_error_ {false}; // set to 'true' if any part of execute leads to a server error
+		std::optional<CGIProcess>					cgi_{};
 		EClientStatus								status_{EClientStatus::IDLE}; /*current status of the client*/
-		ERequestStatus								reqStatus_ {ERequestStatus::DEFAULT};
-		ERequestStatus								repStatus_{ERequestStatus::DEFAULT};
-		EPlaceholder								RStatus_{EPlaceholder::PENDING};
+		ERequestStatus								reqStatus_ {ERequestStatus::PENDING};
 
 	public:
 		Client(const int fd, int serverFD, std::string root_directory);
@@ -77,7 +70,7 @@ class Client
 		HTTPParser	getcParser(void) const;
 		void		prepareResponse();
 		void		setUpResponse();
-		void		executeRequest(); // return val?
+		void		executeRequest();
 		HTTPResponse	getcResponse(void) const;
 		std::string	getCurrentDirectory(void) const;
 		int			getResponseLength(void) const;
@@ -87,7 +80,6 @@ class Client
 		int			addInputToRequest(const std::string input);
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
-		// void		setcurrentDirectory(std::string dir);
 
 		//CHUNKED
 		std::string	getChunkedRequest() const;
@@ -106,27 +98,18 @@ class Client
 		void		appendCGIResponse(std::string data);
 		std::string	getCGIResponse(void) const;
 		void		shutdownCGI(void);
-		bool		getServerError(void) const;
-		void    	setServerError(bool err);
 
 		// status related functions
-		bool			isRequestComplete(void);
+		void			isRequestComplete(void);
 		void			setStatusIdle(void);
-		void			setStatusRecieving(void);
-		void			setStatusProcessing(void);
-		void			setStatusSending(void);
+		void			setClientStatus(EClientStatus status);
 		EClientStatus	getClientStatus(void) const;
 		ERequestStatus	getRequestStatus(void) const;
-		ERequestStatus	getResponseStatus(void) const;
 		void			setRequestStatus(ERequestStatus status);
-		void			setResponseStatus(ERequestStatus status);
-		void			setRStatus(EPlaceholder status); // this will replace EREQUESTSTATUS in the future I hope?
-		EPlaceholder	getRStatus(void) const;
 		void			resetRequest(void);
 		void			resetResponse(void);
 
 		// time tracking functions
-		void			breakItOnPurpose();
 		void			updateLastActivity();
 		bool			hasTimedOut(int timout_seconds) const;
 		bool			hasCGITimedOut(int timeout_seconds) const;

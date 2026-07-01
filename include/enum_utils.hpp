@@ -6,21 +6,21 @@
 // enum class
 enum class ERequestStatus
 {
-	DEFAULT,
-	COMPLETE, // will be replaced
-	INCOMPLETE, // will be replaced
-	CHUNKED, // deprecated
+	PENDING,
+	RECEIVE_DEFAULT,
+	RECEIVE_CHUNKED,
+	RECEIVED,
 	TIMEOUT,
-	BAD_REQUEST,
+	FATAL,
 };
 
-enum class EPlaceholder
-{
-	PENDING,
-	HEADER_RECEIVED,
-	BODY_RECEIVED,
-	ERROR,
-};
+// enum class EPlaceholder
+// {
+// 	PENDING,
+// 	HEADER_RECEIVED,
+// 	BODY_RECEIVED,
+// 	ERROR,
+// };
 
 enum class EMethod
 {
@@ -53,6 +53,7 @@ enum class EHTTPStatusCode
 	REQUEST_HEADER_FIELDS_TOO_LARGE = 431,
 	INTERNAL_SERVER_ERROR = 500,
 	NOT_IMPLEMENTED = 501,
+	BAD_GATEWAY = 502,
 	HTTP_VERSION_NOT_SUPPORTED = 505,
 };
 

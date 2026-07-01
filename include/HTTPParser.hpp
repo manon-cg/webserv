@@ -30,7 +30,7 @@ class HTTPParser
 		void setRequest(std::string_view request);
 		void setMessageBody(std::string_view message_body);
 		void setStatusCode(EHTTPStatusCode e_status_code);
-		void setRequestStatus(ERequestStatus e_request_status);
+		//void setRequestStatus(ERequestStatus e_request_status); deprecated?
 		void setLocation(std::vector<LocationConfig> locationVec_);
 
 		EHTTPStatusCode getStatusCode() const;
@@ -68,7 +68,7 @@ class HTTPParser
 
 		// create/parse from request
 		ERequestState e_request_state_{ERequestState::START_LINE};
-		ERequestStatus e_request_status_{ERequestStatus::INCOMPLETE};
+		ERequestStatus e_request_status_{ERequestStatus::RECEIVED};
 		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
 		EMethod e_method_;
 		EMessageBody e_message_body_type_;

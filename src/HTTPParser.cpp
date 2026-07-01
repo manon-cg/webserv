@@ -442,10 +442,10 @@ void HTTPParser::setStatusCode(EHTTPStatusCode e_status_code)
 	e_status_code_ = e_status_code;
 }
 
-void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
-{
-	e_request_status_ = e_request_status;
-}
+// void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
+// {
+// 	e_request_status_ = e_request_status;
+// }
 
 void	HTTPParser::handleRedirect(std::vector<LocationConfig> location_vec, std::string new_name)
 {
