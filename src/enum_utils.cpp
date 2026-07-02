@@ -27,6 +27,7 @@ std::string toString(EHTTPStatusCode code) noexcept
 		case EHTTPStatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE: return "431 Request Header Fields Too Large"s;
 		case EHTTPStatusCode::INTERNAL_SERVER_ERROR: return "500 Internal Server Error"s;
 		case EHTTPStatusCode::NOT_IMPLEMENTED: return "501 Not Implemented"s;
+		case EHTTPStatusCode::BAD_GATEWAY: return "502 Bad Gateway"s;
 		case EHTTPStatusCode::HTTP_VERSION_NOT_SUPPORTED: return "505 HTTP Version Not Supported"s;
 		default: break;
 	}
