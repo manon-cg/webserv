@@ -30,11 +30,4 @@
 
 # define RESET "\033[0m"
 
-// # define FATAL BG_RED "FATAL" RESET
-// # define ERROR RED "ERROR" RESET
-// # define WARN YELLOW "Warn" RESET
-// # define INFO BLUE "INFO" RESET
-// # define DEBUG CYAN "DEBUG" RESET
-// # define TRACE WHITE "TRACE" RESET
-
 #endif /* COLORS_HPP */

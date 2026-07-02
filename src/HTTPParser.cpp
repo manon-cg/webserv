@@ -356,7 +356,6 @@ bool HTTPParser::validateFieldLines() noexcept
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 		return false;
 	}
-
 	return true;
 }
 
@@ -400,7 +399,6 @@ bool HTTPParser::parseMessageBody() noexcept
 
 bool HTTPParser::parseEmptyBody() noexcept
 {
-	// I don't think there's any case where this can return anything else.
 	return true;
 }
 
@@ -432,7 +430,6 @@ bool HTTPParser::parseChunkedBody() noexcept
 		e_status_code_ = EHTTPStatusCode::BAD_REQUEST;
 		return false;
 	}
-
 	return true;
 }
 
@@ -456,11 +453,6 @@ void HTTPParser::setStatusCode(EHTTPStatusCode e_status_code)
 	e_status_code_ = e_status_code;
 }
 
-// void HTTPParser::setRequestStatus(ERequestStatus e_request_status)
-// {
-// 	e_request_status_ = e_request_status;
-// }
-
 /** Go through locations in locationVec, if their name matches the location
  * of the request, store that location config in the requestLocation_ variable.
  */
@@ -471,8 +463,6 @@ void HTTPParser::setLocation(std::vector<LocationConfig> location_vec)
 	logger::trace("Checking if '", requestLoc, "' is a valid location");
 	for (LocationConfig& location : location_vec)
 	{
-		// std::cout << "Location: " << location.getName() << "\n";
-		// std::cout << location.getName() << " vs " << requestLoc << "\n";
 		if (requestLoc == location.getName())
 		{
 			valid_location_ = true;
@@ -484,7 +474,6 @@ void HTTPParser::setLocation(std::vector<LocationConfig> location_vec)
 			else
 				request_location_ = location;
 			logger::trace("Matching location found");
-			// request_location_->printLocation();
 		}
 	}
 	requestLoc = {};
