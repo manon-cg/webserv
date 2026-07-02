@@ -3,6 +3,7 @@
 #include "logger.hpp"
 #include <iostream>
 #include <signal.h>
+#include <fstream>
 
 //#include "colors.hpp"
 
@@ -167,6 +168,60 @@ void Client::isRequestComplete()
 	}
 }
 
+// TODO: move to client.cpp if serious
+/** Store the content of the page listed in the config file as corresponding
+ * to the status code in body_. Return true if done successfully, false if
+ * there was no page listed or if the file doesn't exist/open.
+ */
+bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string& body, std::string& content_type)
+{
+	std::map<int, std::string> error_pages_;
+	logger::debug("currently checking to see if there's pre-defined pages");
+
+	if (cRequest_.has_value() && cRequest_.value().getValidLocation())
+	{
+		logger::debug("Parser exists & has a location\n");
+		error_pages_ = cRequest_.value().getLocation().getErrorPages();
+	}
+	else
+	{
+		logger::debug("Parser doesnt exist\n");
+		std::cerr << "Server index rn: " << server_idx_ << "\n";
+		// auto servertest = Config::serverVec_[serverFD_];
+		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
+	}
+	auto it = error_pages_.find((int)code);
+	if (it != error_pages_.end())
+	{
+		std::filesystem::path page_path = it->second;
+		if (page_path.c_str()[0] == '/') page_path = std::filesystem::relative(page_path, "/");
+
+		std::string extension = page_path.extension();
+		content_type = ft::getContentTypeFromExtension(extension).value_or("invalid");
+		if (content_type == "invalid")
+		{
+			logger::info("Found an error page set in config, but its extension is invalid: ", page_path);
+			return false;
+		}
+		if (!std::filesystem::exists(page_path))
+		{
+			logger::info("Found an error page set in config, but unable to find that page: ", page_path);
+			return false;
+		}
+		std::ifstream page_file;
+		page_file.open(page_path);
+		if (page_file.fail())
+		{
+			logger::info("Found an error page set in config, but unable to open that page: ", page_path);
+			return false;
+		}
+		std::string line;
+		while (std::getline(page_file, line)) body += line += "\n";
+		return true;
+	}
+	return false;
+}
+
 void Client::setStatusIdle()
 {
 	status_ = EClientStatus::IDLE;
@@ -241,6 +296,11 @@ void Client::resetResponse(void)
 	cResponse_ = HTTPResponse();
 }
 
+void    Client::setServerIndex(int index)
+{
+    server_idx_ = index;
+}
+
 void Client::updateLastActivity()
 {
     lastActivity_ = std::chrono::steady_clock::now();
@@ -296,3 +356,4 @@ void Client::shutdownCGI(void)
 {
 	if (hasCGIRunning()) kill(cgi_->cgi_pid_, SIGTERM);
 }
+
