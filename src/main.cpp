@@ -1,8 +1,7 @@
 #include "Config.hpp"
-#include "HTTPParser.hpp"
 #include "colors.hpp"
+#include "epoll_utils.hpp"
 #include "logger.hpp"
-#include "temp.hpp"
 #include <fstream>
 #include <iostream>
 
@@ -62,9 +61,12 @@ int main(int argc, char* argv[])
 		std::cout << "\n" GREEN "AFTER ROUND 2 OF PARSING:" RESET;
 		Config::printConfig();
 	}
+	int						epoll_fd;
+	epoll_event				events[MAX_EVENTS];
 
-	// // TEMPORARY, while I figure it out
-	runHostingLoop();
+	epoll_fd = epoll_create1(0);
+	runHostingLoop(epoll_fd, events);
+	close(epoll_fd);
 	config_file.close();
 	return 0;
 }

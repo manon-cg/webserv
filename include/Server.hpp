@@ -58,4 +58,6 @@ class	Server
 
 };
 
+std::map<int, Server>		setup_servers(int epoll_fd);
+
 #endif
