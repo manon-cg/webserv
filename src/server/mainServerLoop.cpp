@@ -121,10 +121,10 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 	activeClient.setErrorResponse(response);
 }
 
-void	handleEpollErrors(Client& activeClient, int epoll_fd, EHTTPStatusCode code)
+void	handleEpollErrors(Client& activeClient, int epoll_fd, EHTTPStatusCode code, ERequestStatus status)
 {
 	fasttrackErrorPageGeneration(activeClient, code);
-	activeClient.setRequestStatus(ERequestStatus::FATAL);
+	activeClient.setRequestStatus(status);
 	toggleEventOut(epoll_fd, activeClient.getFD());
 }
 
@@ -147,8 +147,9 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					if (clientTimedOut)
 					{
 						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-						removeFDFromLoop(epoll_fd, check->first);
-						check = server.removeClient(check->first);
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, ERequestStatus::FATAL);
+						// removeFDFromLoop(epoll_fd, check->first);
+						// check = server.removeClient(check->first);
 					}
 					break;
 				}
@@ -159,7 +160,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					if (clientTimedOut)
 					{
 						std::cout << "CGI runtime exceeded timout.\n";
-						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR); // needs to be replaced with a different code
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR, ERequestStatus::FATAL); // needs to be replaced with a different code
 						check->second.resetCGI();
 					}
 					break;
@@ -171,7 +172,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					if (clientTimedOut)
 					{
 						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT);
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, ERequestStatus::FATAL);
 					}
 					break;
 				}
@@ -275,7 +276,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			activeClient.isRequestComplete();
 		}
 		if (activeClient.getRequestStatus() == ERequestStatus::FATAL)
-			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_REQUEST);
+			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_REQUEST, ERequestStatus::FATAL);
 		else if (activeClient.getRequestStatus() == ERequestStatus::RECEIVED)
 		{
 			activeClient.parseRequest(server.getServerIndex());
@@ -310,7 +311,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 	{
 		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
 		activeClient.shutdownCGI();
-		handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_GATEWAY);
+		handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_GATEWAY, ERequestStatus::FATAL);
 		return ;
 	}
 	else if (bytes_read == 0)
@@ -322,7 +323,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 		if (status)
 		{
 			activeClient.shutdownCGI();
-			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR);
+			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR, ERequestStatus::FATAL);
 		}
 		activeClient.prepareResponse();
 		activeClient.setClientStatus(EClientStatus::SENDING);
@@ -439,6 +440,11 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server> serverLi
 					if (status == EClientStatus::SENDING || status == EClientStatus::FATAL || status == EClientStatus::NON_FATAL)
 					{
 						sendResponse(*active_client, active_fd, epoll_fd);
+						if (status == EClientStatus::FATAL)
+						{
+							removeFDFromLoop(epoll_fd, active_client->getFD());
+							matching_server->second.removeClient(active_client->getFD());
+						}
 						active_client->updateLastActivity();
 					}
 				}

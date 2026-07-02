@@ -10,10 +10,7 @@ Server::Server(int fd, int port, ServerConfig Config): serverFd_(fd), serverPort
 {
 	hostname_ = Config.getHostname();
 	root_ = Config.getRoot();
-	//uploadPath_ = Config.getUploadPath();
-	//locations_ = Config.getLocations();
 	bodyLimit_ = Config.getClientMaxBodySize();
-	//allowed_methods_ = Config.getMethods();
 	index_ = Config.getIndex();
 	auto_index_ = Config.getAutoindex();
 }
@@ -130,21 +127,6 @@ std::string Server::getRoot() const
 	return root_;
 }
 
-// std::string Server::getUploadPath() const
-// {
-// 	return uploadPath_;
-// }
-
-// std::vector<LocationConfig> Server::getLocations() const
-// {
-// 	return locations_;
-// }
-
-// LocationConfig Server::getLocationOnIndex(int index) const
-// {
-//		Leaving this empty for now, as I am not sure this is the right approach
-// }
-
 std::map<int, Client>& Server::getClients()
 {
 	return clients_;
@@ -169,11 +151,6 @@ int Server::getFieldlineLimit() const
 {
 	return fieldlineLimit_;
 }
-
-// std::vector<std::string>	Server::getMethods() const
-// {
-// 	return allowed_methods_;
-// }
 
 std::string	Server::getIndex() const
 {

@@ -19,6 +19,7 @@ enum class EClientStatus
 	PROCESSING, // = CGI in action (timeout 15 seconds)
 	SENDING, // = response is being sent
 	TIMEOUT, // connection timed out (non-idle)
+	NON_FATAL,
 	FATAL,
 };
 
