@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <unistd.h>
 
+#define MAX_EVENTS 128
+
 void	toggleEventIn(int epoll_fd, int active_fd);
 void	toggleEventOut(int epoll_fd, int active_fd);
 void	removeFDFromLoop(int epoll_fd, int active_fd);

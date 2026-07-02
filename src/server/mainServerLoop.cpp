@@ -344,19 +344,22 @@ void	sendResponse(Client& activeClient, int active_fd, int epoll_fd)
 		written = write(active_fd, activeClient.getErrorResponse().c_str(), activeClient.getErrorResponse().size());
 	else
 		written = write(active_fd, activeClient.getResponse().c_str(), activeClient.getResponseLength());
+	if (written < 0)
+	{
+		std::cerr << "failed to write to given FD." << std::endl;
+		return ;
+	}
 	if (written == 0)
 	{
-		std::cerr << "No data written to fd\n"; // this could be things, but should be a disconnect me thinks?
+		std::cerr << "No data written to fd\n";
+		return ;
 	}
-	else if (written > 0)
-	{
-		activeClient.resetRequest();
-		activeClient.resetResponse();
+	activeClient.resetRequest();
+	activeClient.resetResponse();
 
-		logger::trace("Response sent, resetting fd");
-		activeClient.setStatusIdle();
-		toggleEventIn(epoll_fd, activeClient.getFD());
-	}
+	logger::trace("Response sent, resetting fd");
+	activeClient.setStatusIdle();
+	toggleEventIn(epoll_fd, active_fd);
 }
 
 std::map<int, Server>	setup_servers(int epoll_fd)
@@ -381,11 +384,11 @@ std::map<int, Server>	setup_servers(int epoll_fd)
 	return serverList;
 }
 
-void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server> serverList)
+void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server>& serverList)
 {
 	while (true)
 	{
-		int nfds = epoll_wait(epoll_fd, events, 128, 5000);
+		int nfds = epoll_wait(epoll_fd, events, MAX_EVENTS, 5000);
 		if (nfds == -1)
 		{
 			std::cerr << "epoll_wait has failed" << std::endl;
@@ -457,7 +460,7 @@ int	runHostingLoop()
 {
 	std::map<int, Server>	serverList;
 	int						epoll_fd;
-	epoll_event				events[128];
+	epoll_event				events[MAX_EVENTS];
 
 	epoll_fd = epoll_create1(0);
 	serverList = setup_servers(epoll_fd);
