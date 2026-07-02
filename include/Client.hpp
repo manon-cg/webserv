@@ -85,6 +85,8 @@ class Client
 		int			addResponse(const std::string output);
 		bool		isCurrentDirectoryADirectory(std::string path) const;
 		void    	setServerIndex(int index);
+		void		resetRequest(void);
+		void		resetResponse(void);
 
 		//CHUNKED
 		std::string	getChunkedRequest() const;
@@ -111,8 +113,6 @@ class Client
 		EClientStatus	getClientStatus(void) const;
 		ERequestStatus	getRequestStatus(void) const;
 		void			setRequestStatus(ERequestStatus status);
-		void			resetRequest(void);
-		void			resetResponse(void);
 
 		// time tracking functions
 		void			updateLastActivity();

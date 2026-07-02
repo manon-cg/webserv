@@ -354,6 +354,10 @@ std::string Client::getCGIResponse(void) const
 
 void Client::shutdownCGI(void)
 {
-	if (hasCGIRunning()) kill(cgi_->cgi_pid_, SIGTERM);
+	if (hasCGIRunning())
+	{
+		kill(cgi_->cgi_pid_, SIGTERM);
+		//close(cgi_->cgi_fd_); removed for now
+	}
 }
 
