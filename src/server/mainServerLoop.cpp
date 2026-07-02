@@ -416,6 +416,8 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server> serverLi
 					removeFDFromLoop(epoll_fd, active_client->getServerFD());
 					continue;
 				}
+				active_client->setServerIndex(matching_server->second.getServerIndex());
+				// logger::error("Server index set to: ", matching_server->second.getServerIndex());
 				active_client->updateLastActivity();
 				if (active_client->hasCGIRunning() && active_client->getCgiFD() == active_fd)
 					handleCGIEvent(*active_client, epoll_fd);

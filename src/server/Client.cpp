@@ -186,7 +186,9 @@ bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string& body, std:
 	else
 	{
 		logger::debug("Parser doesnt exist\n");
-		error_pages_ = Config::serverVec_[serverFD_].getErrorPages();
+		std::cerr << "Server index rn: " << server_idx_ << "\n";
+		// auto servertest = Config::serverVec_[serverFD_];
+		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
 	}
 	auto it = error_pages_.find((int)code);
 	if (it != error_pages_.end())
@@ -294,6 +296,11 @@ void Client::resetResponse(void)
 	cResponse_ = HTTPResponse();
 }
 
+void    Client::setServerIndex(int index)
+{
+    server_idx_ = index;
+}
+
 void Client::updateLastActivity()
 {
     lastActivity_ = std::chrono::steady_clock::now();
@@ -349,3 +356,4 @@ void Client::shutdownCGI(void)
 {
 	if (hasCGIRunning()) kill(cgi_->cgi_pid_, SIGTERM);
 }
+

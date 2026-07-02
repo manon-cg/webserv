@@ -53,6 +53,7 @@ class Client
 		std::optional<CGIProcess>					cgi_{};
 		EClientStatus								status_{EClientStatus::IDLE};
 		ERequestStatus								reqStatus_ {ERequestStatus::PENDING};
+		int											server_idx_; // index of the server within server vector
 
 	public:
 		Client(const int fd, int serverFD, std::string root_directory);
