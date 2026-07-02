@@ -3,7 +3,6 @@
 
 #include <string>
 
-// enum class
 enum class ERequestStatus
 {
 	PENDING,
@@ -14,18 +13,10 @@ enum class ERequestStatus
 	FATAL,
 };
 
-// enum class EPlaceholder
-// {
-// 	PENDING,
-// 	HEADER_RECEIVED,
-// 	BODY_RECEIVED,
-// 	ERROR,
-// };
-
 enum class EMethod
 {
 	GET,
-	HEAD, // unused
+	HEAD,
 	POST,
 	PUT, // unused
 	DELETE,

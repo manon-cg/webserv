@@ -168,7 +168,6 @@ void Client::isRequestComplete()
 	}
 }
 
-// TODO: move to client.cpp if serious
 /** Store the content of the page listed in the config file as corresponding
  * to the status code in body_. Return true if done successfully, false if
  * there was no page listed or if the file doesn't exist/open.
