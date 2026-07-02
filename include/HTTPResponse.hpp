@@ -1,45 +1,118 @@
 #ifndef HTTPResponse_HPP
-# define HTTPResponse_HPP
+#define HTTPResponse_HPP
 
+#include "LocationConfig.hpp"
 #include "enum_utils.hpp"
+#include "ft.hpp"
+#include "http_utils.hpp"
+#include <filesystem>
 #include <string>
-// #include "HTTPRequest.hpp"
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 
-class HTTPRequest;
+class HTTPParser;
+class HTTPExecute;
+class Client;
 
-/** TODO: Eventually base this around HTTP request class.
- * My suggestion would be:
- * 1. using the http request obj, store method & body properly in the response object + relevant headers
- * 2. make a response_ string, always starting with HTTP/1.1
- * 3. return this response_ string
- */
 class HTTPResponse
 {
 	public:
-		HTTPResponse(HTTPRequest request); // constructor input: should be HTTP request object
-		int	buildResponse(); // return an error code or something just in case?
+		enum class EHandleDirReturn
+		{
+			STORED_FILE,
+			STORED_AUTOINDEX,
+			NONE_AVAILABLE
+		};
+
+		HTTPResponse(HTTPParser parser, std::string clientAddress);
+		HTTPResponse();
+
+		void executeRequest(std::string active_directory, EMethod e_method, Client& activeClient);
+		bool checkIfMethodAllowed(EMethod e_method);
+
+		std::string getResponseBody() const;
+		std::filesystem::path getTargetPath() const;
+		void updateRequestTarget(std::string locationName);
+
+		EHTTPStatusCode getStatusCode() const;
+		std::string getRequestTarget() const;
+		std::string getCgiResponse() const;
+		std::string getCreatedPost() const;
+
+		void generateAutoIndex(std::string folderName);
+		std::string_view getExtensionFromType(std::string_view content_type) const;
+
+		void generateEnv() noexcept;
+		std::vector<std::string> getEnvpVec() const;
+		std::vector<char*> getEnvp() const;
+
+		void buildResponse(Client& activeClient);
+		void buildResponseBody();
+		bool grabConfigDefinedPage();
+		int buildCgiResponse(Client& activeClient);
 
 		/* getters */
 		std::string getResponse() const;
+		std::string getContentType() const;
 
 	private:
-		// std::string response_ {"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\nThis is a response!\n"};
-		std::string response_ {""};
+		static constexpr int READSIZE{100};
 
-		/** Information from the request used to execute & find out what response should say */
-		EMethod e_method_;
-		// TODO: add variable for all the headers once that getter is set up
+		// for cgi
+		std::vector<std::string> envp_vec_;
+		std::vector<char*> envp_;
+		std::unordered_set<std::string_view> added_meta_variables_;
+		std::unordered_set<std::string_view>::const_iterator meta_variable_it_{http::meta_variable_names.begin()};
+		std::string cgi_path_;           // stored at a later point if it is CGI
+		char* cgi_commands_[3]{nullptr}; // for freeing
+		std::string cgi_output_;         // to differentiate from a FULL cgi response
+
+		// to grab from parser
+		bool valid_location_;
+		LocationConfig request_location_;
+		std::string client_address_;
+		int server_idx_; // for grabbing proper server from Config
+		EMethod request_method_;
+		std::string request_body_;
+		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
+						   ft::CaseInsensitiveEqual>
+			request_field_line_map_;
+		std::string_view request_field_line_;
 		std::string request_target_;
-		std::string http_version_;
-		std::string field_line_;
+		std::size_t request_content_length_;
+		std::string query_string_;
+		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
+		std::string http_version_{"HTTP/1.1"};
+		std::string body_;
 
-		/** Items that will actually end up in the response itself */
-		// std::string version_ {"HTTP/1.1"};
-		int			code_ {200};
-		std::string codeMessage_ {"OK"};
-		std::string contentType_ {"text/html"};
-		int			contentLength_ {0};
-		std::string body_ {"This is a response!\n"};
+		// created by response itself
+		std::string created_post_;  // is stored when running a successful handlePOST, used in response 201
+		std::string response_body_; // if execute() generates a body to be used in response
+		std::string response_;
+		std::string content_type_;
+		bool was_cgi_{false};
+		std::string error_page_file_path_; // stores the filepath if a pre-defined error page is grabbed
+		std::filesystem::path target_path_;
+		std::string path_info_;
+		std::string extra_body_content_;
+
+		// functions
+		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
+		std::string generateEnvConfig(std::string_view meta_variable) noexcept;
+		std::string generateEnvNetwork(std::string_view meta_variable) noexcept;
+		void generateEnvRemaining() noexcept;
+
+		void storeQueryString(std::string_view total_target);
+		void storeTargetPathAndInfo();
+
+		void handlePOST(std::string active_directory, Client& activeClient) noexcept;
+		void handleGET(std::string active_directory, Client& activeClient);
+		void handleDELETE(std::string active_directory) noexcept;
+		std::string handleRedirect();
+		void handlePostCgi(std::string active_directory, Client& activeClient);
+		void handleGetCgi(std::string active_directory, Client& activeClient);
+		EHandleDirReturn handleDirectory(std::string active_directory);
 };
 
 #endif /* HTTPResponse_HPP */

@@ -1,38 +1,32 @@
 #ifndef CONFIG_HPP
-# define CONFIG_HPP
+#define CONFIG_HPP
 
-# include <iostream>
-# include <vector>
-# include <expected>
-# include <Server.hpp>
+#include "ServerConfig.hpp"
+#include <expected>
+#include <iostream>
+#include <vector>
 
-class Config
+namespace Config
 {
-	public:
-		int	parseConfig(std::ifstream &configFile);
-		int fillOutLocations(void);
-		int validateListenPorts(void);
+	int parseConfig(std::ifstream& config_file);
+	int fillOutLocations(void);
+	int validateListenPorts(void);
 
-		// getters
-		// template <typename T> // TODO: doesn't work, but maybe we want to try again in the future
-		// T		getServerVariable(int idx, Server::EServerDirectives directive) const;
-		int				getServerCount(void) const;
-		std::expected<int, EReturnValues>			getServerInt(int idx,
-			Server::EServerDirectives directive) const;
-		std::expected<std::string, EReturnValues>	getServerStr(int idx,
-			Server::EServerDirectives directive) const;
-		std::expected<bool, EReturnValues>			getServerBool(int idx,
-			Server::EServerDirectives directive) const;
+	// getters
+	int getServerCount(void);
+	std::expected<int, EReturnValues> getServerInt(int idx, ServerConfig::EServerDirectives directive);
+	std::expected<std::string, EReturnValues> getServerStr(int idx, ServerConfig::EServerDirectives directive);
+	std::expected<bool, EReturnValues> getServerBool(int idx, ServerConfig::EServerDirectives directive);
+	std::expected<ServerConfig, EReturnValues> getServerOnIndex(int index);
 
-		std::expected<Server, EReturnValues>	getServerOnIndex(int index) const;
+	// for debugging
+	void printConfig(void);
 
-		// for debugging
-		void	printConfig(void);
-		bool	debugMode_ {false}; // could be an int or something if we want multiple debug options
-
-	private:
-		std::vector<Server> serverVec_;
-
-};
+	// variables
+	inline int uri_limit = 2048;
+	inline int max_max_body_size = 100'000'000;
+	extern bool debug_mode_;
+	extern std::vector<ServerConfig> serverVec_;
+}; // namespace Config
 
 #endif /* CONFIG_HPP */

@@ -1,0 +1,92 @@
+#ifndef HTTPParser_HPP
+#define HTTPParser_HPP
+
+// #include "Config.hpp"
+#include "HTTPRules.hpp"
+#include "LocationConfig.hpp"
+#include "ft.hpp"
+#include "http_utils.hpp"
+#include <array>
+#include <expected>
+#include <filesystem>
+#include <iostream>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+class LocationConfig;
+
+class HTTPParser
+{
+	public:
+		HTTPParser();
+		HTTPParser(const std::string& request, int server_idx);
+
+		bool parse() noexcept;
+
+		void setLocationConfig(LocationConfig& location_config);
+		void setRequest(std::string_view request);
+		void setMessageBody(std::string_view message_body);
+		void setStatusCode(EHTTPStatusCode e_status_code);
+		//void setRequestStatus(ERequestStatus e_request_status); deprecated?
+		void setLocation(std::vector<LocationConfig> locationVec_);
+
+		EHTTPStatusCode getStatusCode() const;
+		std::string_view getRequestLine() const;
+		std::string_view getFieldLine() const;
+		std::string_view getMessageBody() const;
+		std::string getMessageError() const;
+		EMethod getMethod() const;
+		std::string_view getRequestTarget() const;
+		std::string_view getHTTPVersion() const;
+		std::size_t getContentLength() const;
+		EMessageBody getMessageBodyType() const;
+		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
+						   ft::CaseInsensitiveEqual>
+			getFieldLineMap() const;
+		LocationConfig getLocation() const;
+		bool getValidLocation() const;
+		int getServerIdx() const;
+
+	private:
+		// grab upon construction
+		std::string request_;
+		int server_idx_;
+
+		std::string_view request_line_;
+		std::string_view field_line_;
+		std::string_view message_body_;
+
+		// grab separately
+		LocationConfig request_location_;
+		bool valid_location_{false};
+
+		// create/parse from request
+		// ERequestStatus e_request_status_{ERequestStatus::RECEIVED};
+		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
+		EMethod e_method_;
+		EMessageBody e_message_body_type_;
+		std::string message_error_;
+		std::string request_target_;
+		std::string_view http_version_;
+		std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
+						   ft::CaseInsensitiveEqual>
+			field_line_map_;
+		std::size_t content_length_{0};
+
+		bool parseRequestLine() noexcept;
+		bool parseFieldLine() noexcept;
+		bool parseMessageBody() noexcept;
+		bool extractMethod() noexcept;
+		bool extractRequestTarget() noexcept;
+		bool extractHTTPVersion() noexcept;
+		bool validateFieldLines() noexcept;
+		bool parseEmptyBody() noexcept;
+		bool parseContentLengthBody() noexcept;
+		bool parseChunkedBody() noexcept;
+		void extractFieldValueElements(std::string_view field_name, std::string_view field_value,
+									   unsigned char delimiter = ',') noexcept;
+		std::string_view stripDoubleQuotes(std::string_view quoted_string) noexcept;
+};
+
+#endif /* HTTPParser_HPP */
