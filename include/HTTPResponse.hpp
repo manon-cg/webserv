@@ -25,36 +25,22 @@ class HTTPResponse
 			NONE_AVAILABLE
 		};
 
-		HTTPResponse(HTTPParser parser, std::string clientAddress);
-		HTTPResponse();
-
 		void executeRequest(std::string active_directory, EMethod e_method, Client& activeClient);
-		bool checkIfMethodAllowed(EMethod e_method);
+		void buildResponse(Client& activeClient);
 
+		/* getters */
+		std::string getResponse() const;
+		std::string getContentType() const;
 		std::string getResponseBody() const;
 		std::filesystem::path getTargetPath() const;
-		void updateRequestTarget(std::string locationName);
-
 		EHTTPStatusCode getStatusCode() const;
 		std::string getRequestTarget() const;
 		std::string getCgiResponse() const;
 		std::string getCreatedPost() const;
 
-		void generateAutoIndex(std::string folderName);
-		std::string_view getExtensionFromType(std::string_view content_type) const;
-
-		void generateEnv() noexcept;
-		std::vector<std::string> getEnvpVec() const;
-		std::vector<char*> getEnvp() const;
-
-		void buildResponse(Client& activeClient);
-		void buildResponseBody();
-		bool grabConfigDefinedPage();
-		int buildCgiResponse(Client& activeClient);
-
-		/* getters */
-		std::string getResponse() const;
-		std::string getContentType() const;
+		/* constructors */
+		HTTPResponse(HTTPParser parser, std::string clientAddress);
+		HTTPResponse();
 
 	private:
 		static constexpr int READSIZE{100};
@@ -66,7 +52,7 @@ class HTTPResponse
 		std::unordered_set<std::string_view>::const_iterator meta_variable_it_{http::meta_variable_names.begin()};
 		std::string cgi_path_;           // stored at a later point if it is CGI
 		char* cgi_commands_[3]{nullptr}; // for freeing
-		std::string cgi_output_;         // to differentiate from a FULL cgi response
+		std::string cgi_output_;         // what we get back from the cgi script
 
 		// to grab from parser
 		bool valid_location_;
@@ -97,15 +83,11 @@ class HTTPResponse
 		std::string path_info_;
 		std::string extra_body_content_;
 
-		// functions
-		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
-		std::string generateEnvConfig(std::string_view meta_variable) noexcept;
-		std::string generateEnvNetwork(std::string_view meta_variable) noexcept;
-		void generateEnvRemaining() noexcept;
-
+		/* store info from request */
 		void storeQueryString(std::string_view total_target);
 		void storeTargetPathAndInfo();
 
+		/* execute */
 		void handlePOST(std::string active_directory, Client& activeClient) noexcept;
 		void handleGET(std::string active_directory, Client& activeClient);
 		void handleDELETE(std::string active_directory) noexcept;
@@ -113,6 +95,26 @@ class HTTPResponse
 		void handlePostCgi(std::string active_directory, Client& activeClient);
 		void handleGetCgi(std::string active_directory, Client& activeClient);
 		EHandleDirReturn handleDirectory(std::string active_directory);
+
+		/* envp */
+		void generateEnv() noexcept;
+		std::vector<std::string> getEnvpVec() const;
+		std::vector<char*> getEnvp() const;
+		std::string generateEnvRequest(std::string_view meta_variable) noexcept;
+		std::string generateEnvConfig(std::string_view meta_variable) noexcept;
+		std::string generateEnvNetwork(std::string_view meta_variable) noexcept;
+		void generateEnvRemaining() noexcept;
+
+		/* building responses */
+		void buildResponseBody();
+		bool grabConfigDefinedPage();
+		int buildCgiResponse(Client& activeClient);
+		void generateAutoIndex(std::string folder_name);
+
+		/* other */
+		bool checkIfMethodAllowed(EMethod e_method);
+		void updateRequestTarget(std::string locationName);
+		std::string_view getExtensionFromType(std::string_view content_type) const;
 };
 
 #endif /* HTTPResponse_HPP */

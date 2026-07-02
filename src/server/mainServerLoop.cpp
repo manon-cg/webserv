@@ -421,7 +421,7 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server>& serverL
 					continue;
 				}
 				active_client->setServerIndex(matching_server->second.getServerIndex());
-				logger::trace("Server index set to: ", matching_server->second.getServerIndex());
+				// logger::trace("Server index set to: ", matching_server->second.getServerIndex());
 				active_client->updateLastActivity();
 				if (active_client->hasCGIRunning() && active_client->getCgiFD() == active_fd)
 					handleCGIEvent(*active_client, epoll_fd);

@@ -2,23 +2,13 @@
 #include "Client.hpp"
 #include "Config.hpp"
 #include "HTTPParser.hpp"
-#include "colors.hpp"
-#include "ft.hpp"
-#include "http_utils.hpp"
 #include "logger.hpp"
-#include <bits/stdc++.h>
-#include <charconv>
 #include <dirent.h>
 #include <fstream>
-#include <iostream>
-#include <sstream> // for stringstream
-#include <stdlib.h>
 #include <string.h>
-#include <string>
 #include <sys/socket.h>
 #include <sys/types.h>
-#include <unistd.h>
-#include <wait.h>
+#include <unistd.h> // for chdir
 
 /** Checks the request target provided by parser, and checks if it contains a
  * query string or not. Stores the request_target_ and query_string_ separately
@@ -279,11 +269,9 @@ void HTTPResponse::buildResponse(Client& activeClient)
 		}
 		if (request_method_ != EMethod::HEAD)
 		{
-			if (content_type_.starts_with("image"))
-				logger::debug("\n", response_);
+			if (content_type_.starts_with("image")) logger::debug("\n", response_);
 			response_ += "\r\n" + body_;
-			if (!content_type_.starts_with("image"))
-				logger::debug("\n", response_);
+			if (!content_type_.starts_with("image")) logger::debug("\n", response_);
 		}
 	}
 }
@@ -566,13 +554,9 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 		return;
 	}
 	if (request_field_line_map_.contains("Transfer-Encoding"))
-	{
 		outfile << http::chunkedDecoder(request_body_);
-	}
 	else
-	{
 		outfile << request_body_;
-	}
 	created_post_ = new_file_path;
 	created_post_ = "/" + created_post_;
 	e_status_code_ = EHTTPStatusCode::CREATED;
@@ -603,15 +587,14 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 {
 	storeTargetPathAndInfo();
 	int sv[2];
-	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == -1)
+	if (::socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == -1)
 	{
 		logger::error("Error: pipe() failed in GET handler.\n");
 		return;
 	}
 	generateEnv();
 	logger::debug("Printing the envp created:");
-	for (std::string i : envp_vec_)
-		logger::debug("> ", i);
+	for (std::string i : envp_vec_) logger::debug("> ", i);
 	pid_t pid = ::fork();
 
 	if (pid == 0)
@@ -651,15 +634,14 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 {
 	storeTargetPathAndInfo();
 	int sv[2];
-	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv))
+	if (::socketpair(AF_UNIX, SOCK_STREAM, 0, sv))
 	{
 		logger::error("socketpair() failed.\n");
 		e_status_code_ = EHTTPStatusCode::INTERNAL_SERVER_ERROR;
 	}
 	generateEnv();
 	logger::debug("Printing the envp created:");
-	for (std::string i : envp_vec_)
-		logger::debug("> ", i);
+	for (std::string i : envp_vec_) logger::debug("> ", i);
 	pid_t pid = fork();
 	if (pid < 0)
 	{
@@ -672,16 +654,13 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 		dup2(sv[1], STDIN_FILENO);
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
-		ft::printCwd();
+		// ft::printCwd();
 		if (::chdir(active_directory.c_str()) < 0)
 		{
 			logger::error("Chdir failed.");
 			exit(1);
 		}
-		ft::printCwd();
-		// find another way to make the inputs so we don't malloc stuff
-		std::cerr << "target_path_: " << target_path_ << "\n";
-		std::cerr << "cgi_path: " << cgi_path_ << "\n";
+		// ft::printCwd();
 		char* cmds[3];
 		cmds[0] = strdup(cgi_path_.c_str());
 		cmds[1] = strdup(target_path_.c_str());
@@ -771,30 +750,24 @@ void HTTPResponse::generateEnv() noexcept
 		{
 			; // Values of those meta variables will always be empty
 		}
-
 		envp_vec_.push_back(str);
 	}
 
 	generateEnvRemaining();
 
 	envp_.reserve(envp_vec_.size() + 1);
-	for (auto& env : envp_vec_)
-		envp_.push_back(env.data());
+	for (auto& env : envp_vec_) envp_.push_back(env.data());
 	envp_.push_back(nullptr);
 }
 
 std::string HTTPResponse::generateEnvRequest(std::string_view meta_variable) noexcept
 {
 	if (meta_variable == "REQUEST_METHOD")
-	{
 		return toString(request_method_);
-	}
 	else if (meta_variable == "QUERY_STRING")
 		return query_string_;
 	else if (meta_variable == "SCRIPT_NAME")
-	{
-		return request_target_; // TODO: or only part of it?
-	}
+		return request_target_;
 	else if (meta_variable == "CONTENT_TYPE")
 	{
 		if (request_field_line_map_.find("Content-Type") == request_field_line_map_.end()) return {};
@@ -868,54 +841,40 @@ std::string_view HTTPResponse::getExtensionFromType(std::string_view content_typ
 	return "invalid";
 }
 
-/** Generate a HTML page containing an index page for the folder in folderName.
+/** Generate a HTML page containing an index page for the folder in folder_name.
  * Stores the pages in response_body_.
  */
-void HTTPResponse::generateAutoIndex(std::string folderName)
+void HTTPResponse::generateAutoIndex(std::string folder_name)
 {
-	std::cout << "generating autoindex for: " << folderName << "\n";
-
+	logger::debug("Generating autoindex for: ", folder_name);
 	std::string pageContent = "<!DOCTYPE html>\n<html>\n<body>\n";
-	pageContent += "<h1>Autoindex " + folderName + "</h1>\n<p>\n<ul>\n";
-
+	pageContent += "<h1>Autoindex " + folder_name + "</h1>\n<p>\n<ul>\n";
 	// open folder
 	// returns a pointer to the first item in the directory with name
 	DIR* dir;
-	dir = opendir(folderName.c_str());
+	dir = opendir(folder_name.c_str());
 	if (!dir)
 	{
-		std::cerr << "Failed to open folder!\n";
-		return; // store status code; more response stuff?
+		logger::error("Failed to open folder");
+		return;
 	}
-
 	// keeps reading and storing in dirstruct, then storing the name in pageContent
 	while (1)
 	{
-		struct dirent* dirstruct = readdir(dir);
+		struct dirent* dirstruct = ::readdir(dir);
 		if (!dirstruct) break;
 		pageContent += "<li>";
 		pageContent += dirstruct->d_name;
 		pageContent += "</li>\n";
 	}
-
-	// free dir created by opendir() -> free() is not in allowed functions
-	closedir(dir);
-
+	// free dir created by opendir()
+	::closedir(dir);
 	pageContent += "</ul>\n</p>\n</body>\n</html>\n";
-
-	std::cout << BRIGHT_YELLOW "AUTOINDEX:\n" RESET;
-	std::cout << pageContent;
-	std::cout << BRIGHT_YELLOW "---------\nEND AUTOINDEX:\n" RESET;
-
+	logger::debug("Generated autoindex:\n", pageContent);
+	logger::debug("End autoindex.");
 	response_body_ = pageContent;
-	return; // success
+	return;
 }
-
-// /** Store string as cgi_output_ variable. */
-// void	HTTPResponse::setCgiResponse(std::string str)
-// {
-// 	str = cgi_output_;
-// }
 
 std::string HTTPResponse::getRequestTarget() const
 {
