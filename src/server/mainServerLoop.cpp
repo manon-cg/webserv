@@ -386,7 +386,10 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server> serverLi
 	{
 		int nfds = epoll_wait(epoll_fd, events, 128, 5000);
 		if (nfds == -1)
+		{
+			std::cerr << "epoll_wait has failed" << std::endl;
 			break ;
+		}
 		if (nfds == 0)
 			checkClientTimeouts(serverList, epoll_fd);
 		for (int i = 0; i < nfds; i++)
@@ -431,18 +434,13 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server> serverLi
 				else if (events[i].events & EPOLLOUT)
 				{
 					auto status = active_client->getClientStatus();
-					if (status != EClientStatus::SENDING)
-					{
-						continue;
-					}
-					if (status == EClientStatus::SENDING || status == EClientStatus::FATAL)
+					if (status == EClientStatus::SENDING || status == EClientStatus::FATAL || status == EClientStatus::NON_FATAL)
 					{
 						sendResponse(*active_client, active_fd, epoll_fd);
 						active_client->updateLastActivity();
 					}
 				}
 			}
-		checkClientTimeouts(serverList, epoll_fd);
 		}
 	}
 }
