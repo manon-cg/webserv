@@ -293,10 +293,13 @@ void HTTPResponse::buildResponse(Client& activeClient)
 		}
 		if (request_method_ != EMethod::HEAD)
 		{
+			if (content_type_.starts_with("image"))
+				logger::debug("\n", response_);
 			response_ += "\r\n" + body_;
+			if (!content_type_.starts_with("image"))
+				logger::debug("\n", response_);
 		}
 	}
-	logger::debug("\n", response_);
 }
 
 /* Getters */
