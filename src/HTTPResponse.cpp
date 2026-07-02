@@ -500,7 +500,7 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
-		&& request_location_.getCgiTypes().find(target_extension) != request_location_.getCgiTypes().end())
+		&& request_location_.getCgiTypes()[target_extension] != "")
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		logger::debug("Stored cgi path: ", cgi_path_);
