@@ -745,7 +745,6 @@ namespace HTTPRules
 	 */
 	bool isExtensionCode(std::string_view sv) noexcept
 	{
-		// Kinda pointless to have those checks since only the last if check is enough.
 		if (sv.length() != 3)
 		{
 			logger::error("Expected 3 digits, got length ", sv.length());
@@ -1068,7 +1067,6 @@ namespace HTTPRules
 			return false;
 		}
 
-		// Technically the 4th since there's two more in date1, but we skip those for now.
 		const std::size_t second_space_pos = ft::findnth(sv, ' ', 3);
 		if (second_space_pos == std::string_view::npos)
 		{
