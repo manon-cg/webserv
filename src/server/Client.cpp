@@ -65,7 +65,7 @@ int Client::getClientPort(void) const
 
 void	Client::setUnparsedRequest(std::string request)
 {
-	unparsed_request_ += request;
+	unparsed_request_ = request;
 }
 
 std::string Client::getUnparsedRequest(void) const
