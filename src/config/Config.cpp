@@ -2,9 +2,7 @@
 #include "config_parsing.hpp"
 #include "ft.hpp"
 #include "logger.hpp"
-#include <algorithm> // for remove_if
-#include <fstream>   // for ifstream
-#include <iostream>  // for cout
+#include <fstream> // for ifstream
 
 namespace Config
 {
@@ -165,10 +163,10 @@ namespace Config
 	/** For debugging. Print server info for every server in the config obj. */
 	void printConfig()
 	{
-		std::cout << "\n\n~Printing the entire config~\n";
+		logger::debug("Printing the entire config");
 		for (unsigned int i = 0; i < serverVec_.size(); i++)
 		{
-			std::cout << "\nServer " << i << ":\n";
+			logger::debug("Server ", i, ":");
 			serverVec_[i].printServer();
 		}
 	}

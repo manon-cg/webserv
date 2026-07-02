@@ -4,11 +4,6 @@
 #include "ft.hpp"
 #include "logger.hpp"
 #include <bits/stdc++.h>
-#include <cmath>    // for pow()
-#include <iostream> // for testing
-#include <map>
-#include <sstream> // for stringstream
-#include <stdexcept>
 
 /** Parse the content string attached to the autoindex directive. Anything other
  * than on or off is not allowed.
