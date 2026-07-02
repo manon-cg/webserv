@@ -38,7 +38,10 @@ std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& co
 	}
 	if (bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)) == -1)
 	{
-		std::cerr << "bind failed\n";
+		if (errno == EADDRINUSE)
+			std::cerr << "bind failed with code EADDRINUSE" << std::endl;
+			else
+			std::cerr << "bind failed\n";
 		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
 	Server newServer(server_fd, configData.getListen(), configData);
