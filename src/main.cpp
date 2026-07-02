@@ -2,7 +2,7 @@
 #include "HTTPParser.hpp"
 #include "colors.hpp"
 #include "logger.hpp"
-#include "utils_owen.hpp"
+#include "temp.hpp"
 #include <fstream>
 #include <iostream>
 
@@ -64,8 +64,7 @@ int main(int argc, char* argv[])
 	}
 
 	// // TEMPORARY, while I figure it out
-	mainServerLoop();
+	runHostingLoop();
 	config_file.close();
-
 	return 0;
 }

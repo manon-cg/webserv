@@ -11,24 +11,19 @@ Client::Client(const int fd, int serverFD, std::string root_directory) :
 	fd_(fd),
 	activeDirectory_(root_directory)
 {
-	// std::cout << GREEN << "Standard Client constructor called" << RESET << std::endl;
-	lastActivity_ = std::chrono::steady_clock::now();
-	// breakItOnPurpose();
+    lastActivity_ = std::chrono::steady_clock::now();
 }
 
 Client::~Client()
 {
-	// std::cout << RED << "Standard Client destructor called" << RESET << std::endl;
+
 }
 
 void Client::parseRequest(int index)
 {
-	cRequest_ = (HTTPParser(getRequest(), index));
-
-	if (!cRequest_->parse())
-	{
-		return; // add error return, because that's just the nice thing to do
-	}
+    cRequest_ = (HTTPParser(getUnparsedRequest(), index));
+    if (!cRequest_->parse())
+		return ;
 	cRequest_->setLocation(Config::serverVec_[index].getLocations());
 }
 
@@ -44,7 +39,6 @@ void Client::setUpResponse()
 
 void Client::prepareResponse()
 {
-	// cResponse_ = HTTPResponse(&cRequest_, clientAddress_);
 	cResponse_.buildResponse(*this);
 }
 
@@ -68,29 +62,14 @@ int Client::getClientPort(void) const
 	return clientPort_;
 }
 
-bool Client::getServerError(void) const
+void	Client::setUnparsedRequest(std::string request)
 {
-	return server_error_;
+	unparsed_request_ += request;
 }
 
-void Client::setServerError(bool err)
+std::string Client::getUnparsedRequest(void) const
 {
-	server_error_ = err;
-}
-
-void Client::setServerIndex(int index)
-{
-	server_idx_ = index;
-}
-
-void Client::setRequest(std::string request)
-{
-	request_ = request;
-}
-
-std::string Client::getRequest(void) const
-{
-	return request_;
+	return unparsed_request_;
 }
 
 void Client::setErrorResponse(std::string string)
@@ -150,52 +129,42 @@ void Client::setClientPort(int port)
 
 void Client::addInputToRequest(const char* input, ssize_t len)
 {
-	request_.append(input, len);
+	unparsed_request_.append(input, len);
 }
 
-int Client::addResponse(const std::string output)
+void Client::isRequestComplete()
 {
-	response_.append(output);
-	return 0;
-}
-
-bool Client::isRequestComplete() // make this a void?
-{
-	size_t content_length_pos = ft::ciFind(request_, "Content-Length:");
+	size_t content_length_pos = ft::ciFind(unparsed_request_, "Content-Length:");
 	if (content_length_pos == std::string::npos)
 	{
-		setRequestStatus(ERequestStatus::COMPLETE);
-		return true;
+		setRequestStatus(ERequestStatus::RECEIVED);
+		return ;
 	}
-	size_t header_size = request_.find("\r\n\r\n") + 4;
+	size_t header_size = unparsed_request_.find("\r\n\r\n") + 4;
 	size_t content_length;
 	try
 	{
-		content_length = std::stoul(request_.substr(content_length_pos + 15));
+		content_length = std::stoul(unparsed_request_.substr(content_length_pos + 15));
 	}
 	catch (std::exception& e)
 	{
 		logger::info("Invalid content_length header");
-		setRequestStatus(ERequestStatus::BAD_REQUEST);
-		return true;
+		setRequestStatus(ERequestStatus::FATAL);
+		return ;
 	}
-	// if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) ==
-	// content_length)
+	// if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
 	logger::debug("In isRequestComplete finding a content_length of: ", content_length);
-	logger::debug("The measured content length is currently ", request_.size() - header_size);
-	if ((request_.size() - header_size) == content_length)
+	logger::debug("The measured content length is currently ", unparsed_request_.size() - header_size);
+	if ((unparsed_request_.size() - header_size) == content_length)
 	{
-		setRStatus(EPlaceholder::BODY_RECEIVED);
-		setRequestStatus(ERequestStatus::COMPLETE);
-		return true;
+		setRequestStatus(ERequestStatus::RECEIVED);
 	}
-	else if ((request_.size() - header_size) > content_length || content_length > (size_t)Config::max_max_body_size)
+	else if ((unparsed_request_.size() - header_size) > content_length)
 	{
 		logger::info("Request body is larger than its Content-Length indicates, or Content-Length is illegaly high.");
-		setRequestStatus(ERequestStatus::BAD_REQUEST);
-		return true;
+		setRequestStatus(ERequestStatus::FATAL);
+		return ;
 	}
-	return false;
 }
 
 void Client::setStatusIdle()
@@ -203,19 +172,9 @@ void Client::setStatusIdle()
 	status_ = EClientStatus::IDLE;
 }
 
-void Client::setStatusReceiving()
+void	Client::setClientStatus(EClientStatus status)
 {
-	status_ = EClientStatus::RECEIVING;
-}
-
-void Client::setStatusProcessing()
-{
-	status_ = EClientStatus::PROCESSING;
-}
-
-void Client::setStatusSending()
-{
-	status_ = EClientStatus::SENDING;
+	status_ = status;
 }
 
 EClientStatus Client::getClientStatus() const
@@ -250,10 +209,8 @@ void Client::appendToChunkedRequest(const char* chunk, ssize_t bytesread)
 
 void Client::resetChunkedRequest()
 {
-	// if (requestChunked_.has_value())
-	// 	requestChunked_.reset();
-	requestChunked_.offset_ = {};
-	requestChunked_.request_ = {};
+    requestChunked_.offset_ = {};
+    requestChunked_.request_ = {};
 }
 
 void Client::addChunk(std::string chunk)
@@ -266,58 +223,27 @@ ERequestStatus Client::getRequestStatus(void) const
 	return reqStatus_;
 }
 
-ERequestStatus Client::getResponseStatus(void) const
-{
-	return repStatus_;
-}
-
 void Client::setRequestStatus(ERequestStatus status)
 {
 	reqStatus_ = status;
 	logger::trace("Request marked as: ", toString(reqStatus_));
 }
 
-void Client::setResponseStatus(ERequestStatus status)
-{
-	repStatus_ = status;
-	logger::trace("Response marked as: ", toString(repStatus_));
-}
-
-void Client::setRStatus(EPlaceholder status)
-{
-	// std::cout << "-------------------setting RStatus to: " << (int)status << std::endl;
-	RStatus_ = status;
-}
-
-EPlaceholder Client::getRStatus(void) const
-{
-	return RStatus_;
-}
-
 void Client::resetRequest(void)
 {
-	request_.clear();
+	unparsed_request_.clear();
 	cRequest_ = HTTPParser();
-	setRequestStatus(ERequestStatus::INCOMPLETE);
+	setRequestStatus(ERequestStatus::PENDING);
 }
 
 void Client::resetResponse(void)
 {
-	response_.clear();
 	cResponse_ = HTTPResponse();
-	setResponseStatus(ERequestStatus::INCOMPLETE);
-}
-
-void Client::breakItOnPurpose()
-{
-	// std::cout << "We going back in time with this one" << std::endl;
-	lastActivity_ = std::chrono::steady_clock::now() - std::chrono::seconds(120);
 }
 
 void Client::updateLastActivity()
 {
-	// std::cout << "We going good in time with this one" << std::endl;
-	lastActivity_ = std::chrono::steady_clock::now();
+    lastActivity_ = std::chrono::steady_clock::now();
 }
 
 bool Client::hasTimedOut(int timeout_seconds) const
