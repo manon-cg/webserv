@@ -1,5 +1,8 @@
 #include "Server.hpp"
-
+#include <sys/socket.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <sys/epoll.h>
 
 std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& configData)
 {

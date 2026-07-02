@@ -62,7 +62,7 @@ class HTTPParser
 		bool valid_location_{false};
 
 		// create/parse from request
-		ERequestStatus e_request_status_{ERequestStatus::RECEIVED};
+		// ERequestStatus e_request_status_{ERequestStatus::RECEIVED};
 		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
 		EMethod e_method_;
 		EMessageBody e_message_body_type_;
