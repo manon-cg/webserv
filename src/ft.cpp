@@ -1,10 +1,8 @@
 #include "ft.hpp"
+#include "logger.hpp"
 #include "http_utils.hpp"
 #include <algorithm>
-#include <iostream>
 #include <random>
-#include <sstream>
-#include <string>
 #include <unistd.h> // for getcwd
 #include <vector>
 
@@ -54,20 +52,13 @@ namespace ft
 		{
 			pos = haystack.find(needle, pos);
 			if (pos == std::string_view::npos)
-			{
 				break;
-			}
 			else
-			{
 				needle_vec.insert(needle_vec.begin(), pos);
-			}
 			pos += 1;
 		}
 
-		if (nth >= needle_vec.size())
-		{
-			return std::string_view::npos;
-		}
+		if (nth >= needle_vec.size()) return std::string_view::npos;
 
 		return needle_vec.at(nth);
 	}
@@ -83,39 +74,24 @@ namespace ft
 		{
 			pos = haystack.find(needle, pos);
 			if (pos == std::string_view::npos)
-			{
 				break;
-			}
 			else
-			{
 				needle_vec.insert(needle_vec.begin(), pos);
-			}
 			pos += needle.length();
 		}
-
-		if (nth >= needle_vec.size())
-		{
-			return std::string_view::npos;
-		}
-
+		if (nth >= needle_vec.size()) return std::string_view::npos;
 		return needle_vec.at(nth);
 	}
 
 	int tolower(int chr)
 	{
-		if (chr >= 'A' && chr <= 'Z')
-		{
-			chr += 32;
-		}
+		if (chr >= 'A' && chr <= 'Z') chr += 32;
 		return chr;
 	}
 
 	int toupper(int chr)
 	{
-		if (chr >= 'a' && chr <= 'z')
-		{
-			chr -= 32;
-		}
+		if (chr >= 'a' && chr <= 'z') chr -= 32;
 		return chr;
 	}
 
@@ -168,10 +144,7 @@ namespace ft
 											  == ft::tolower(static_cast<unsigned char>(b));
 									  });
 
-		if (pos == haystack.end())
-		{
-			return std::string_view::npos;
-		}
+		if (pos == haystack.end()) return std::string_view::npos;
 		return std::distance(haystack.begin(), pos);
 	}
 
@@ -195,40 +168,22 @@ namespace ft
 
 		std::stringstream ss;
 		ss << std::hex;
-		for (std::size_t idx = 0; idx < 8; idx += 1)
-		{
-			ss << dis(gen);
-		}
+		for (std::size_t idx = 0; idx < 8; idx += 1) ss << dis(gen);
 		ss << '-';
-		for (std::size_t idx = 0; idx < 4; idx += 1)
-		{
-			ss << dis(gen);
-		}
+		for (std::size_t idx = 0; idx < 4; idx += 1) ss << dis(gen);
 		ss << '-';
-		for (std::size_t idx = 0; idx < 4; idx += 1)
-		{
-			ss << dis(gen);
-		}
+		for (std::size_t idx = 0; idx < 4; idx += 1) ss << dis(gen);
 		ss << '-';
-		for (std::size_t idx = 0; idx < 4; idx += 1)
-		{
-			ss << dis(gen);
-		}
+		for (std::size_t idx = 0; idx < 4; idx += 1) ss << dis(gen);
 		ss << '-';
-		for (std::size_t idx = 0; idx < 12; idx += 1)
-		{
-			ss << dis(gen);
-		}
+		for (std::size_t idx = 0; idx < 12; idx += 1) ss << dis(gen);
 		return ss.str();
 	}
 
 	std::string_view trim(std::string_view sv, std::string_view delimiters) noexcept
 	{
 		const std::size_t first = sv.find_first_not_of(delimiters);
-		if (first == std::string_view::npos)
-		{
-			return std::string_view{};
-		}
+		if (first == std::string_view::npos) return std::string_view{};
 		const std::size_t last = sv.find_last_not_of(delimiters);
 		return sv.substr(first, last - first + 1);
 	}
@@ -257,7 +212,7 @@ namespace ft
 		return ciEqual(lhs, rhs);
 	}
 
-	/** Creates a HTML page containing the status code and message, to be used
+	/** Creates an HTML page containing the status code and message, to be used
 	 * as the body for a response.
 	 */
 	std::string buildGenericErrorPage(EHTTPStatusCode e_status_code, std::string extra_body)
@@ -270,7 +225,6 @@ namespace ft
 		page_content += std::to_string((int)e_status_code);
 		page_content += ".jpg\" alt=\"http.cat status photo\" width=\"750\" height=\"600\">";
 		page_content += "</body>\n</html>\n";
-		// logger::debug("\n", page_content);
 		return page_content;
 	}
 
@@ -283,19 +237,13 @@ namespace ft
 		return std::nullopt;
 	}
 
-	/** For debugging. */
 	void printCwd()
 	{
 		char buffer[1024];
 		if (::getcwd(buffer, 1024) != NULL)
-		{
-			std::cerr << "Current working directory: " << buffer << "\n";
-		}
+			logger::debug("Current working directory: ", buffer);
 		else
-		{
-			std::cerr << "Error getting current working directory"
-					  << "\n";
-		}
+			logger::error("Error getting current working directory");
 	}
 
 	const std::string getRaw(std::string_view str) noexcept
@@ -328,9 +276,7 @@ namespace ft
 				idx += 1;
 			}
 			else
-			{
 				std::cout << str.at(idx);
-			}
 		}
 		std::cout << "\n";
 	}

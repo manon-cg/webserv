@@ -58,7 +58,7 @@ namespace Config
 	 */
 	int validateListenPorts(void)
 	{
-		std::vector<int> listenPorts; // TODO: this could be made a variable in config class?
+		std::vector<int> listenPorts;
 		for (auto& server : serverVec_)
 		{
 			if (find(listenPorts.begin(), listenPorts.end(), server.getListen()) != listenPorts.end())
