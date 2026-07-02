@@ -369,7 +369,7 @@ bool HTTPParser::parseMessageBody() noexcept
 		case EMessageBody::CONTENT_LENGTH:
 			message_body_ = std::string_view(request_.data() + message_body_start, content_length_);
 			break;
-		case EMessageBody::CHUNKED: message_body_ = std::string_view(request_.data() + message_body_start); break;
+		case EMessageBody::CHUNKED: message_body_ = std::string_view(request_.data() + message_body_start, request_.size() - message_body_start); break;
 		default: logger::fatal("Unhandled Message body type"); break;
 	}
 

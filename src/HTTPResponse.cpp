@@ -293,7 +293,7 @@ void HTTPResponse::buildResponse(Client& activeClient)
 		}
 		if (request_method_ != EMethod::HEAD)
 		{
-			response_ += "\r\n" + body_ + "\r\n";
+			response_ += "\r\n" + body_;
 		}
 	}
 	logger::debug("\n", response_);

@@ -195,7 +195,6 @@ void	handleChunkedRequest(Client& activeClient, const char* buffer, ssize_t byte
 		scan_position = activeClient.getChunkedOffset();
 	if (bytesread != 0)
 		activeClient.appendToChunkedRequest(buffer, bytesread);
-	logger::debug("Going to check if body is complete: '", activeClient.getChunkedRequest(), "'");
 	if (activeClient.getChunkedRequest().find("\r\n0\r\n\r\n", scan_position) != std::string::npos)
 	{
 		logger::debug("Found CRLF 0 double CRLF in chunked request.");
