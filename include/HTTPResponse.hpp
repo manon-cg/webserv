@@ -36,30 +36,19 @@ class HTTPResponse
 		void updateRequestTarget(std::string locationName);
 
 		EHTTPStatusCode getStatusCode() const;
-		// EMethod getMethod() const;
-		// std::string getFieldLine() const;
 		std::string getRequestTarget() const;
-		// std::string getMessageBody() const;
-		// std::vector<std::string> getAllowedMethods() const;
-		// std::size_t getContentLength() const;
-		// std::unordered_map<std::string_view, std::vector<std::string_view>, ft::CaseInsensitiveHash,
-		// 				   ft::CaseInsensitiveEqual>
-		// 	getFieldLineMap() const;
 		std::string getCgiResponse() const;
 		std::string getCreatedPost() const;
 
 		void generateAutoIndex(std::string folderName);
 		std::string_view getExtensionFromType(std::string_view content_type) const;
 
-		// static int readFromPipe(int fd, std::string& content);
 		void generateEnv() noexcept;
-
 		std::vector<std::string> getEnvpVec() const;
 		std::vector<char*> getEnvp() const;
 
 		void buildResponse(Client& activeClient);
-		// std::string buildGenericErrorPage(std::string extraBody); // change to ft
-		int buildResponseBody();
+		void buildResponseBody();
 		bool grabConfigDefinedPage();
 		int buildCgiResponse(Client& activeClient);
 
@@ -78,8 +67,6 @@ class HTTPResponse
 		std::string cgi_path_;           // stored at a later point if it is CGI
 		char* cgi_commands_[3]{nullptr}; // for freeing
 		std::string cgi_output_;         // to differentiate from a FULL cgi response
-		std::string cgi_body_;
-		std::unordered_map<std::string, std::string, ft::CaseInsensitiveHash, ft::CaseInsensitiveEqual> cgi_headers_;
 
 		// to grab from parser
 		bool valid_location_;
@@ -95,8 +82,6 @@ class HTTPResponse
 		std::string request_target_;
 		std::size_t request_content_length_;
 		std::string query_string_;
-
-		// TODO: these can probably be handled better
 		EHTTPStatusCode e_status_code_{EHTTPStatusCode::OK};
 		std::string http_version_{"HTTP/1.1"};
 		std::string body_;

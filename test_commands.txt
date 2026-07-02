@@ -33,7 +33,7 @@ echo -e "POST /no_allowances HTTP/1.1\r\ncontent-length:22\r\nHost: localhost:80
 echo -e "GET /kapouet/hello.py HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
 
 # Successful POST CGI
-echo -e "POST /kapouet/goodbye.py HTTP/1.1\r\ncontent-length:21\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+echo -e "POST /kapouet/goodbye.py HTTP/1.1\r\ncontent-length:25\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
 
 # Unsuccessful CGI (eternal loop) -> also demonstrates setting custom error pages in config
 echo -e "GET /kapouet/infinite_loop.py HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
