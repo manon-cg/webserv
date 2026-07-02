@@ -121,10 +121,10 @@ void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)
 	activeClient.setErrorResponse(response);
 }
 
-void	handleEpollErrors(Client& activeClient, int epoll_fd, EHTTPStatusCode code, ERequestStatus status)
+void	handleEpollErrors(Client& activeClient, int epoll_fd, EHTTPStatusCode code, EClientStatus status)
 {
 	fasttrackErrorPageGeneration(activeClient, code);
-	activeClient.setRequestStatus(status);
+	activeClient.setClientStatus(status);
 	toggleEventOut(epoll_fd, activeClient.getFD());
 }
 
@@ -147,7 +147,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					if (clientTimedOut)
 					{
 						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, ERequestStatus::FATAL);
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, EClientStatus::FATAL);
 					}
 					break;
 				}
@@ -158,7 +158,8 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					if (clientTimedOut)
 					{
 						std::cout << "CGI runtime exceeded timout.\n";
-						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR, ERequestStatus::FATAL); // needs to be replaced with a different code
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR, EClientStatus::FATAL);
+						removeFDFromLoop(epoll_fd, check->second.getCgiFD());
 						check->second.resetCGI();
 					}
 					break;
@@ -170,7 +171,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					if (clientTimedOut)
 					{
 						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
-						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, ERequestStatus::FATAL);
+						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, EClientStatus::FATAL);
 					}
 					break;
 				}
@@ -273,7 +274,7 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 			activeClient.isRequestComplete();
 		}
 		if (activeClient.getRequestStatus() == ERequestStatus::FATAL)
-			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_REQUEST, ERequestStatus::FATAL);
+			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_REQUEST, EClientStatus::FATAL);
 		else if (activeClient.getRequestStatus() == ERequestStatus::RECEIVED)
 		{
 			activeClient.parseRequest(server.getServerIndex());
@@ -306,9 +307,11 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 
 	if (bytes_read < 0)
 	{
-		epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
+		// epoll_ctl(epoll_fd, EPOLL_CTL_DEL, activeClient.getCgiFD(), NULL);
+		// activeClient.shutdownCGI();
+		handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_GATEWAY, EClientStatus::FATAL);
 		activeClient.shutdownCGI();
-		handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::BAD_GATEWAY, ERequestStatus::FATAL);
+		removeFDFromLoop(epoll_fd, activeClient.getCgiFD());
 		return ;
 	}
 	else if (bytes_read == 0)
@@ -320,7 +323,7 @@ void	handleCGIEvent(Client& activeClient, int epoll_fd)
 		if (status)
 		{
 			activeClient.shutdownCGI();
-			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR, ERequestStatus::FATAL);
+			handleEpollErrors(activeClient, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR, EClientStatus::FATAL);
 		}
 		activeClient.prepareResponse();
 		activeClient.setClientStatus(EClientStatus::SENDING);
@@ -410,7 +413,7 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server>& serverL
 				auto active_client = findActiveClient(active_fd, serverList);
 				if (active_client == nullptr)
 				{
-					std::cerr << "Requested client not found\n"; // impossible, would mean client disconnected without being removed, and pinging it after. Remove?
+					std::cerr << "Requested client not found\n";
 					continue;
 				}
 				auto matching_server = serverList.find(active_client->getServerFD());
@@ -422,11 +425,11 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server>& serverL
 				}
 				active_client->setServerIndex(matching_server->second.getServerIndex());
 				logger::trace("Server index set to: ", matching_server->second.getServerIndex());
-				active_client->updateLastActivity();
 				if (active_client->hasCGIRunning() && active_client->getCgiFD() == active_fd)
 					handleCGIEvent(*active_client, epoll_fd);
 				else if (events[i].events & EPOLLIN)
 				{
+					active_client->updateLastActivity();
 					if (active_client->getClientStatus() == EClientStatus::PROCESSING)
 					{
 						logger::debug("Client status after EPOLLIN is Processing");
@@ -443,6 +446,7 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server>& serverL
 						if (status == EClientStatus::FATAL)
 						{
 							removeFDFromLoop(epoll_fd, active_client->getFD());
+							logger::info("disconnecting client");
 							matching_server->second.removeClient(active_client->getFD());
 						}
 						active_client->updateLastActivity();

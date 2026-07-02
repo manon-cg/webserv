@@ -22,8 +22,8 @@ std::expected<Server, EReturnValues> addnewserver(int epoll_fd, ServerConfig& co
 		return std::unexpected (EReturnValues::FAILURE_FATAL);
 	}
 	int opt = 1;
-	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(int)) < 0)
-		std::cerr << "setsocketop(SO_REUSEPORT) failed\n";
+	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(int)) < 0)
+		std::cerr << "setsocketop(SO_REUSEADDR) failed\n";
 	struct sockaddr_in	server_addr;
 	server_addr.sin_family = AF_INET;
 	server_addr.sin_addr.s_addr = INADDR_ANY;
