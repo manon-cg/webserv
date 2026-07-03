@@ -302,6 +302,15 @@ void	epollLoop(int epoll_fd, epoll_event *events, std::map<int, Server>& serverL
 		}
 		if (nfds == 0)
 			checkClientTimeouts(serverList, epoll_fd);
+		// std::string read_from_stdin;
+		// std::cin >> read_from_stdin;
+		// if (read_from_stdin == "exit")
+		// {
+		// 	logger::debug("Exit read!");
+		// 	return ;
+		// }
+		// else
+		// 	 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 		for (int i = 0; i < nfds; i++)
 		{
 			int	active_fd = events[i].data.fd;
