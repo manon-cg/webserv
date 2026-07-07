@@ -68,11 +68,21 @@ bool HTTPResponse::grabConfigDefinedPage()
 	{
 		std::filesystem::path page_path = it->second;
 		if (page_path.c_str()[0] == '/') page_path = std::filesystem::relative(page_path, "/");
-		if (!std::filesystem::exists(page_path))
+		try
 		{
-			logger::info("Cannot find: ", page_path);
+			if (!std::filesystem::exists(page_path))
+			{
+				logger::info("Cannot find: ", page_path);
+				return false;
+			}
+		}
+		catch(const std::exception& e)
+		{
+			logger::info("No permissions", page_path);
+			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 			return false;
 		}
+
 		std::ifstream page_file;
 		page_file.open(page_path);
 		if (page_file.fail())
@@ -390,43 +400,58 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 		full_dir = std::filesystem::path(active_directory);
 	logger::debug("Targeted directory: ", full_dir);
 	logger::debug("Active directory: ", active_directory);
-	if (!std::filesystem::exists(full_dir))
+	try
 	{
-		logger::info("Directory not found.");
-		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+		if (!std::filesystem::exists(full_dir))
+		{
+			logger::info("Directory not found.");
+			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+			return EHandleDirReturn::NONE_AVAILABLE;
+		}
+	}
+	catch(const std::exception& e)
+	{
+		logger::info("No permissions for targeted directory.");
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 		return EHandleDirReturn::NONE_AVAILABLE;
 	}
+	
+	std::string index_file;
+	if (valid_location_)
+		index_file = request_location_.getIndex();
 	else
+		index_file = Config::serverVec_[server_idx_].getIndex();
+	std::filesystem::path full_path = full_dir / index_file;
+	logger::debug("Looking for File: ", full_path);
+	if (full_path.c_str()[0] == '/') full_path = std::filesystem::relative(full_path, "/");
+	try
 	{
-		std::string index_file;
-		if (valid_location_)
-			index_file = request_location_.getIndex();
-		else
-			index_file = Config::serverVec_[server_idx_].getIndex();
-		std::filesystem::path full_path = full_dir / index_file;
-		logger::debug("Looking for File: ", full_path);
-		if (full_path.c_str()[0] == '/') full_path = std::filesystem::relative(full_path, "/");
 		if (std::filesystem::exists(full_path))
 		{
 			target_path_ = full_path.string();
 			logger::debug("Target path: ", target_path_);
 			return EHandleDirReturn::STORED_FILE;
 		}
-		bool auto_index_;
-		if (valid_location_)
-			auto_index_ = request_location_.getAutoIndex();
-		else
-			auto_index_ = Config::serverVec_[server_idx_].getAutoindex();
-		if (auto_index_)
-		{
-			logger::trace("Going to generate an autoindex and set content type to text/html");
-			generateAutoIndex(full_dir);
-			content_type_ = "text/html";
-			return EHandleDirReturn::STORED_AUTOINDEX;
-		}
-		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
-		return EHandleDirReturn::NONE_AVAILABLE;
 	}
+	catch(const std::exception& e)
+	{
+		logger::debug("No permissions.");
+	}
+
+	bool auto_index_;
+	if (valid_location_)
+		auto_index_ = request_location_.getAutoIndex();
+	else
+		auto_index_ = Config::serverVec_[server_idx_].getAutoindex();
+	if (auto_index_)
+	{
+		logger::trace("Going to generate an autoindex and set content type to text/html");
+		generateAutoIndex(full_dir);
+		content_type_ = "text/html";
+		return EHandleDirReturn::STORED_AUTOINDEX;
+	}
+	e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+	return EHandleDirReturn::NONE_AVAILABLE;
 }
 
 /** Handle GET requests. First check for CGI, then if target is a directory, and then
@@ -472,11 +497,21 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 	if (returnVal == EHandleDirReturn::STORED_AUTOINDEX) return;
 	if (target_path_.c_str()[0] == '/') target_path_ = std::filesystem::relative(target_path_, "/");
 	logger::debug("Opening: ", target_path_);
-	if (!std::filesystem::exists(target_path_))
+	try
+	{	
+		if (!std::filesystem::exists(target_path_))
+		{
+			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+			return;
+		}
+	}
+	catch(const std::exception& e)
 	{
-		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+		logger::info("No permissions.");
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 		return;
 	}
+
 	std::ifstream infile;
 	infile.open(target_path_);
 	if (infile.fail())
@@ -512,12 +547,20 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	if (valid_location_) upload_path_ = request_location_.getUploadPath();
 	if (upload_path_.c_str()[0] == '/') upload_path_ = std::filesystem::relative(upload_path_, "/");
 	logger::debug("Upload path: ", upload_path_);
-	// check if upload_path folder exists in case there needs to be an error
-	if (!std::filesystem::exists(upload_path_))
+	try
 	{
-		logger::info("UPLOAD path does not exist.\n");
-		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
-		return;
+		if (!std::filesystem::exists(upload_path_))
+		{
+			logger::info("UPLOAD path does not exist.\n");
+			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+			return;
+		}
+	}
+	catch(const std::exception& e)
+	{
+		logger::info("No permissions for upload path");
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+		return ;
 	}
 	if (::access(upload_path_.c_str(), W_OK) != 0)
 	{
@@ -688,12 +731,22 @@ void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 		logger::debug("Trying to delete item with an unknown extension.");
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 	}
-	else if (!std::filesystem::exists(target_path_))
+	try
 	{
-		logger::debug("DELETE target does not exist");
-		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+		if (!std::filesystem::exists(target_path_))
+		{
+			logger::debug("DELETE target does not exist");
+			e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+			return ;
+		}
 	}
-	else if (std::filesystem::is_directory(target_path_))
+	catch(const std::exception& e)
+	{
+		logger::debug("DELETE target is missing permissions");
+		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+		return ;
+	}
+	if (std::filesystem::is_directory(target_path_))
 	{
 		logger::debug("DELETE target is a directory");
 		extra_body_content_ = "Delete target is a directory.";
