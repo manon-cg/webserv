@@ -394,10 +394,14 @@ std::filesystem::path HTTPResponse::getTargetPath() const
 HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_directory)
 {
 	std::filesystem::path full_dir;
-	if (request_target_ != "/")
+	if (request_target_ != "/" && active_directory != "/")
 		full_dir = std::filesystem::path(active_directory + request_target_);
+	else if (request_target_ != "/")
+		full_dir = std::filesystem::path(request_target_);
 	else
 		full_dir = std::filesystem::path(active_directory);
+	if (full_dir.c_str()[0] == '/')
+		full_dir = std::filesystem::relative(full_dir, "/");
 	logger::debug("Targeted directory: ", full_dir);
 	logger::debug("Active directory: ", active_directory);
 	try

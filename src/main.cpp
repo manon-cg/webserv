@@ -8,7 +8,7 @@
 /** Main to take arguments from commandline and parse the config file. */
 int main(int argc, char* argv[])
 {
-	logger::max_level = logger::Level::OFF;
+	logger::max_level = logger::Level::INFO;
 
 	if (argc > 2)
 	{
