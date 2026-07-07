@@ -435,7 +435,6 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 {
 	logger::trace("Function handleGET trying to GET: ", request_target_);
-	// determine if this is CGI
 	std::string target_extension = ft::getFileExtension(request_target_);
 	logger::debug("Extension found: ", target_extension);
 	if (target_extension.length() > 0 && valid_location_ && request_location_.getCgiTypes().size()
@@ -602,13 +601,11 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 		::close(sv[0]);
 		::dup2(sv[1], STDOUT_FILENO);
 		::close(sv[1]);
-		// ft::printCwd();
 		if (::chdir((active_directory).c_str()) < 0)
 		{
 			logger::error("Chdir failed.");
 			exit(1);
 		}
-		// ft::printCwd();
 		char* cmds[3];
 
 		cmds[0] = ::strdup(cgi_path_.c_str());
@@ -654,13 +651,11 @@ void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeCli
 		dup2(sv[1], STDIN_FILENO);
 		dup2(sv[1], STDOUT_FILENO);
 		close(sv[1]);
-		// ft::printCwd();
 		if (::chdir(active_directory.c_str()) < 0)
 		{
 			logger::error("Chdir failed.");
 			exit(1);
 		}
-		// ft::printCwd();
 		char* cmds[3];
 		cmds[0] = strdup(cgi_path_.c_str());
 		cmds[1] = strdup(target_path_.c_str());
