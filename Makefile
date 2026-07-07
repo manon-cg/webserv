@@ -32,9 +32,9 @@ SRCS := $(SRCDIR)/config/Config.cpp \
 		$(SRCDIR)/server/Client.cpp \
 		$(SRCDIR)/server/handle_request.cpp \
 		$(SRCDIR)/server/handle_response.cpp \
-		$(SRCDIR)/server/mainServerLoop.cpp \
+		$(SRCDIR)/server/server_loop.cpp \
 		$(SRCDIR)/server/Server.cpp \
-		$(SRCDIR)/server/serverStart.cpp \
+		$(SRCDIR)/server/server_loop_utils.cpp \
 		$(SRCDIR)/utils/enum_utils.cpp \
 		$(SRCDIR)/utils/epoll_utils.cpp \
 		$(SRCDIR)/utils/ft.cpp \
