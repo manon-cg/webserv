@@ -16,16 +16,16 @@ echo -e "GET /nonexistent.html HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc lo
 echo -e "GET /no_allowances HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
 
 # Successful POST request
-echo -e "POST /do_anything HTTP/1.1\r\ncontent-length:22\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+echo -e "POST /do_anything HTTP/1.1\r\ncontent-length:23\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body." | nc localhost 8080
 
 # Successful DELETE request --> NOTE: replace <location from prev>
 echo -e "DELETE /do_anything/<location from prev> HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
 
 # Unsuccessful POST request - 404
-echo -e "POST /bad_upload_path HTTP/1.1\r\ncontent-length:22\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+echo -e "POST /bad_upload_path HTTP/1.1\r\ncontent-length:23\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body." | nc localhost 8080
 
 # Unsuccessful POST request - 405
-echo -e "POST /no_allowances HTTP/1.1\r\ncontent-length:22\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body.\r\n" | nc localhost 8080
+echo -e "POST /no_allowances HTTP/1.1\r\ncontent-length:23\r\nHost: localhost:8080\r\ncontent-type: text/html\r\n\r\nThis is the post body." | nc localhost 8080
 
 #### Test the CGI commands by running:
 ./webserv configs/cgitest.conf
