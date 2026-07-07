@@ -75,7 +75,6 @@ void	handleClientEventIn(Client& activeClient, Server& server, int active_fd, in
 	ssize_t	bytesread = recv(active_fd, buffer, sizeof(buffer) - 1, 0);
 	if (bytesread == 0)
 	{
-		//can we check errno for this?
 		logger::info("client has disconnected");
 		removeFDFromLoop(epoll_fd, active_fd);
 		server.removeClient(active_fd);
