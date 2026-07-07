@@ -21,7 +21,24 @@ ifndef VERBOSE
 MAKEFLAGS	+= --no-print-directory
 endif
 
-SRCS	:= $(shell find $(SRCDIR) -name "*.cpp")
+SRCS := $(SRCDIR)/config/Config.cpp \
+		$(SRCDIR)/config/config_parsing.cpp \
+		$(SRCDIR)/config/LocationConfig.cpp \
+		$(SRCDIR)/config/ServerConfig.cpp \
+		$(SRCDIR)/http/HTTPParser.cpp \
+		$(SRCDIR)/http/HTTPResponse.cpp \
+		$(SRCDIR)/http/HTTPRules.cpp \
+		$(SRCDIR)/main.cpp \
+		$(SRCDIR)/server/Client.cpp \
+		$(SRCDIR)/server/handle_request.cpp \
+		$(SRCDIR)/server/handle_response.cpp \
+		$(SRCDIR)/server/mainServerLoop.cpp \
+		$(SRCDIR)/server/Server.cpp \
+		$(SRCDIR)/server/serverStart.cpp \
+		$(SRCDIR)/utils/enum_utils.cpp \
+		$(SRCDIR)/utils/epoll_utils.cpp \
+		$(SRCDIR)/utils/ft.cpp \
+
 OBJS	:= $(patsubst $(SRCDIR)/%.cpp,$(OBJDIR)/%.o,$(SRCS))
 DEPS	:= $(OBJS:.o=.d)
 
