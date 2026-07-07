@@ -68,7 +68,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						logger::debug("client has been idle for too long. Disconnecting to save resources");
 						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, EClientStatus::FATAL);
 					}
 					break;
@@ -79,7 +79,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "CGI runtime exceeded timout.\n";
+						logger::debug("CGI runtime exceeded timout.");
 						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::INTERNAL_SERVER_ERROR, EClientStatus::FATAL);
 						removeFDFromLoop(epoll_fd, check->second.getCgiFD());
 						check->second.resetCGI();
@@ -92,7 +92,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{
-						std::cout << "client has been idle for too long. Disconnecting to save resources\n";
+						logger::debug("client has been idle for too long. Disconnecting to save resources");
 						handleEpollErrors(check->second, epoll_fd, EHTTPStatusCode::REQUEST_TIMEOUT, EClientStatus::FATAL);
 					}
 					break;

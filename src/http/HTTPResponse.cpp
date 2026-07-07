@@ -419,7 +419,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 			auto_index_ = Config::serverVec_[server_idx_].getAutoindex();
 		if (auto_index_)
 		{
-			logger::info("Going to generate an autoindex and set content type to text/html");
+			logger::trace("Going to generate an autoindex and set content type to text/html");
 			generateAutoIndex(full_dir);
 			content_type_ = "text/html";
 			return EHandleDirReturn::STORED_AUTOINDEX;
@@ -453,9 +453,9 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 	logger::debug("Target path: ", target_path_);
 	if (request_target_.back() == '/' || request_target_ == "")
 	{
-		logger::info("Handle Directory Start");
+		logger::trace("Handle Directory Start");
 		returnVal = handleDirectory(active_directory);
-		logger::info("Handle Directory End");
+		logger::trace("Handle Directory End");
 		if (returnVal == EHandleDirReturn::NONE_AVAILABLE) return;
 	}
 	else
@@ -465,7 +465,7 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 		logger::debug("Target path: ", target_path_);
 		if (ft::getContentTypeFromExtension(target_extension) == std::nullopt)
 		{
-			logger::info("Target extension leads to invalid content type.");
+			logger::debug("Target extension leads to invalid content type.");
 			e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 			return;
 		}
@@ -687,26 +687,26 @@ void HTTPResponse::handleDELETE(std::string active_directory) noexcept
 {
 	target_path_ = active_directory + request_target_;
 	if (target_path_.c_str()[0] == '/') target_path_ = std::filesystem::relative(target_path_, "/");
-	logger::info("Trying to delete target path", target_path_);
+	logger::debug("Trying to delete target path", target_path_);
 	if (ft::getContentTypeFromExtension(request_target_) == std::nullopt)
 	{
-		logger::info("Trying to delete item with an unknown extension.");
+		logger::debug("Trying to delete item with an unknown extension.");
 		e_status_code_ = EHTTPStatusCode::UNSUPPORTED_MEDIA_TYPE;
 	}
 	else if (!std::filesystem::exists(target_path_))
 	{
-		logger::info("DELETE target does not exist");
+		logger::debug("DELETE target does not exist");
 		e_status_code_ = EHTTPStatusCode::NOT_FOUND;
 	}
 	else if (std::filesystem::is_directory(target_path_))
 	{
-		logger::info("DELETE target is a directory");
+		logger::debug("DELETE target is a directory");
 		extra_body_content_ = "Delete target is a directory.";
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
 	else if (::access(target_path_.c_str(), W_OK) != 0)
 	{
-		logger::info("DELETE Target does not have write permissions");
+		logger::debug("DELETE Target does not have write permissions");
 		extra_body_content_ = "Delete target does not have write permissions.";
 		e_status_code_ = EHTTPStatusCode::FORBIDDEN;
 	}
