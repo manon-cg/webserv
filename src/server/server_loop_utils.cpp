@@ -59,7 +59,7 @@ std::map<int, Server>	setup_servers(int epoll_fd)
 		auto	serverConfig = Config::getServerOnIndex(i);
 		if (!serverConfig)
 		{
-			std::cerr << "error locating server config\n";
+			logger::error("error locating server config");
 			return {};
 		}
 		auto newserver = addnewserver(epoll_fd, *serverConfig);
