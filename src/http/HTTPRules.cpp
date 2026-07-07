@@ -586,7 +586,7 @@ namespace HTTPRules
 
 		if (!is_status)
 		{
-			logger::info("Ignore above error as other-field is good");
+			logger::info("Ignore above log as other-field is good");
 		}
 
 		while (true)
@@ -693,7 +693,7 @@ namespace HTTPRules
 		const std::string_view status_str_sv = sv.substr(status_str_start, status_str_len);
 		if (status_str_sv != "Status:")
 		{
-			logger::error("Expected 'Status:', got: '", status_str_sv, "'");
+			logger::info("Expected 'Status:', got: '", status_str_sv, "'");
 			return false;
 		}
 
