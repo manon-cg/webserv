@@ -34,7 +34,7 @@ void	checkClientTimeouts(std::map<int, Server>& serverList, int epoll_fd)
 			{
 				case EClientStatus::IDLE:
 				{
-					timeoutSeconds = 3000;
+					timeoutSeconds = 300;
 					clientTimedOut = check->second.hasTimedOut(timeoutSeconds);
 					if (clientTimedOut)
 					{

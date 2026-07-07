@@ -35,6 +35,8 @@ void	checkIfRequestIsChunked(Client& activeClient, std::string buffer)
 
 	if (header_end == std::string::npos)
 		return;
+	if (activeClient.getClientStatus() == EClientStatus::IDLE)
+		activeClient.setClientStatus(EClientStatus::RECEIVING);
 	const std::size_t transfer_encoding_start = ft::ciFind(buffer, "Transfer-Encoding:");
 	if (transfer_encoding_start == std::string_view::npos)
 	{
