@@ -385,7 +385,7 @@ HTTPResponse::EHandleDirReturn HTTPResponse::handleDirectory(std::string active_
 {
 	std::filesystem::path full_dir;
 	if (request_target_ != "/")
-		full_dir = std::filesystem::path(active_directory) / std::filesystem::path(request_target_);
+		full_dir = std::filesystem::path(active_directory + request_target_);
 	else
 		full_dir = std::filesystem::path(active_directory);
 	logger::debug("Targeted directory: ", full_dir);
