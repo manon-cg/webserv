@@ -184,7 +184,7 @@ bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string& body, std:
 	else
 	{
 		logger::debug("Parser doesnt exist\n");
-		std::cerr << "Server index rn: " << server_idx_ << "\n";
+		logger::debug("Server index rn: ", server_idx_);
 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
 	}
 	auto it = error_pages_.find((int)code);
