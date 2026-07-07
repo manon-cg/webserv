@@ -153,7 +153,6 @@ void Client::isRequestComplete()
 		setRequestStatus(ERequestStatus::FATAL);
 		return ;
 	}
-	// if (request_.find("\r\n\r\n", header_size) != std::string::npos || (request_.size() - header_size) == content_length)
 	logger::debug("In isRequestComplete finding a content_length of: ", content_length);
 	logger::debug("The measured content length is currently ", unparsed_request_.size() - header_size);
 	if ((unparsed_request_.size() - header_size) == content_length)
@@ -186,7 +185,6 @@ bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string& body, std:
 	{
 		logger::debug("Parser doesnt exist\n");
 		std::cerr << "Server index rn: " << server_idx_ << "\n";
-		// auto servertest = Config::serverVec_[serverFD_];
 		error_pages_ = Config::serverVec_[server_idx_].getErrorPages();
 	}
 	auto it = error_pages_.find((int)code);

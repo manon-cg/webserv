@@ -16,12 +16,9 @@ class	Server
 	int						serverPort_;
 	std::string				hostname_;
 	std::string				root_ {"/"};
-	//std::string				uploadPath_ {"/uploads"};
 	std::map<int, Client>	clients_;
-	//std::vector<LocationConfig>	locations_;
 	int						bodyLimit_ {8192};
 	int						fieldlineLimit_ {8192};
-	//std::vector<std::string> 	allowed_methods_;
 	std::string				index_;
 	int						serverConfigIndex_;
 	bool					auto_index_;

@@ -63,7 +63,6 @@ int main(int argc, char* argv[])
 	}
 	int						epoll_fd;
 	epoll_event				events[MAX_EVENTS];
-
 	epoll_fd = epoll_create1(0);
 	runHostingLoop(epoll_fd, events);
 	close(epoll_fd);
