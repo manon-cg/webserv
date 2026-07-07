@@ -29,7 +29,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 	int new_client= accept(active_fd, (struct sockaddr *)&client_addr, &client_addr_len);
 	if (new_client < 0)
 	{
-		std::cerr << "Accept failed\n";
+		logger::error("Accept failed");
 		return 1;
 	}
 	char ip_string[INET_ADDRSTRLEN];
@@ -39,7 +39,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 	logger::debug("New client connected: ", client_ip, ":", client_port);
 	if (fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK) == -1)
 	{
-		std::cerr << "fcntl failed\n";
+		logger::error("fcntl failed");
 		return 1;
 	}
 	epoll_event ev = {};
@@ -47,7 +47,7 @@ int	Server::acceptClient(int epoll_fd, int active_fd)
 	ev.data.fd = new_client;
 	if (epoll_ctl(epoll_fd, EPOLL_CTL_ADD, new_client, &ev) == -1)
 	{
-		std::cerr << "epoll_ctl failed\n";
+		logger::error("epoll_ctl failed");
 		return 1;
 	}
 	logger::debug("Create client with root: ", getRoot());
@@ -68,28 +68,6 @@ std::map<int, Client>::iterator Server::removeClient(int fd)
 	}
 	return clients_.erase(clients_.find(fd));
 }
-
-// Client* Server::getClient(int fd)
-// {
-// 	auto target = clients_.find(fd);
-// 	if (target == clients_.end())
-// 	{
-// 		std::cerr << "This should not be possible?\n";
-// 		return nullptr;
-// 	}
-// 	return &target->second;
-// }
-
-// const Client* Server::getClient(int fd) const
-// {
-// 	auto target = clients_.find(fd);
-// 	if (target == clients_.end())
-// 	{
-// 		std::cerr << "This should not be possible?\n";
-// 		return nullptr;
-// 	}
-// 	return &target->second;
-// }
 
 Client* Server::getClientByFD(int fd)
 {
