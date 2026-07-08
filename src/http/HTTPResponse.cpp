@@ -470,7 +470,32 @@ void HTTPResponse::handleGET(std::string active_directory, Client& activeClient)
 		&& (request_location_.getCgiTypes()[target_extension] != ""))
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
+		storeTargetPathAndInfo();
 		logger::debug("cgi path: ", cgi_path_);
+		std::filesystem::path full_path;
+		try
+		{
+			full_path = active_directory + "/" + target_path_.c_str();
+			logger::debug("target path with directory: ", full_path.c_str());
+			if (!std::filesystem::exists(full_path))
+			{
+				logger::info("Cannot find: ", target_path_);
+				e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+				return;
+			}
+		}
+		catch(const std::exception& e)
+		{
+			logger::info("No permissions", target_path_);
+			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+			return;
+		}
+		if (::access(full_path.c_str(), R_OK) != 0)
+		{
+			logger::info("CGI script path does not have read permissions.\n");
+			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+			return;
+		}
 		was_cgi_ = true;
 		handleGetCgi(active_directory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
@@ -542,6 +567,31 @@ void HTTPResponse::handlePOST(std::string active_directory, Client& activeClient
 	{
 		cgi_path_ = request_location_.getCgiTypes()[target_extension];
 		logger::debug("Stored cgi path: ", cgi_path_);
+		storeTargetPathAndInfo();
+		std::filesystem::path full_path;
+		try
+		{
+			full_path = active_directory + "/" + target_path_.c_str();
+			logger::debug("target path with directory: ", full_path.c_str());
+			if (!std::filesystem::exists(full_path))
+			{
+				logger::info("Cannot find: ", target_path_);
+				e_status_code_ = EHTTPStatusCode::NOT_FOUND;
+				return;
+			}
+		}
+		catch(const std::exception& e)
+		{
+			logger::info("No permissions", target_path_);
+			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+			return;
+		}
+		if (::access(full_path.c_str(), R_OK) != 0)
+		{
+			logger::info("CGI script path does not have read permissions.\n");
+			e_status_code_ = EHTTPStatusCode::FORBIDDEN;
+			return;
+		}
 		was_cgi_ = true;
 		handlePostCgi(active_directory, activeClient);
 		ft::freeArrayContent(cgi_commands_);
@@ -631,7 +681,7 @@ void HTTPResponse::storeTargetPathAndInfo()
 /** Executes a CGI get request. */
 void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClient)
 {
-	storeTargetPathAndInfo();
+	// storeTargetPathAndInfo();
 	int sv[2];
 	if (::socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == -1)
 	{
@@ -676,7 +726,7 @@ void HTTPResponse::handleGetCgi(std::string active_directory, Client& activeClie
 /** Executes a CGI post request. */
 void HTTPResponse::handlePostCgi(std::string active_directory, Client& activeClient)
 {
-	storeTargetPathAndInfo();
+	// storeTargetPathAndInfo();
 	int sv[2];
 	if (::socketpair(AF_UNIX, SOCK_STREAM, 0, sv))
 	{

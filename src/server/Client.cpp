@@ -200,9 +200,17 @@ bool Client::grabConfigDefinedPage(EHTTPStatusCode code, std::string& body, std:
 			logger::info("Found an error page set in config, but its extension is invalid: ", page_path);
 			return false;
 		}
-		if (!std::filesystem::exists(page_path))
+		try
 		{
-			logger::info("Found an error page set in config, but unable to find that page: ", page_path);
+			if (!std::filesystem::exists(page_path))
+			{
+				logger::info("Found an error page set in config, but unable to find that page: ", page_path);
+				return false;
+			}
+		}
+		catch(const std::exception& e)
+		{
+			logger::info("Found an error page set in config, but no permissions: ", page_path);
 			return false;
 		}
 		std::ifstream page_file;
