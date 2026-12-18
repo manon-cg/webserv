@@ -1,4 +1,5 @@
 #include "response_utils.hpp"
+#include "epoll_utils.hpp"
 #include "logger.hpp"
 
 static void fasttrackErrorPageGeneration(Client& activeClient, EHTTPStatusCode code)

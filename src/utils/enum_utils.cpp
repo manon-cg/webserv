@@ -56,7 +56,6 @@ std::string toString(EMethod code) noexcept
 	return "Unknown Method"s;
 }
 
-// TODO: Remove/Replace this
 std::string toString(ERequestStatus code) noexcept
 {
 	using namespace std::string_literals;

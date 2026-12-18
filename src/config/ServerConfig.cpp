@@ -156,8 +156,6 @@ int ServerConfig::parseServer(std::ifstream& config_file, std::string& remainder
 				return (int)EReturnValues::FAILURE_FATAL; // already prints error message inside
 		}
 	}
-	return (int)EReturnValues::SUCCESS;
-	;
 }
 
 /** Parses the listen port and returns it as an int. Returns an

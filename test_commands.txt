@@ -1,5 +1,5 @@
 #### Test the standard GET/POST/DELETE by running:
-./webserv config/eval.conf
+./webserv configs/eval.conf
 # Successful GET request for an index file
 echo -e "GET / HTTP/1.1\r\nHost: localhost:8080\r\n\r\n" | nc localhost 8080
 
